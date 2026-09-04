@@ -1,0 +1,181 @@
+# TASKS.md — single task registry for `salesos-grants`
+
+States: `BLOCKED` → `READY` → `IN_PROGRESS` → `REVIEW` → `DONE` (or `DROPPED`).
+Only OpenClaw (or the Human) changes state. Only Arena edits definitions/acceptance criteria.
+Owners append dated progress notes under their task. Finding IDs refer to
+`docs/ai-development/audits/2026-09-05-arena-audit-01.md`.
+
+Do not start a task whose `depends_on` list contains anything not `DONE`, or whose
+`blocked_by` list contains an open `BL-`/`HD-` item.
+
+---
+
+## Board
+
+| ID | Title | State | Owner | Review | Depends on | Blocked by |
+|---|---|---|---|---|---|---|
+| T-001 | Governance bootstrap | REVIEW | Arena | Human | — | — |
+| T-002 | Deterministic, timezone-safe deadlines + test harness | BLOCKED | (OpenCode) | Arena | T-001 | HD-003 |
+| T-003 | Node version policy + `prepare` script | BLOCKED | (OpenCode) | — | T-001 | HD-003, HD-002 |
+| T-004 | CI workflow (build + test matrix) | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 |
+| T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
+| T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | HD-005 |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 |
+| T-008 | Customer data & PII handling | BLOCKED | (OpenCode) | Arena | — | HD-001 |
+| T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
+| T-010 | API hardening (input validation, body limit, error codes, CORS policy) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
+| T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
+| T-012 | Dead-code cleanup | BLOCKED | (OpenCode) | — | T-006 | — |
+
+Owners in parentheses are *recommended*, not yet claimed.
+
+---
+
+## T-001 — Governance bootstrap
+
+- **Owner:** Arena · **State:** REVIEW · **Review:** Human
+- **Why:** No `AGENTS.md`/`TASKS.md`/`BLOCKERS.md`/`HUMAN-DECISIONS.md`/`docs/STATUS.md`/workflow doc existed in any ref; OpenClaw had nothing to route (audit §8).
+- **Scope:** create the seven governance files + the audit record. **No code, tests or data changes.**
+- **Files:** `AGENTS.md`, `TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`, `docs/ai-development/MULTI_AGENT_WORKFLOW.md`, `.cursor/EXECUTION_STATUS.md`, `docs/ai-development/audits/2026-09-05-arena-audit-01.md`
+- **Acceptance criteria:**
+  - [x] All seven files exist and are tracked.
+  - [x] Every task has ID, state, owner slot, review requirement, dependencies, files, acceptance criteria.
+  - [x] Every blocking decision from the audit is an `HD-` entry with status `OPEN` and a recommended default.
+  - [x] Audit record committed verbatim with reproducible probes.
+  - [ ] Human acknowledges (`HD-000`) and answers at least HD-001, HD-003, HD-004 so T-002/T-003 can move to `READY`.
+- **Notes:**
+  - 2026-09-05 Arena: files created on `arena/01a06e74-salesos-grants`; no tracked file outside this list touched.
+
+## T-002 — Deterministic, timezone-safe deadlines + test harness
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Why:** R-10 / P-7: `TZ=Pacific/Auckland node test/smoke.test.mjs` fails (`daysToClose` 7 vs 8) because `closes` is parsed as local `T23:59:59` while `opens` and `now` are UTC. Customers on differently-configured servers see different day counts. Also R-9 (non-injectable `new Date()` in `generateDraft`).
+- **Depends on:** T-001 · **Blocked by:** HD-003 (test runner needs Node ≥ 20 decision only if `node:test` features beyond 18 are used — confirm)
+- **Files:** `src/engine/deadlines.ts`, `src/application/draft.ts` (add optional `now` param, default `new Date()`), `test/**`, `package.json` (`test` script)
+- **Acceptance criteria:**
+  - [ ] `applicationWindow.opens/closes` interpreted as **calendar dates in `Europe/Stockholm`** (the funding bodies' timezone) or as UTC — decision recorded in `docs/DATA-MODEL.md`; implementation does not depend on process `TZ`.
+  - [ ] `for tz in UTC Europe/Stockholm Pacific/Auckland Etc/GMT-14 Etc/GMT+12; do TZ=$tz npm test; done` → all exit 0.
+  - [ ] `generateDraft(company, grant, lang, now?)` — signature extended, existing callers unchanged, draft output byte-identical for a fixed `now`.
+  - [ ] Smoke script split into `node:test` files (`test/catalog.test.mjs`, `test/match.test.mjs`, `test/deadlines.test.mjs`, `test/draft.test.mjs`, `test/api.test.mjs`); a single failing assertion no longer hides the rest.
+  - [ ] Every assertion that exists today still exists (no coverage loss); the R-10 case has an explicit regression test.
+  - [ ] No behaviour change other than TZ-independence (confirm via P-5 ranking unchanged under `TZ=UTC`).
+
+## T-003 — Node version policy + `prepare` script
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED
+- **Why:** B-1 (`engines >=18` vs `import.meta.dirname` needs 20.11), B-2 (`main: lib/index.js` git-ignored, no `prepare`).
+- **Depends on:** T-001 · **Blocked by:** HD-003, HD-002
+- **Files:** `package.json`, `.nvmrc`, `test/**` (if `import.meta.dirname` is replaced), `README.md`
+- **Acceptance criteria:**
+  - [ ] `engines.node` matches what the code actually requires; `.nvmrc` present with the same major.
+  - [ ] Per HD-002: either `"prepare": "npm run build"` added (git-install works: `npm i github:GuyverX2/salesos-grants` in a scratch dir yields a working `require('@salesos/grants')`), or a `publishConfig` + release note is added instead.
+  - [ ] README "Kom igång" states the supported Node range.
+
+## T-004 — CI workflow
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED
+- **Why:** No CI at all; the only verification is a developer running the smoke script locally.
+- **Depends on:** T-002, T-003 · **Blocked by:** HD-004 (Human enables branch protection + required check)
+- **Files:** `.github/workflows/ci.yml`
+- **Acceptance criteria:**
+  - [ ] Workflow runs on `push` to any branch and `pull_request` to `main`.
+  - [ ] Matrix: Node `{20, 22}` × `TZ {UTC, Europe/Stockholm, Pacific/Auckland}`; steps `npm ci`, `npm run build`, `npm test`.
+  - [ ] Also runs `node lib/cli.js list` and `node lib/cli.js match data/companies/<synthetic>.json` as CLI smoke.
+  - [ ] Green on the task branch before PR; Human marks the job as required on `main` (HD-004).
+
+## T-005 — Catalog validator = `Grant` type = README
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Why:** B-4 / D-3 / P-6: README says `sources` is required and "validation on load"; `validateGrant` checks five fields and accepts `op: 'bogus-op'`.
+- **Depends on:** T-002 (test harness)
+- **Files:** `src/catalog.ts`, `src/types.ts` (only if a `RULE_OPS` const is added), `test/catalog.test.mjs`, `test/fixtures/invalid/*.json`, `docs/DATA-MODEL.md`
+- **Acceptance criteria:**
+  - [ ] Validator enforces every non-optional field of `Grant` (`id, provider, name{sv,en}, summary{sv,en}, type ∈ GrantType, geography[], eligibility[], bestFor, watchFor, fitTags[], phase ∈ {1,2,3}, url, sources[] (≥1), checkedOn (ISO date)`).
+  - [ ] Each rule validated: `id` unique within grant, `field` non-empty, `op ∈ RuleOp`, `severity ∈ {hard, soft}`, `label{sv,en}`, and op-specific requirements (`between` needs `min`/`max`; `eq/lt/lte/gt/gte` need `value` or `min`/`max`).
+  - [ ] Duplicate grant `id` across files rejected at `loadGrants()`.
+  - [ ] ≥ 8 negative fixtures each produce a descriptive error naming the grant id and field.
+  - [ ] All 13 existing grants still load unchanged (`loadGrants().length === 13`).
+  - [ ] README and `DATA-MODEL.md` list exactly the fields the validator enforces.
+  - [ ] Validator must accept the new op(s) introduced by T-006 — coordinate names with Arena before T-006 starts (see T-006 notes).
+
+## T-006 — Engine correctness
+
+- **Owner:** — (recommended **Codex**) · **State:** BLOCKED · **Review:** Arena (mandatory)
+- **Why:** R-1, R-2, R-3, R-5 produce wrong eligibility statements to customers. Touches rule DSL semantics, data re-encoding and status logic at once — escalation-tier.
+- **Depends on:** T-005 · **Blocked by:** HD-005 (Human confirms the real rule semantics for Eurostars / Interreg ÖKS / Horizon / planning grant before they are re-encoded)
+- **Files:** `src/engine/match.ts`, `src/types.ts`, `data/grants/2026.json` (rule re-encoding only — no new facts), `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `test/match.test.mjs`
+- **Acceptance criteria:**
+  - [ ] **R-1:** `eq` supports booleans (`value: true|false`); `EligibilityRule.value` typed `number | boolean`; `is-no-profit` re-encoded as `{ op: 'eq', value: false }`. Test: `distributedProfits: true` → rule `fail` → status `conditional`; `false` → `pass`; `undefined` → `unknown`.
+  - [ ] **R-2:** geography enforced: if `grant.geography` contains no `'EU'` and does not include `company.country` → hard fail (`ineligible`); if `company.country` missing → `unknown` (`needs-review`). `'EU'` accepted for any EU/EEA country list defined in one place (`src/engine/geo.ts` or const). Test: P-2 DK company → the 6 SE-only grants are `ineligible`; SE company unaffected (P-5 ranking preserved except where R-1/R-3 change it).
+  - [ ] **R-3:** new op(s) able to express "at least N distinct values from set S" over array fields — proposed `{ op: 'countIn', values: string[], min: number }` and `{ op: 'includesAny', values: string[] }`. Re-encode `oks-partners` (`values: [SE,DK,NO]`, `min: 1` besides applicant, per HD-005), `es-consortium`, `he-consortium`, `pg-partners`. Test: Formkök → `interreg-oks` no longer `eligible`.
+  - [ ] **R-5:** `recommendation.sv` and `.en` each rendered in their own language (build `parts` per language). Test: `sv !== en` and each contains its language's `rec.*` string.
+  - [ ] **R-4 (minimal):** `GrantMatch` gains `unknownSoftRules: number` (or equivalent) so a UI can flag doubt without parsing `ruleOutcomes`; status semantics unchanged (document why in `ARCHITECTURE.md`).
+  - [ ] Probes P-1 … P-5 encoded as regression tests with the *corrected* expectations.
+  - [ ] Arena review verdict recorded in the PR before Human merge.
+- **Notes:**
+  - Op naming must be agreed with T-005 owner (validator whitelist) — Arena to confirm names when T-005 is claimed.
+
+## T-007 — Catalog data correction
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Why:** D-1 (Eurostars call 11 in past tense, no window), D-2 (EIC/affärsutvecklingscheck deadlines only in prose), R-7 (label "< 10" vs `lte 10`).
+- **Depends on:** T-005 · **Blocked by:** HD-005 (Human verifies each fact against the funding body)
+- **Files:** `data/grants/2026.json`
+- **Acceptance criteria:**
+  - [ ] Every grant whose prose mentions a dated deadline has a matching `applicationWindow` (`eurostars` closes `2026-09-10`; `eic-accelerator` next cut-off `2026-11-04`; `affarsutvecklingscheckar` VGR window if HD-005 provides one, else `note` only).
+  - [ ] Eurostars summary tense corrected relative to `checkedOn`.
+  - [ ] Labels and operators agree (`is-employees`: label and op both say the same bound; HD-005 confirms whether Vinnova means `< 10` or `≤ 10`).
+  - [ ] `checkedOn` updated on every touched entry; `sources` still ≥ 1 per entry.
+  - [ ] No rule semantics changed (that is T-006); no new grants added.
+
+## T-008 — Customer data & PII handling
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Why:** D-5: `package.json.files` ships `docs/` incl. a background document naming a private individual, an e-mail thread, customer financials and partner companies; `data/companies/formkok.example.json` is real customer data.
+- **Blocked by:** HD-001
+- **Files:** per HD-001 outcome — `package.json` (`files`), `docs/background/**`, `data/companies/**`, `test/**` (fixtures), `.gitignore`
+- **Acceptance criteria (assuming HD-001 default "redact + synthetic fixture"):**
+  - [ ] `docs/background/` removed from the published `files` list (and from the repo if Human chooses).
+  - [ ] A synthetic `data/companies/example-sme.json` replaces the Formkök profile in README, CLI examples and tests; tests do not depend on any real company name.
+  - [ ] No personal names or e-mail references remain in tracked files (`git grep -i` for the names listed in HD-001 returns nothing).
+  - [ ] Human confirms the retention decision in HD-001 before any file deletion (destructive).
+
+## T-009 — Remove/replace `scripts/publish-github.sh`
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Blocked by:** HD-006
+- **Why:** B-3: one-shot bootstrap with hard-coded absolute paths and PAT push; target repo already exists; sibling repo does not.
+- **Acceptance criteria:**
+  - [ ] Per HD-006: script deleted (Human-approved destructive change) **or** rewritten to be idempotent, path-agnostic and token-free (uses `gh auth`).
+  - [ ] README no longer implies a publish flow that does not exist.
+
+## T-010 — API hardening
+
+- **Owner:** — (recommended **Codex**) · **State:** BLOCKED · **Review:** Arena · **Blocked by:** HD-007
+- **Why:** R-6: no auth, CORS `*`, unbounded body, 500 on malformed JSON, non-object `company` accepted.
+- **Depends on:** T-005 (reuse the validation approach for `CompanyProfile`)
+- **Acceptance criteria:**
+  - [ ] Malformed JSON → 400 with `{ error }`; non-object/ missing `id|name|country` → 400; unknown `lang` → 400 (or documented fallback — decide in HD-007).
+  - [ ] Body limit (default 1 MB, env-configurable) → 413.
+  - [ ] CORS origin configurable via env (`SALESOS_GRANTS_CORS_ORIGIN`, default unchanged `*` only if HD-007 says so).
+  - [ ] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`) enforced when set.
+  - [ ] Tests for each status code; README API table updated.
+
+## T-011 — Docs alignment
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Depends on:** T-005, T-006
+- **Acceptance criteria:**
+  - [ ] `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md` describe the validator, ops, geography rule and bilingual recommendation exactly as implemented (D-3, D-6).
+  - [ ] "Framtida utbyggnad" bullets converted to `T-` entries (BLOCKED, no owner) or explicitly dropped.
+
+## T-012 — Dead-code cleanup
+
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Depends on:** T-006
+- **Files:** `src/api/server.ts` (unused re-export, unused `options`), `src/engine/deadlines.ts` (`fmt` lang param), `src/engine/match.ts` (`void lang`), `src/cli.ts:73` (dummy company → call `computeUrgency` directly)
+- **Acceptance criteria:**
+  - [ ] Listed items removed; public export surface in `src/index.ts` unchanged; build + tests green.
+
+---
+
+## Dropped / superseded
+
+_(none yet)_

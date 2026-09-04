@@ -1,0 +1,95 @@
+# HUMAN-DECISIONS.md — decisions reserved for the Human
+
+Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they
+gate. Agents never act on the default until the Human has written an outcome. Answer inline
+under "Outcome" (a one-liner is fine); OpenClaw then flips the gated tasks in `TASKS.md`.
+
+Status values: `OPEN` · `DECIDED` · `DEFERRED`.
+
+---
+
+## HD-000 — Acknowledge governance bootstrap (T-001)
+
+- **Gates:** BL-001 → all tasks
+- **Question:** Do `AGENTS.md`, `TASKS.md`, `BLOCKERS.md`, this file, `docs/STATUS.md` and the workflow doc reflect how you want the agents to operate? Anything to add/remove (e.g. a different branch naming scheme, a different escalation threshold than "two failed OpenCode attempts")?
+- **Recommended default:** accept as-is; refine after the first two tasks complete.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-001 — Customer data & personal information in the repository
+
+- **Gates:** BL-006 → T-008 · **Finding:** D-5
+- **Evidence:** `docs/background/bidragskartlaggning-formkok.md` names a private individual, references a private e-mail thread (24–25 June 2026), states customer financials (~950 tkr invested, budget 3 MSEK) and four partner companies. `data/companies/formkok.example.json` is the same customer's real profile. `package.json.files` publishes `docs/` and `data/` with the package.
+- **Question:** (a) May this data live in this (private) repository at all? (b) May it be *published* with the npm package? (c) Should the profile be replaced by a synthetic fixture in README/tests?
+- **Recommended default:** keep the background doc in the repo only if the customer consented; remove `docs/background` from `files`; replace the example profile with a synthetic SME in tests/README (keep the real profile under a git-ignored `data/companies/private/` if still needed for the engagement).
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-002 — Distribution model
+
+- **Gates:** T-003 · **Finding:** B-2
+- **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Determines whether a `prepare` script (build on install) or `publishConfig`/release process is needed.
+- **Recommended default:** add `"prepare": "npm run build"` now (works for git installs, harmless otherwise); revisit when a registry exists.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-003 — Node.js support policy
+
+- **Gates:** BL-004 → T-002, T-003 · **Finding:** B-1
+- **Question:** Declare `engines.node >= 20.11` (matches `import.meta.dirname` already used in tests and lets us use `node:test` freely), or keep `>= 18` and rewrite the test to avoid `import.meta.dirname`? Node 18 is end-of-life since April 2025.
+- **Recommended default:** `>= 20.11`, `.nvmrc` = `22`, CI matrix `{20, 22}`.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-004 — Branch protection and required checks on `main`
+
+- **Gates:** BL-003 → T-004 as a merge gate; safe autonomous operation in general
+- **Question:** Will you enable branch protection on `main` (require PR, require the CI job from T-004, disallow force-push) once T-004 lands? The integration cannot read or set repository settings (HTTP 403 on `/branches/main/protection`), so this must be done by you in GitHub settings.
+- **Recommended default:** yes — require PR + 1 approval (you) + `ci` status check; restrict pushes to `main`.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-005 — Domain facts that agents may not invent
+
+- **Gates:** BL-005 → T-006, T-007 · **Findings:** R-3, R-7, D-1, D-2
+- **Please confirm or correct each line (source URL welcome):**
+  1. **Vinnova Innovativa Startups 2026:** is the employee limit "fewer than 10" (`< 10`) or "at most 10" (`≤ 10`)? Current label says `< 10`, rule says `≤ 10`.
+  2. **Interreg ÖKS:** rule to encode — "at least one partner in *another* programme country (SE/DK/NO) than the applicant"? (Currently any non-empty `partnersCountries` passes, so PL/LT/LV partners count.)
+  3. **Eurostars:** "≥ 2 independent entities from ≥ 2 Eurostars countries, SME-led" — acceptable to encode as `partnersCountries` containing ≥ 1 Eurostars country other than the applicant's? And is the **call 11 deadline 2026-09-10 14:00 CET** correct (summary currently says it already closed)?
+  4. **Horizon Europe cluster 4:** minimum "3 independent legal entities from 3 different member/associated states" — encode as `consortiumSize ≥ 3` **and** `partnersCountries` with ≥ 2 distinct countries other than the applicant's?
+  5. **EIC Accelerator:** next full-application cut-off **2026-11-04** — model as `applicationWindow.closes`? (Short applications are rolling.)
+  6. **Affärsutvecklingscheckar, Västra Götaland:** is there a 2026 autumn round with known dates? If unknown, we keep prose only.
+- **Recommended default:** none — these are facts, not preferences. Until answered, T-006 may implement the *mechanism* (new ops, geography) but T-007 may not change any number or date.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-006 — `scripts/publish-github.sh`
+
+- **Gates:** BL-007 → T-009 · **Finding:** B-3
+- **Question:** Delete the script (its job is done; it hard-codes `/home/user/...` paths and pushes with a PAT), or keep a rewritten token-free version?
+- **Recommended default:** delete; document "how to publish" in README only when HD-002 is decided.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-007 — Deployment & API exposure model
+
+- **Gates:** BL-008 → T-010 · **Findings:** R-6, D-4
+- **Question:** Will the HTTP API ever be reachable from outside a trusted network (browser → API directly), or always in-process / behind SalesOS's own backend? Determines CORS default, whether an API key is mandatory, and the priority of T-010.
+- **Recommended default:** treat as internal sidecar: CORS restricted to a configured origin, optional API key, 1 MB body limit, 400/413 error codes. Priority medium until a host exists.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+## HD-008 — Where is SalesOS (the host)?
+
+- **Gates:** priority of T-010, T-011 roadmap items; informs HD-002/HD-007
+- **Evidence:** `scripts/publish-github.sh` expects `GuyverX2/salesos`; it does not exist on GitHub, and no `/home/user/salesos` checkout exists.
+- **Question:** Does a SalesOS host codebase exist elsewhere (another org, local only, not yet started)? Is this module still intended to be embedded in it, or is standalone API/CLI the product for now?
+- **Recommended default:** assume standalone for the next 5 tasks; do not build host-integration code until a host exists.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
+## Decided
+
+_(none yet)_
