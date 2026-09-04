@@ -1,0 +1,104 @@
+# @salesos/grants — SalesOS Grants module
+
+**Svenska** | [English below](#english)
+
+Modul till SalesOS som hanterar **bidrag och ansökningar åt företag**: en kvalitetssäkrad
+katalog av bidragstyper (nationella, EU, regionala, skatteincitament, rådgivning), en
+regelbaserad matchningsmotor mot företagsprofiler och en generator för
+ansökningsunderlag — allt på **svenska och engelska**.
+
+Modulen kan användas på tre sätt:
+
+1. **Bibliotek** – importeras i SalesOS (`import { matchGrants } from '@salesos/grants'`)
+2. **Fristående HTTP-tjänst** – `npm start` (REST API, som SalesOS eller annat system anropar)
+3. **CLI** – snabba körningar mot exempel- eller kunddata
+
+## Kom igång
+
+```bash
+npm install        # endast devDependency: typescript
+npm run build      # kompilerar src/ -> lib/
+npm test           # röksvar (katalog, matchning, deadline, utkast, API)
+npm start          # startar API:et på port 3000
+```
+
+### CLI-exempel
+
+```bash
+node lib/cli.js list --lang sv
+node lib/cli.js show vinnova-innovativa-startups-2026
+node lib/cli.js match data/companies/formkok.example.json --lang sv
+node lib/cli.js draft data/companies/formkok.example.json vinnova-innovativa-startups-2026 --lang en --out utkast.md
+```
+
+### API
+
+| Metod | Sökväg | Beskrivning |
+|---|---|---|
+| GET | `/health` | Status + antal bidrag i katalogen |
+| GET | `/v1/grants?lang=sv&type=eu` | Lista (filtrera på typ) |
+| GET | `/v1/grants/:id?lang=en` | Ett bidrag i fullständig form |
+| POST | `/v1/match` | `{ "company": {...}, "lang": "sv" }` → matchningar + följdfrågor |
+| POST | `/v1/draft` | `{ "company": {...}, "grantId": "...", "lang": "en" }` → ansökningsutkast (markdown) |
+
+Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och
+enkelpråkiga där `lang` valts.
+
+## Hur matchningen fungerar
+
+- Varje bidrag har **behörighetsregler** (`hard`/`soft`) utvärderade mot företagsprofilen.
+- Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
+- Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
+- Poäng 0–100 baseras på taggöverlapp + regelresultat; sortering på status, fas, poäng.
+- Resultatet innehåller **följdfrågor** att ställa till företaget — perfekt för
+  SalesOS-uppgifter och kunddialog.
+
+## Lägg till ett nytt bidrag
+
+Redigera `data/grants/<år>.json` (eller peka ut egen katalog med `SALESOS_GRANTS_DATA_DIR`).
+Varje post måste ha `id`, `name.sv/en`, `summary.sv/en`, `eligibility[]`, `url` och `sources`.
+Validering sker vid inläsning.
+
+## Arkitektur & datamodell
+
+Se [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
+Bakgrundsmaterialet från första kundfallet (Formkök) ligger under
+[docs/background/](docs/background/).
+
+## Ansvarsbegränsning
+
+Belopp, villkor och datum hämtade från källor som kontrollerats 2026-09-04 och kan ändras.
+Modulen är ett beslutsstöd — verifiera alltid aktuell utlysningstext hos bidragsgivaren.
+
+---
+
+# English
+
+A SalesOS module for **managing grants and applications for companies**: a curated
+catalog of funding types (national, EU, regional, tax incentives, advisory), a
+rule-based eligibility engine matched against company profiles, and a generator for
+application drafts — all in **Swedish and English**.
+
+Three usage modes: **library** (import into SalesOS), **standalone HTTP service**
+(`npm start`), or **CLI**.
+
+## Quick start
+
+```bash
+npm install && npm run build && npm test && npm start
+```
+
+```ts
+import { loadGrants, matchGrants, generateDraft } from '@salesos/grants';
+
+const grants = loadGrants();
+const result = matchGrants(companyProfile, grants, 'en');
+const draft = generateDraft(companyProfile, result.matches[0].grant, 'en');
+```
+
+See the API table and matching rules above (identical for both languages).
+Data lives in `data/grants/*.json` and `data/companies/*.json`; override the data
+directory with `SALESOS_GRANTS_DATA_DIR`.
+
+**Status:** v0.1.0 — seeded with the Formkök case and the Swedish/EU funding landscape
+as of September 2026 (13 grants, sources included per entry).
