@@ -21,8 +21,12 @@ assert.ok(getGrant(grants, 'vinnova-innovativa-startups-2026'), 'expected startu
 // --- matching: example company (unknown key figures) ---
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const formkok = JSON.parse(
-  fs.readFileSync(path.resolve(import.meta.dirname, '../data/companies/formkok.example.json'), 'utf8'),
+  fs.readFileSync(
+    fileURLToPath(new URL('../data/companies/formkok.example.json', import.meta.url)),
+    'utf8',
+  ),
 );
 const result = matchGrants(formkok, grants, 'sv', NOW);
 assert.ok(result.matches.length === grants.length);
