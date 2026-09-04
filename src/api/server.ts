@@ -3,7 +3,12 @@ import { URL } from 'url';
 import { Lang, CompanyProfile, pick } from '../types';
 import { loadGrants, getGrant } from '../catalog';
 import { matchGrants, matchGrant } from '../engine/match';
+import { computeUrgency } from '../engine/deadlines';
 import { generateDraft } from '../application/draft';
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 export interface ServerOptions {
   port?: number;
@@ -51,6 +56,31 @@ export function createServer(options: ServerOptions = {}): http.Server {
           'Access-Control-Allow-Headers': 'Content-Type',
         });
         res.end();
+        return;
+      }
+
+      if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '')) {
+        const rows = grants.map((g) => {
+          const u = computeUrgency(g, lang);
+          return `<tr>
+            <td><strong>${escapeHtml(pick(g.name, lang))}</strong><br><small>${escapeHtml(g.provider)}</small></td>
+            <td>${escapeHtml(pick(g.summary, lang))}</td>
+            <td>${g.phase}</td>
+            <td>${escapeHtml(u.note[lang] ?? u.note.sv)}</td>
+          </tr>`;
+        }).join('');
+        const html = `<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+<title>SalesOS Grants API</title></head>
+<body style="font-family:system-ui,Segoe UI,Arial,sans-serif;margin:2rem auto;max-width:64rem;padding:0 1rem;color:#1a1a2e">
+<h1 style="margin-bottom:0">SalesOS Grants</h1>
+<p style="color:#555;margin-top:4px">${lang === 'sv' ? 'Bidragskatalog för företag – nationellt, EU, regionalt, skatt, rådgivning' : 'Grant catalog for companies – national, EU, regional, tax, advisory'} · ${grants.length} ${lang === 'sv' ? 'poster' : 'entries'}</p>
+<table border="0" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:14px">
+<thead><tr style="text-align:left;background:#f2f4f8"><th>${lang === 'sv' ? 'Bidrag' : 'Grant'}</th><th>${lang === 'sv' ? 'Sammanfattning' : 'Summary'}</th><th>${lang === 'sv' ? 'Fas' : 'Phase'}</th><th>${lang === 'sv' ? 'Ansökan' : 'Application'}</th></tr></thead>
+<tbody>${rows}</tbody></table>
+<p style="color:#555;font-size:13px">API: <code>GET /v1/grants</code> · <code>GET /v1/grants/:id</code> · <code>POST /v1/match</code> · <code>POST /v1/draft</code> · <code>?lang=sv|en</code> · <a href="/health">/health</a></p>
+</body></html>`;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Access-Control-Allow-Origin': '*' });
+        res.end(html);
         return;
       }
 

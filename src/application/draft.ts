@@ -43,9 +43,13 @@ export function generateDraft(company: CompanyProfile, grant: Grant, lang: Lang)
   lines.push(`- ${L('Bidragsgivare', 'Funding body')}: ${grant.provider}`);
   lines.push(`- ${L('Typ', 'Type')}: ${grant.type}`);
   if (grant.amount) {
-    const range = grant.amount.max
-      ? `${money(grant.amount.min)} – ${money(grant.amount.max)} ${grant.amount.currency}`
-      : money(grant.amount.max ?? grant.amount.min, grant.amount.currency);
+    const cur = grant.amount.currency;
+    let range: string;
+    if (grant.amount.min !== undefined && grant.amount.max !== undefined) {
+      range = `${money(grant.amount.min, cur)} – ${money(grant.amount.max, cur)}`;
+    } else {
+      range = money(grant.amount.min ?? grant.amount.max, cur);
+    }
     lines.push(`- ${L('Belopp', 'Amount')}: ${range}`);
   }
   if (grant.fundingRate !== undefined) {
