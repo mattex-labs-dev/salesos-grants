@@ -88,6 +88,18 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Status:** OPEN
 - **Outcome:** _(pending)_
 
+## HD-009 — `main` was force-rewritten; how do we integrate?
+
+- **Gates:** BL-010 → merge of `arena/01a06e74-salesos-grants`, T-003, T-004
+- **Evidence:** `git rev-list --parents -1 75ea1c2` → single SHA (root commit). `git merge-base --is-ancestor 7141a6e 75ea1c2` → false. GitHub Actions shows run on `f0a3eca` (failure, 22:09:32Z) followed by run on `75ea1c2` (success, 22:10:20Z) — i.e. `main` was replaced twice within a minute of the repo being created, by the same `SalesOS <dev@salesos.local>` identity. New `main` differs from `7141a6e` only by `.github/workflows/ci.yml` (matrix Node 18/20, `push: main` + `pull_request: main`) and a Node-18-compatible `fileURLToPath` in `test/smoke.test.mjs`.
+- **Questions:**
+  1. Was the force-push intentional (bootstrap tooling squashing history) and is that tooling now retired? If it may run again, no branch is safe to build on.
+  2. Integration: (a) rebase this branch onto `75ea1c2` (clean, 2 governance commits replayed — recommended), or (b) merge with `--allow-unrelated-histories` (keeps `7141a6e` reachable; messier)?
+  3. Node policy conflict: new `main` CI pins Node 18 and the test now works on 18. HD-003 chose `>= 20.11`. Keep HD-003 (T-004 amends the matrix to `{20, 22}`, T-003 bumps `engines`) — or revert HD-003 to `>= 18` now that the only 18-incompatibility was removed?
+- **Recommended default:** (1) confirm retired; (2) rebase — Arena will do it read-safely (governance files only, no conflicts possible since `main` touched no governance file); (3) keep HD-003 `>= 20.11` (Node 18 is EOL; supporting it costs a matrix slot for no user) — T-004 changes to *amend* the existing workflow and adds the TZ matrix.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
 ---
 
 ## Decided

@@ -16,8 +16,8 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
 | T-002 | Deterministic, timezone-safe deadlines + test harness | READY | (OpenCode) | Arena | T-001 ✅ | — |
-| T-003 | Node version policy + `prepare` script | READY | (OpenCode) | — | T-001 ✅ | HD-002 (only the `prepare` sub-item) |
-| T-004 | CI workflow (build + test matrix) | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 |
+| T-003 | Node version policy + `prepare` script | BLOCKED | (OpenCode) | — | T-001 ✅ | HD-009 (rebase first; `main` CI pins Node 18), HD-002 (`prepare` sub-item) |
+| T-004 | Amend CI workflow (`.github/workflows/ci.yml` now exists on `main`): Node `{20,22}` × TZ matrix, run on all branches | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004, HD-009 |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | HD-005 |
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 |
@@ -46,6 +46,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Notes:**
   - 2026-09-05 Arena: files created on `arena/01a06e74-salesos-grants`; no tracked file outside this list touched. Commit `4ca4d10`.
   - 2026-09-05 Arena: HD-000/001/003/004 decided by Human → T-002, T-003, T-008 flipped to READY; BL-001/004/006 closed.
+  - 2026-09-05 Arena: push rejected → discovered `main` rewritten to root commit `75ea1c2` (BL-010/HD-009). T-003 re-blocked; T-004 redefined as *amend*. T-002 and T-008 remain READY (their files are unaffected by the rewrite; they will be rebased trivially).
 
 ## T-002 — Deterministic, timezone-safe deadlines + test harness
 
@@ -63,7 +64,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-003 — Node version policy + `prepare` script
 
-- **Owner:** — (recommended OpenCode) · **State:** READY
+- **Owner:** — (recommended OpenCode) · **State:** BLOCKED (was READY; re-blocked by HD-009 — new `main` ships a Node-18 CI matrix and a Node-18-compatible test, so the policy must be confirmed before `engines` moves)
 - **Why:** B-1 (`engines >=18` vs `import.meta.dirname` needs 20.11), B-2 (`main: lib/index.js` git-ignored, no `prepare`).
 - **Depends on:** T-001 ✅ · **Blocked by:** HD-002 for the `prepare`/`publishConfig` sub-item only; the `engines`/`.nvmrc`/README items are unblocked (HD-003: `>= 20.11`, `.nvmrc` = `22`). Recommended default for the sub-item (add `prepare`) is harmless — implement it unless HD-002 says otherwise before the PR.
 - **Files:** `package.json`, `.nvmrc`, `test/**` (if `import.meta.dirname` is replaced), `README.md`
@@ -72,15 +73,15 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] Per HD-002: either `"prepare": "npm run build"` added (git-install works: `npm i github:GuyverX2/salesos-grants` in a scratch dir yields a working `require('@salesos/grants')`), or a `publishConfig` + release note is added instead.
   - [ ] README "Kom igång" states the supported Node range.
 
-## T-004 — CI workflow
+## T-004 — Amend CI workflow
 
 - **Owner:** — (recommended OpenCode) · **State:** BLOCKED
-- **Why:** No CI at all; the only verification is a developer running the smoke script locally.
-- **Depends on:** T-002, T-003 · **Blocked by:** HD-004 (Human enables branch protection + required check)
+- **Why:** Audit found no CI at `7141a6e`; the rewritten `main` (`75ea1c2`, see HD-009) added `.github/workflows/ci.yml` with matrix Node `[18, 20]`, triggers `push: [main]` / `pull_request: [main]`, steps `npm ci` / `npm run build` / `node test/smoke.test.mjs`, **no TZ matrix** → it is green while BL-002 (TZ failure) is still real. Task is now *amend*, not *create*.
+- **Depends on:** T-002, T-003 · **Blocked by:** HD-004 (Human enables branch protection + required check), HD-009 (rebase onto new `main` first)
 - **Files:** `.github/workflows/ci.yml`
 - **Acceptance criteria:**
-  - [ ] Workflow runs on `push` to any branch and `pull_request` to `main`.
-  - [ ] Matrix: Node `{20, 22}` × `TZ {UTC, Europe/Stockholm, Pacific/Auckland}`; steps `npm ci`, `npm run build`, `npm test`.
+  - [ ] Workflow runs on `push` to **any** branch (today: `main` only, so task branches get no signal) and `pull_request` to `main`.
+  - [ ] Matrix: Node `{20, 22}` (today `{18, 20}`; per HD-003/HD-009) × `TZ {UTC, Europe/Stockholm, Pacific/Auckland}` via `env: TZ: ${{ matrix.tz }}`; steps `npm ci`, `npm run build`, `npm test`.
   - [ ] Also runs `node lib/cli.js list` and `node lib/cli.js match data/companies/<synthetic>.json` as CLI smoke.
   - [ ] Green on the task branch before PR; Human marks the job as required on `main` (HD-004).
 

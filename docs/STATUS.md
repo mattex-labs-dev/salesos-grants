@@ -8,9 +8,14 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 |---|---|
 | Branch / HEAD | `arena/01a06e74-salesos-grants` @ `4ca4d10` + this commit (pushed) |
 | Decided | HD-000 (governance accepted), HD-001 (redact + synthetic fixture), HD-003 (Node `>= 20.11`), HD-004 (protection after T-004) |
-| Tasks | 12 defined · **3 READY** (T-002, T-003, T-008) · 1 DONE (T-001) · 8 BLOCKED |
-| Blockers | 6 open · 3 closed (BL-001, BL-004, BL-006) |
-| Still pending Human | HD-002, HD-005, HD-006, HD-007, HD-008 — none gate the READY tasks |
+| Tasks | 12 defined · **2 READY** (T-002, T-008) · 1 DONE (T-001) · 9 BLOCKED (T-003 re-blocked by HD-009) |
+| Blockers | 7 open (incl. **BL-010: `main` history rewritten**) · 3 closed (BL-001, BL-004, BL-006) |
+| Still pending Human | **HD-009 (urgent: `main` force-rewritten; rebase vs merge; Node 18 CI vs HD-003)**, HD-002, HD-005, HD-006, HD-007, HD-008 |
+| `origin/main` | `75ea1c2` (root commit; = `7141a6e` tree + `.github/workflows/ci.yml` Node 18/20 + `fileURLToPath` test fix). CI on it: green (no TZ matrix, so BL-002 is masked) |
+
+### ⚠️ Before anything else: HD-009
+
+`main` was force-rewritten (root commit `75ea1c2`) after this branch was cut; this branch no longer fast-forwards. OpenClaw must not create task worktrees from `7141a6e`. Once the Human answers HD-009, Arena rebases this branch (governance files only — no conflicts possible) and OpenClaw branches tasks from the rebased tip.
 
 ### Routing instruction for OpenClaw (next session)
 
@@ -18,8 +23,8 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 |---|---|---|---|---|
 | 1 | T-002 TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` | unblocks T-005; review by Arena |
 | 1 (parallel) | T-008 PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` | disjoint files from T-002 except tests that read the fixture — coordinate: T-008 introduces the synthetic fixture, T-002 must not hard-code `formkok` in new test files |
-| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (both edit `package.json`) |
-| 3 | T-004 CI | OpenCode | `task/T-004-ci` | after T-002 + T-003; then Human flips protection (HD-004) |
+| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | **after HD-009** and after T-002 merges (both edit `package.json`) |
+| 3 | T-004 amend CI | OpenCode | `task/T-004-ci` | after HD-009, T-002, T-003; then Human flips protection (HD-004) |
 | 4 | T-005 validator | OpenCode | — | after T-002 |
 | 5 | T-006 engine (Codex) / T-007 data | Codex / OpenCode | — | need HD-005 first; never concurrent with T-005 (BL-009) |
 
