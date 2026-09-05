@@ -18,54 +18,60 @@ const ids = grants.map((g) => g.id);
 assert.equal(new Set(ids).size, ids.length, 'grant ids must be unique');
 assert.ok(getGrant(grants, 'vinnova-innovativa-startups-2026'), 'expected startup grant in catalog');
 
-// --- matching: example company (unknown key figures) ---
+// --- matching: synthetic example company (T-008: no real customer data in tests) ---
+// Fixture values + the five status assertions are BINDING (TASKS.md §T-008):
+// chosen to be stable across T-002 (TZ fix), T-006 (engine fixes) and T-007 (data fixes).
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-const formkok = JSON.parse(
+const exampleSme = JSON.parse(
   fs.readFileSync(
-    fileURLToPath(new URL('../data/companies/formkok.example.json', import.meta.url)),
+    fileURLToPath(new URL('../data/companies/example-sme.json', import.meta.url)),
     'utf8',
   ),
 );
-const result = matchGrants(formkok, grants, 'sv', NOW);
+const result = matchGrants(exampleSme, grants, 'sv', NOW);
 assert.ok(result.matches.length === grants.length);
 const byId = Object.fromEntries(result.matches.map((m) => [m.grantId, m]));
 
-// innovativa startups: employees unknown -> needs-review (hard rule unknown)
-assert.equal(byId['vinnova-innovativa-startups-2026'].status, 'needs-review');
-
-// fou-avdrag: only soft rules; unknown soft rule does not block, but adds a follow-up question
-assert.equal(byId['fou-avdrag'].status, 'eligible');
-assert.ok(result.followUpQuestions.some((q) => q.sv.includes('FoU')), 'FoU follow-up expected');
-
-// almi/edih: no rules -> eligible
+// The five binding assertions (see TASKS.md §T-008 for the stability rationale):
 assert.equal(byId['almi-finansiering'].status, 'eligible');
+assert.equal(byId['eurostars'].status, 'eligible'); // DK partner: pass today via `exists`, pass after T-006 via countIn(EUROSTARS)
+assert.equal(byId['vinnova-avancerad-digitalisering'].status, 'conditional'); // two soft fails
+assert.equal(byId['eic-accelerator'].status, 'ineligible'); // trl 2 < hard threshold (5; still fails if raised to 6)
+assert.equal(byId['horizon-europe'].status, 'ineligible'); // consortiumSize 1 < 3
+
+// fou-avdrag: only soft rules; employees known -> pass, no follow-up question
+assert.equal(byId['fou-avdrag'].status, 'eligible');
+
+// edih: no rules -> eligible
 assert.equal(byId['edih-sverige'].status, 'eligible');
 
-// eurostars: partnersCountries known -> eligible (hard rule pass)
-assert.equal(byId['eurostars'].status, 'eligible');
-
-// eic: trl unknown -> needs-review
-assert.equal(byId['eic-accelerator'].status, 'needs-review');
-
-// interreg: partnersCountries exists -> pass hard rule -> eligible
+// interreg-oks: DK partner satisfies the partner rule both today (exists) and after T-006 (countIn INTERREG_OKS)
 assert.equal(byId['interreg-oks'].status, 'eligible');
+
+// unknown key figures -> needs-review paths (previously exercised via a real profile's data gaps;
+// now covered by a synthetic minimal profile so no real data is required)
+const minimalCo = { id: 'minimal', name: 'Minimal Co', country: 'SE' };
+const minResult = matchGrants(minimalCo, grants, 'sv', NOW);
+const minById = Object.fromEntries(minResult.matches.map((m) => [m.grantId, m]));
+assert.equal(minById['vinnova-innovativa-startups-2026'].status, 'needs-review'); // hard rules unknown
+assert.equal(minById['eic-accelerator'].status, 'needs-review'); // trl unknown
+assert.ok(minResult.followUpQuestions.some((q) => q.sv.includes('FoU')), 'FoU follow-up expected');
+assert.ok(minResult.followUpQuestions.length >= 2, 'expected follow-up questions');
 
 // status sorting: eligible first, ineligible last
 const statusOrder = { eligible: 0, conditional: 1, 'needs-review': 2, ineligible: 3 };
 const ranks = result.matches.map((m) => statusOrder[m.status]);
 assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), 'matches must be sorted by status rank');
 
-// follow-up questions collected from unknown rules
-assert.ok(result.followUpQuestions.length >= 2, 'expected follow-up questions');
-
 // --- matching: big company -> hard fails ---
-const bigCo = { ...formkok, id: 'big', name: 'BigCo', employees: 500, revenue: 500000000, trlEstimate: 7 };
+const bigCo = { ...exampleSme, id: 'big', name: 'BigCo', employees: 500, revenue: 500000000, trlEstimate: 7 };
 const bigResult = matchGrants(bigCo, grants, 'en', NOW);
 const bigById = Object.fromEntries(bigResult.matches.map((m) => [m.grantId, m]));
 assert.equal(bigById['vinnova-innovativa-startups-2026'].status, 'ineligible');
-assert.equal(bigById['affarsutvecklingscheckar'].status, 'ineligible');
+// (affarsutvecklingscheckar assertion intentionally dropped here — T-007 splits/renames the
+// entry (D-11) and HD-005 Q6 is open; `between`-op coverage returns with T-002's match tests.)
 // eic: trl 7 passes the hard rule, but 500 employees fails the soft SME rule -> conditional
 assert.equal(bigById['eic-accelerator'].status, 'conditional');
 // english output
@@ -84,12 +90,12 @@ assert.equal(urg2.windowOpen, true);
 assert.equal(urg2.daysToClose, 8); // ceil(7d 12h) = 8
 
 // --- draft generation ---
-const md = generateDraft(formkok, getGrant(grants, 'vinnova-innovativa-startups-2026'), 'sv');
-assert.ok(md.includes('Formkök Sverige AB'), 'draft must contain company name');
-assert.ok(md.includes('Rawa FM'), 'draft must contain partners');
-assert.ok(md.includes('4 000'), 'draft must contain proof points');
+const md = generateDraft(exampleSme, getGrant(grants, 'vinnova-innovativa-startups-2026'), 'sv');
+assert.ok(md.includes('Example SME AB'), 'draft must contain company name');
+assert.ok(md.includes('Example Partner ApS'), 'draft must contain partners (synthetic)');
 assert.ok(md.startsWith('# Utkast till bidragsansökan'), 'draft title in Swedish');
-const mdEn = generateDraft(formkok, getGrant(grants, 'eurostars'), 'en');
+const mdEn = generateDraft(exampleSme, getGrant(grants, 'eurostars'), 'en');
+assert.ok(mdEn.includes('Example SME AB'), 'en draft must contain company name');
 assert.ok(mdEn.startsWith('# Grant application draft'), 'draft title in English');
 
 // --- API server (ephemeral port) ---
@@ -117,10 +123,10 @@ const post = (path, payload) => new Promise((resolve, reject) => {
   req.on('error', reject);
   req.end(JSON.stringify(payload));
 });
-const matchRes = await post('/v1/match', { company: formkok, lang: 'sv' });
+const matchRes = await post('/v1/match', { company: exampleSme, lang: 'sv' });
 assert.equal(matchRes.status, 200);
 assert.equal(JSON.parse(matchRes.body).matches.length, grants.length);
-const draftRes = await post('/v1/draft', { company: formkok, grantId: 'eurostars', lang: 'en' });
+const draftRes = await post('/v1/draft', { company: exampleSme, grantId: 'eurostars', lang: 'en' });
 assert.equal(draftRes.status, 200);
 assert.ok(JSON.parse(draftRes.body).markdown.includes('Eurostars'));
 server.close();

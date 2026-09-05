@@ -1,0 +1,49 @@
+{
+  "id": "example-sme",
+  "name": "Example SME AB",
+  "country": "SE",
+  "region": "Västra Götaland",
+  "employees": 8,
+  "revenue": 4000000,
+  "foundedYear": 2023,
+  "stateAidLast3Years": 0,
+  "distributedProfits": false,
+  "hasPrototype": true,
+  "trlEstimate": 2,
+  "markets": ["SE"],
+  "partnersCountries": ["DK"],
+  "consortiumSize": 1,
+  "projectTags": ["digitalisering", "sme"],
+  "projectSummary": {
+    "sv": "Example SME AB (syntetiskt testbolag) utvecklar ett digitalt planeringsverktyg för lagerlokaler. Verktyget kombinerar ritningsimport, automatisk layout och prisindikation.",
+    "en": "Example SME AB (synthetic test company) develops a digital planning tool for warehouse spaces. The tool combines drawing import, automatic layout and price indication."
+  },
+  "problemStatement": {
+    "sv": "Manuell planering av lagerlayouter tar dagar per kundcase och skalar inte med efterfrågan.",
+    "en": "Manual planning of warehouse layouts takes days per customer case and does not scale with demand."
+  },
+  "innovation": {
+    "sv": "Automatiserad layoutgenerering kopplad direkt till verkliga produktdatabaser.",
+    "en": "Automated layout generation connected directly to real product databases."
+  },
+  "euBenefit": {
+    "sv": "Stärker det svensk-danska samarbetet inom digitaliserad logistikplanering.",
+    "en": "Strengthens Swedish-Danish cooperation in digitalised logistics planning."
+  },
+  "proofPoints": [
+    { "sv": "Ett hundra lagerlayouter levererade manuellt", "en": "One hundred warehouse layouts delivered manually" },
+    { "sv": "Etablerat samarbete med en dansk partner", "en": "Established cooperation with a Danish partner" }
+  ],
+  "kpis": [
+    { "sv": "Halvera ledtiden från förfrågan till färdig layout", "en": "Halve lead time from enquiry to finished layout" },
+    { "sv": "MVP testad med riktiga kunder inom 9 månader", "en": "MVP tested with real customers within 9 months" }
+  ],
+  "partners": [
+    { "name": "Example Partner ApS", "country": "DK", "role": { "sv": "Produktdata och logistikdomän", "en": "Product data and logistics domain" } }
+  ],
+  "budget": {
+    "totalSEK": 2000000,
+    "requestedSEK": 1000000,
+    "ownContributionSEK": 1000000
+  }
+}

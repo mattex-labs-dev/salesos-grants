@@ -11,9 +11,9 @@
   },
   "files": [
     "lib",
-    "data",
-    "docs",
-    "README.md"
+    "data/grants",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

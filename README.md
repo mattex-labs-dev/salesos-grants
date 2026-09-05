@@ -40,9 +40,11 @@ en flermapps-workspace ("File → Add Folder to Workspace…") och spara som
 ```bash
 node lib/cli.js list --lang sv
 node lib/cli.js show vinnova-innovativa-startups-2026
-node lib/cli.js match data/companies/formkok.example.json --lang sv
-node lib/cli.js draft data/companies/formkok.example.json vinnova-innovativa-startups-2026 --lang en --out utkast.md
+node lib/cli.js match data/companies/example-sme.json --lang sv
+node lib/cli.js draft data/companies/example-sme.json vinnova-innovativa-startups-2026 --lang en --out utkast.md
 ```
+
+`example-sme.json` är ett helt **syntetiskt** testbolag (inga riktiga kunddata).
 
 ### API
 
@@ -75,8 +77,9 @@ Validering sker vid inläsning.
 ## Arkitektur & datamodell
 
 Se [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
-Bakgrundsmaterialet från första kundfallet (Formkök) ligger under
-[docs/background/](docs/background/).
+Bakgrundsmaterialet från första kundfallet ligger under [docs/background/](docs/background/)
+(hanvisat internt; inget av det — eller riktiga kundprofiler — publiceras med npm-paketet,
+se `files` i `package.json`).
 
 ## Ansvarsbegränsning
 
@@ -113,5 +116,7 @@ See the API table and matching rules above (identical for both languages).
 Data lives in `data/grants/*.json` and `data/companies/*.json`; override the data
 directory with `SALESOS_GRANTS_DATA_DIR`.
 
-**Status:** v0.1.0 — seeded with the Formkök case and the Swedish/EU funding landscape
+**Status:** v0.1.0 — seeded with the Swedish/EU funding landscape from our first customer
+engagement (background material stays internal; test data is synthetic, see
+`data/companies/example-sme.json`)
 as of September 2026 (13 grants, sources included per entry).

@@ -5,3 +5,6 @@ lib/
 .env.*
 .DS_Store
 coverage/
+
+# Real customer profiles live here, untracked (HD-001)
+data/companies/private/
