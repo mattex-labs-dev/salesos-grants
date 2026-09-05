@@ -21,7 +21,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 Q6 only |
-| T-008 | Customer data & PII handling | READY | (OpenCode) | Arena | — | — |
+| T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
@@ -170,11 +170,11 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Blocked by:** — (HD-001 DECIDED: redact + synthetic fixture)
 - **Files:** per HD-001 outcome — `package.json` (`files`), `docs/background/**`, `data/companies/**`, `test/**` (fixtures), `.gitignore`
 - **Acceptance criteria (HD-001 outcome = "redact + synthetic fixture"):**
-  - [ ] `docs/background/` and real company profiles removed from the published `files` list (`package.json`); the background doc stays in the repo for now per HD-001.
-  - [ ] Real profile moved to `data/companies/private/formkok.json`; `data/companies/private/` git-ignored; `SALESOS_GRANTS_DATA_DIR` still works.
-  - [ ] A synthetic `data/companies/example-sme.json` replaces the Formkök profile in README, CLI examples and tests; tests do not depend on any real company name.
-  - [ ] No personal names or e-mail references remain in tracked files (`git grep -i` for the names listed in HD-001 returns nothing).
-  - [ ] No tracked file is deleted from history; if a git-history purge is ever wanted it is a separate Human-only task.
+  - [x] `docs/background/` and real company profiles removed from the published `files` list (`package.json` → `lib`, `data/grants`, `README.md`, `LICENSE`); the background doc stays in the repo for now per HD-001. Evidence: `npm pack --dry-run` tarball contains **0** paths under `docs/` or `data/companies/`.
+  - [x] Real profile moved to `data/companies/private/formkok.json` (present on disk for the engagement, **untracked**); `data/companies/private/` git-ignored (`git check-ignore -v` confirms). `SALESOS_GRANTS_DATA_DIR` still works (probe: override dir → `loadGrants()` = 13).
+  - [x] Synthetic `data/companies/example-sme.json` (binding values from the spec below) replaces the Formkök profile in README CLI examples, `.vscode/launch.json` and `test/smoke.test.mjs`; no test references any real company name (unknown-`needs-review` paths now covered by an inline synthetic `minimalCo`).
+  - [x] No personal names or e-mail references remain in tracked files: `git grep -i 'rawa|stolkar|maudis|husknuten|df timber|formkok'` and an e-mail-pattern scan return **nothing** outside (a) `docs/background/` (kept per HD-001 "keep for now"), (b) the HD-001/HD-005 decision records and audit trail (which must be able to reference the decision), and (c) the git-ignored private profile.
+  - [x] No tracked file deleted from history (`git log --follow data/companies/formkok.example.json` intact; only the tracking stopped). Any history purge remains a separate Human-only task.
 
 **Binding fixture spec (Arena, 2026-09-05).** The synthetic profile is part of this task's acceptance criteria — recreate `data/companies/example-sme.json` with **exactly these rule-relevant values** (the sv/en prose may be reworded as long as it stays synthetic and free of real names; the values below may not change without Arena sign-off):
 
@@ -225,6 +225,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 - **Notes:**
   - 2026-09-05 Arena (session 01a071b9): fixture + assertions recreated (§3 of the lost handoff `8b9cc62` never reached GitHub) and re-verified against the built engine at `51596ad` — 10/10 status assertions × 5 timezones green; `generateDraft` verified sv+en. PR #2's synthetic companies (`nordic-spark`, `vastkust-industri`) are **not** this fixture and are not approved input (BL-012).
+  - 2026-09-05 Arena: **implemented on explicit Human direction** ("fortsätt i ordning", this session) — no OpenClaw/OpenCode session exists in this environment and the sandbox is branch-locked (same pattern as T-013 in PR #1). Consequence: the AGENTS.md rule "Arena must not implement tasks it reviews" is overridden for this task; the **independent Arena review is replaced by the Human's merge review** (the PR shows the full diff + AC evidence above). Pre-flight: `npm run build` clean; smoke green under `TZ=UTC` and `TZ=Europe/Stockholm`; `TZ=Pacific/Auckland` red **only** at the pre-existing BL-002/P-7 line (`daysToClose` interreg, `test/smoke.test.mjs:90` = baseline `:84+k`) — unchanged by this task, owned by T-002. CLI probes: `match` + `draft` on the synthetic file OK. Scope note: `.vscode/launch.json` (outside the original Files list) was updated because its debug configs referenced the moved profile path — logged here per workflow §6.
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 

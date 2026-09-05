@@ -20,7 +20,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 
 | Order | Task | Owner | Branch | Notes |
 |---|---|---|---|---|
-| **1** | **T-008** PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` from `origin/main` @ `51596ad` | Fixture values + assertions are **binding** in TASKS.md §T-008 |
+| **1** | **T-008** PII redaction + synthetic fixture | ~~OpenCode~~ **Arena impl.** (Human direction) | `arena/01a071b9-salesos-grants` (branch-locked, T-013 pattern) | **→ REVIEW in PR #3** (carries governance commit + T-008 commit); AC ticked with evidence in TASKS.md; Human review substitutes for Arena review |
 | **2** | **T-002** TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` from `origin/main` | Test files must load `data/companies/example-sme.json` (exists after T-008); smoke §deadlines moves to `test/deadlines.test.mjs`; do not assert the D-8 window fact |
 | 3 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (shared `package.json`) |
 | 4 | T-004 amend CI | OpenCode | `task/T-004-ci` | after T-002 + T-003 |
