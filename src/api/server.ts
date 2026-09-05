@@ -14,6 +14,11 @@ import { generateDraft } from '../application/draft';
 import { profileCompleteness } from '../engine/completeness';
 import { listDeadlines } from '../engine/reminders';
 import { generateBriefing } from '../engine/briefing';
+import { aidHeadroom } from '../engine/aid';
+import { learnWeights } from '../engine/outcomes';
+import { toIcs } from '../engine/ics';
+import { defaultChecklist } from '../engine/checklist';
+import { previewDispatch, fireDispatch } from '../engine/dispatch';
 import { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from '../agents';
 import {
   deleteApplication,
@@ -207,7 +212,8 @@ export function createServer(_options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/match') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        json(res, 200, matchGrants(company, grants, lang, now));
+        const weights = learnWeights(listApplications(), grants);
+        json(res, 200, matchGrants(company, grants, lang, now, weights));
         return;
       }
       if (method === 'POST' && p === '/v1/match') {
@@ -218,7 +224,8 @@ export function createServer(_options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'body must contain a company profile or companyId' });
           return;
         }
-        json(res, 200, matchGrants(company, grants, l, now));
+        const weights = learnWeights(listApplications(), grants);
+        json(res, 200, matchGrants(company, grants, l, now, weights));
         return;
       }
 
@@ -310,12 +317,16 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         const existing = listApplications().find((a) => a.companyId === body.companyId && a.grantId === body.grantId);
         const stamp = new Date().toISOString();
         const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : 'identified') as PipelineStatus;
+        const g = getGrant(grants, body.grantId)!;
+        const co = getCompany(body.companyId);
         if (existing) {
           const updated: ApplicationRecord = {
             ...existing,
             status,
             notes: body.notes ?? existing.notes,
             lang: body.lang ?? existing.lang,
+            requestedSEK: body.requestedSEK ?? existing.requestedSEK,
+            checklist: body.checklist ?? existing.checklist,
             updatedAt: stamp,
             submittedAt: status === 'submitted' ? (existing.submittedAt ?? stamp) : existing.submittedAt,
           };
@@ -332,6 +343,8 @@ export function createServer(_options: ServerOptions = {}): http.Server {
           createdAt: stamp,
           updatedAt: stamp,
           submittedAt: status === 'submitted' ? stamp : undefined,
+          requestedSEK: body.requestedSEK ?? co?.budget?.requestedSEK,
+          checklist: body.checklist ?? defaultChecklist(g),
         };
         json(res, 201, upsertApplication(created));
         return;
@@ -351,6 +364,8 @@ export function createServer(_options: ServerOptions = {}): http.Server {
           ...current,
           status,
           notes: body.notes ?? current.notes,
+          requestedSEK: body.requestedSEK ?? current.requestedSEK,
+          checklist: body.checklist ?? current.checklist,
           updatedAt: stamp,
           submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
         };
@@ -385,6 +400,60 @@ export function createServer(_options: ServerOptions = {}): http.Server {
       if (method === 'DELETE' && hookMatch) {
         if (!deleteWebhook(hookMatch[1])) json(res, 404, { error: 'webhook not found' });
         else json(res, 200, { ok: true });
+        return;
+      }
+
+      if (method === 'GET' && p === '/v1/strategy') {
+        const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
+        json(res, 200, orchestrate(company, grants, lang, now).strategy);
+        return;
+      }
+      if (method === 'GET' && p === '/v1/aid') {
+        const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
+        json(res, 200, aidHeadroom(company, listApplications()));
+        return;
+      }
+      if (method === 'GET' && (p === '/v1/calendar.ics' || p === '/v1/calendar')) {
+        const maxDays = Number(url.searchParams.get('days') ?? 45);
+        const body = toIcs(listDeadlines(grants, lang, { maxDays, now }), lang, now);
+        res.writeHead(200, {
+          'Content-Type': 'text/calendar; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="salesos-grants-deadlines.ics"',
+          ...CORS,
+        });
+        res.end(body);
+        return;
+      }
+      if (method === 'GET' && p === '/v1/report') {
+        const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
+        res.writeHead(200, {
+          'Content-Type': 'text/markdown; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${company.id}-strategy.md"`,
+          ...CORS,
+        });
+        res.end(orchestrate(company, grants, lang, now).strategy.reportMarkdown);
+        return;
+      }
+      if (method === 'GET' && p === '/v1/compare') {
+        const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
+        const ids = (url.searchParams.get('ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+        const weights = learnWeights(listApplications(), grants);
+        const selected = matchGrants(company, grants, lang, now, weights).matches.filter((m) => ids.includes(m.grantId));
+        json(res, 200, { companyId: company.id, lang, matches: selected });
+        return;
+      }
+      if (method === 'GET' && p === '/v1/reminders/dispatch') {
+        json(res, 200, { dryRun: true, payloads: previewDispatch(grants, listWebhooks(), lang, now) });
+        return;
+      }
+      if (method === 'POST' && p === '/v1/reminders/dispatch') {
+        const body = await readJson<{ dryRun?: boolean }>(req);
+        const payloads = previewDispatch(grants, listWebhooks(), lang, now);
+        if (body.dryRun !== false) {
+          json(res, 200, { dryRun: true, payloads });
+          return;
+        }
+        json(res, 200, { dryRun: false, payloads, sent: await fireDispatch(payloads) });
         return;
       }
 

@@ -1,6 +1,6 @@
 {
   "name": "@salesos/grants",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "SalesOS Grants module – grant catalog, eligibility matching and application drafting for companies (SV/EN). Bidragskatalog, matchning och ansökningsunderlag.",
   "license": "MIT",
   "type": "commonjs",

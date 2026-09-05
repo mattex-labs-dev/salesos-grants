@@ -20,6 +20,10 @@ import { t } from './i18n';
 import { listDeadlines } from './engine/reminders';
 import { generateBriefing } from './engine/briefing';
 import { profileCompleteness } from './engine/completeness';
+import { aidHeadroom } from './engine/aid';
+import { buildStrategy } from './engine/strategy';
+import { toIcs } from './engine/ics';
+import { listApplications } from './persist';
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
   const cmd = argv[0] ?? 'help';
@@ -129,6 +133,33 @@ function main(): void {
       console.log(briefing.headline[lang]);
       console.log('');
       console.log(briefing.spokenText);
+      break;
+    }
+
+    case 'strategy': {
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const grants = loadGrants();
+      const match = matchGrants(company, grants, lang);
+      const plan = buildStrategy(match, profileCompleteness(company), aidHeadroom(company, listApplications()), lang);
+      if (flags.out) {
+        fs.writeFileSync(flags.out, plan.reportMarkdown, 'utf8');
+        console.log(`Wrote ${flags.out}`);
+      } else {
+        console.log(plan.reportMarkdown);
+      }
+      break;
+    }
+
+    case 'calendar': {
+      const grants = loadGrants();
+      const days = flags.days ? Number(flags.days) : 45;
+      const ics = toIcs(listDeadlines(grants, lang, { maxDays: days }), lang);
+      if (flags.out) {
+        fs.writeFileSync(flags.out, ics, 'utf8');
+        console.log(`Wrote ${flags.out}`);
+      } else {
+        console.log(ics);
+      }
       break;
     }
 

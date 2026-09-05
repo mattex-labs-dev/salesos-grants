@@ -172,6 +172,10 @@ audio { height: 32px; }
 
 .follow { background: #fff8ea; border: 1px solid var(--gold-2); padding: .8rem 1rem; margin-bottom: 1rem; }
 .follow ol { margin: .3rem 0 0; padding-left: 1.2rem; }
+.aid { margin-bottom: 1rem; }
+.aid.warn { border-color: var(--ineligible); background: #f6e4e1; }
+.check { display: flex; align-items: flex-start; gap: .4rem; font-size: 12px; margin: .2rem 0; color: var(--ink-soft); }
+.check input { margin-top: .15rem; }
 
 @media (max-width: 980px) {
   .shell { grid-template-columns: 1fr; }

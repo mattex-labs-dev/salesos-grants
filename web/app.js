@@ -6,12 +6,27 @@
     'nav.catalog': { sv: 'Kartläggaren', en: 'Mapper' },
     'nav.match': { sv: 'Matcharen', en: 'Matcher' },
     'nav.draft': { sv: 'Skrivaren', en: 'Writer' },
+    'nav.strategy': { sv: 'Strategen', en: 'Strategist' },
     'nav.watch': { sv: 'Bevakaren', en: 'Watcher' },
     'nav.pipeline': { sv: 'Pipen', en: 'Pipeline' },
     'nav.company': { sv: 'Företag', en: 'Company' },
     'home.kicker': { sv: 'Kommandoagenten', en: 'Command agent' },
     'home.title': { sv: 'Bidrag, matchning och ansökningar', en: 'Grants, matching and applications' },
-    'home.lead': { sv: 'Sex specialistagenter delar samma katalog och samma regler. Okänt är aldrig tyst godkänt.', en: 'Six specialist agents share one catalog and one rule engine. Unknown is never a silent pass.' },
+    'home.lead': { sv: 'Sju specialistagenter delar samma katalog och samma regler. Okänt är aldrig tyst godkänt.', en: 'Seven specialist agents share one catalog and one rule engine. Unknown is never a silent pass.' },
+    'ics': { sv: 'Ladda kalender (.ics)', en: 'Download calendar (.ics)' },
+    'report': { sv: 'Ladda strategi (.md)', en: 'Download strategy (.md)' },
+    'aid': { sv: 'De minimis', en: 'De minimis' },
+    'strategy.kicker': { sv: 'Strategen', en: 'Strategist' },
+    'strategy.title': { sv: 'Fasplan 1–3 och de minimis', en: 'Phase plan 1–3 and de minimis' },
+    'strategy.lead': { sv: 'Samma prioritering som i kartläggningen: agera nu, förbered i vinter, längre sikt. De minimis räknas mot 2 Mkr (SE) och 300 000 € (EU).', en: 'Same sequencing as the mapping: act now, prepare this winter, longer term. De minimis is counted against SEK 2M (SE) and €300,000 (EU).' },
+    'empty.phase': { sv: 'Inget aktuellt i denna fas.', en: 'Nothing current in this phase.' },
+    'checklist': { sv: 'Checklista', en: 'Checklist' },
+    'requested': { sv: 'Sökt belopp SEK', en: 'Requested SEK' },
+    'field.region': { sv: 'Region', en: 'Region' },
+    'field.markets': { sv: 'Marknader (kommaseparerat)', en: 'Markets (comma-separated)' },
+    'field.projectTags': { sv: 'Projekttaggar', en: 'Project tags' },
+    'field.requestedSEK': { sv: 'Sökt belopp (SEK)', en: 'Requested amount (SEK)' },
+    'deleted': { sv: 'Borttagen.', en: 'Removed.' },
     'home.cta.match': { sv: 'Kör matchning', en: 'Run matching' },
     'home.cta.profile': { sv: 'Komplettera profil', en: 'Complete profile' },
     'kpi.grants': { sv: 'Bidrag i katalogen', en: 'Grants in catalog' },
@@ -211,9 +226,10 @@
       ['catalog', '02', T('nav.catalog')],
       ['match', '03', T('nav.match')],
       ['draft', '04', T('nav.draft')],
-      ['watch', '05', T('nav.watch')],
-      ['pipeline', '06', T('nav.pipeline')],
-      ['company', '07', T('nav.company')],
+      ['strategy', '05', T('nav.strategy')],
+      ['watch', '06', T('nav.watch')],
+      ['pipeline', '07', T('nav.pipeline')],
+      ['company', '08', T('nav.company')],
     ];
     const companies = state.companies.map((c) =>
       `<option value="${esc(c.id)}"${c.id === state.companyId ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -283,6 +299,8 @@
         </article>`).join('')}
       </div>
       <div style="height:1rem"></div>
+      ${aidBar(o && o.aid)}
+      <div style="height:1rem"></div>
       <div class="grid grid-2">
         <section class="card">
           <div class="kicker">${T('next')}</div>
@@ -297,6 +315,16 @@
 
   function kpi(n, l) {
     return `<div class="card kpi"><div class="n">${n ?? '–'}</div><div class="l">${esc(l)}</div></div>`;
+  }
+
+  function aidBar(aid) {
+    if (!aid) return '';
+    const pct = Math.max(0, Math.min(100, Math.round((aid.usedSEK / (aid.capSEK || 1)) * 100)));
+    return `<section class="card aid${aid.warning ? ' warn' : ''}">
+      <div class="kicker">${T('aid')} · ${pct}%</div>
+      <div class="score"><span style="width:${pct}%"></span></div>
+      <p class="tiny">${esc(pick(aid.note))}</p>
+    </section>`;
   }
 
   function renderCatalog() {
@@ -413,12 +441,33 @@
       </div>`;
   }
 
+  function renderStrategy() {
+    const o = state.orch;
+    const plan = o && o.strategy;
+    const phases = (plan && plan.phases) || [];
+    return `${pageHead(T('strategy.kicker'), T('strategy.title'), T('strategy.lead'))}
+      ${aidBar(o && o.aid)}
+      <div class="row-actions" style="margin:1rem 0">
+        <a class="btn gold" href="/v1/report?companyId=${encodeURIComponent(state.companyId)}&lang=${state.lang}">${T('report')}</a>
+      </div>
+      <div class="grid grid-3">${phases.map((ph) => `<section class="card">
+        <div class="kicker">${T('phase')} ${ph.phase}</div>
+        <h3>${esc(pick(ph.title))}</h3>
+        ${ph.matches.length
+          ? ph.matches.map((m) => `<p><a href="#/grant/${esc(m.grantId)}"><strong>${esc(pick(m.grant.name))}</strong></a>
+              <span class="status ${m.status}">${T('status.' + m.status)}</span>
+              <div class="tiny">${esc(pick(m.recommendation))}</div></p>`).join('')
+          : `<p class="muted">${T('empty.phase')}</p>`}
+      </section>`).join('')}</div>`;
+  }
+
   function renderWatch() {
     const rows = state.reminders;
     return `${pageHead(T('watch.kicker'), T('watch.title'), T('watch.lead'))}
       <div class="filters">
         <span class="tiny">${T('days')}</span>
         ${[14, 30, 45, 90].map((d) => `<button class="chip${state.days === d ? ' on' : ''}" data-days="${d}">${d}d</button>`).join('')}
+        <a class="btn small ghost" href="/v1/calendar.ics?days=${state.days}&lang=${state.lang}">${T('ics')}</a>
       </div>
       <table class="table">
         <thead><tr><th></th><th>${state.lang === 'sv' ? 'Bidrag' : 'Grant'}</th><th>${T('phase')}</th></tr></thead>
@@ -435,7 +484,9 @@
     if (!apps.length) {
       return `${pageHead(T('pipe.kicker'), T('pipe.title'), T('pipe.lead'))}<p class="card">${T('empty.pipe')}</p>`;
     }
+    const aid = state.orch && state.orch.aid;
     return `${pageHead(T('pipe.kicker'), T('pipe.title'), T('pipe.lead'))}
+      ${aidBar(aid)}
       <div class="kanban">${PIPE_COLS.map((group) => `<div class="col">
         <h4>${group.map((s) => T('pipe.' + s)).join(' · ')}</h4>
         ${apps.filter((a) => group.includes(a.status)).map((a) => `<article class="pipe-card">
@@ -443,6 +494,15 @@
           <div class="tiny">${esc(a.companyId)} · ${esc(a.provider || '')}</div>
           <select data-app="${esc(a.id)}">${PIPE.map((s) =>
             `<option value="${s}"${s === a.status ? ' selected' : ''}>${T('pipe.' + s)}</option>`).join('')}</select>
+          <label class="tiny">${T('requested')}
+            <input type="number" data-req="${esc(a.id)}" value="${a.requestedSEK ?? ''}" style="width:100%">
+          </label>
+          <div class="tiny" style="margin-top:.4rem">${T('checklist')}</div>
+          ${(a.checklist || []).map((item) => `<label class="check">
+            <input type="checkbox" data-check="${esc(a.id)}" data-item="${esc(item.id)}" ${item.done ? 'checked' : ''}>
+            ${esc(pick(item.label))}
+          </label>`).join('')}
+          <button class="btn small ghost" data-del="${esc(a.id)}">×</button>
         </article>`).join('')}
       </div>`).join('')}</div>`;
   }
@@ -475,6 +535,10 @@
           `<label>${T('field.' + f)}<input name="${f}" type="number" value="${esc(val(f))}"></label>`).join('')}
         <label>${T('field.distributedProfits')}${boolSel('distributedProfits')}</label>
         <label>${T('field.hasPrototype')}${boolSel('hasPrototype')}</label>
+        <label>${T('field.region')}<input name="region" value="${esc(val('region'))}"></label>
+        <label>${T('field.markets')}<input name="markets" value="${esc((c.markets || []).join(', '))}"></label>
+        <label>${T('field.projectTags')}<input name="projectTags" value="${esc((c.projectTags || []).join(', '))}"></label>
+        <label>${T('field.requestedSEK')}<input name="requestedSEK" type="number" value="${esc((c.budget && c.budget.requestedSEK) || '')}"></label>
         <div style="grid-column:1/-1" class="row-actions"><button class="btn gold" type="submit">${T('save')}</button></div>
       </form>`;
   }
@@ -485,6 +549,7 @@
       case 'grant': return renderGrant();
       case 'match': return renderMatch();
       case 'draft': return renderDraft();
+      case 'strategy': return renderStrategy();
       case 'watch': return renderWatch();
       case 'pipeline': return renderPipeline();
       case 'company': return renderCompany();
@@ -546,7 +611,7 @@
     parseHash();
     try {
       if (!state.companies.length) await loadCore();
-      if (state.view === 'home' || state.view === 'company') await loadOrch();
+      if (state.view === 'home' || state.view === 'company' || state.view === 'strategy' || state.view === 'pipeline') await loadOrch();
       if (state.view === 'match' || state.view === 'draft') await loadMatch();
       if (state.view === 'grant') await loadGrant();
       if (state.view === 'watch') await loadReminders();
@@ -602,6 +667,15 @@
       toast(T('copied'));
       return;
     }
+    const delBtn = e.target.closest('[data-del]');
+    if (delBtn) {
+      e.preventDefault();
+      await api('/v1/applications/' + delBtn.getAttribute('data-del'), { method: 'DELETE' });
+      toast(T('deleted'));
+      await loadApps();
+      render();
+      return;
+    }
     if (e.target.closest('[data-dl]') && state.draftMd) {
       const blob = new Blob([state.draftMd], { type: 'text/markdown' });
       const a = document.createElement('a');
@@ -629,8 +703,29 @@
       await api('/v1/applications/' + e.target.getAttribute('data-app'), { method: 'PATCH', body: { status: e.target.value } });
       await loadApps();
       render();
+      return;
+    }
+    if (e.target.matches('[data-check]')) {
+      const id = e.target.getAttribute('data-check');
+      const itemId = e.target.getAttribute('data-item');
+      const app = state.applications.find((a) => a.id === id);
+      if (!app) return;
+      const checklist = (app.checklist || []).map((it) => it.id === itemId ? { ...it, done: e.target.checked } : it);
+      await api('/v1/applications/' + id, { method: 'PATCH', body: { checklist } });
+      await loadApps();
+      render();
     }
   });
+
+  document.addEventListener('change', async (e) => {
+    if (!e.target.matches('[data-req]')) return;
+    const id = e.target.getAttribute('data-req');
+    const n = e.target.value === '' ? undefined : Number(e.target.value);
+    await api('/v1/applications/' + id, { method: 'PATCH', body: { requestedSEK: n } });
+    await loadOrch();
+    await loadApps();
+    render();
+  }, true);
 
   document.addEventListener('input', (e) => {
     if (e.target.matches('[data-q]')) {
@@ -673,6 +768,13 @@
     await api('/v1/companies/' + encodeURIComponent(state.companyId), { method: 'PUT', body: next });
     toast(T('saved'));
     await loadOrch();
+    render();
+  });
+
+  window.addEventListener('hashchange', hydrate);
+  hydrate();
+})();
+adOrch();
     render();
   });
 

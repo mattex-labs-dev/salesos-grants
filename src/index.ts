@@ -13,6 +13,12 @@ export { generateDraft } from './application/draft';
 export { profileCompleteness } from './engine/completeness';
 export { listDeadlines, closingSoonCount } from './engine/reminders';
 export { generateBriefing } from './engine/briefing';
+export { aidHeadroom, SE_DE_MINIMIS_SEK, EU_DE_MINIMIS_EUR } from './engine/aid';
+export { learnWeights } from './engine/outcomes';
+export { buildStrategy, generateStrategyReport } from './engine/strategy';
+export { toIcs } from './engine/ics';
+export { defaultChecklist } from './engine/checklist';
+export { previewDispatch, fireDispatch } from './engine/dispatch';
 export { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from './agents';
 export {
   listCompanies,

@@ -13,6 +13,9 @@ import { profileCompleteness } from './engine/completeness';
 import { closingSoonCount, listDeadlines } from './engine/reminders';
 import { generateBriefing } from './engine/briefing';
 import { computeUrgency } from './engine/deadlines';
+import { aidHeadroom } from './engine/aid';
+import { learnWeights } from './engine/outcomes';
+import { buildStrategy } from './engine/strategy';
 import { listApplications, listCompanies } from './persist';
 
 export const AGENTS: AgentDescriptor[] = [
@@ -46,6 +49,14 @@ export const AGENTS: AgentDescriptor[] = [
     mission: {
       sv: 'Genererar ansökningsutkast (masterstruktur) på svenska eller engelska.',
       en: 'Generates application drafts (master structure) in Swedish or English.',
+    },
+  },
+  {
+    id: 'strategy',
+    name: { sv: 'Strategen', en: 'Strategist' },
+    mission: {
+      sv: 'Lägger matchningarna i fas 1–3 och håller de minimis-utrymmet.',
+      en: 'Sequences matches into phases 1–3 and tracks de minimis headroom.',
     },
   },
   {
@@ -173,10 +184,14 @@ export function orchestrate(
   lang: Lang,
   now: Date = new Date(),
 ): OrchestrationResult {
-  const match = matchGrants(company, grants, lang, now);
+  const apps = listApplications();
+  const weights = learnWeights(apps, grants);
+  const match = matchGrants(company, grants, lang, now, weights);
   const completeness = profileCompleteness(company);
   const reminders = listDeadlines(grants, lang, { maxDays: 45, now });
   const briefing = generateBriefing(match, completeness, reminders, lang);
+  const aid = aidHeadroom(company, apps);
+  const strategy = buildStrategy(match, completeness, aid, lang);
   return {
     generatedAt: now.toISOString(),
     lang,
@@ -188,5 +203,8 @@ export function orchestrate(
     reminders,
     briefing,
     next: suggestNext(company, match, completeness, reminders),
+    strategy,
+    aid,
+    weights,
   };
 }

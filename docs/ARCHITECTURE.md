@@ -91,8 +91,10 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-- Persistens: ansökningar och status per företag (kanal till SalesOS-data)
-- Påminnelser: webhook när `daysToClose` under tröskel
-- Fler länder/språk: LocalizedText är redo för fler nycklar än sv/en
-- AI-stöd: auto-fyllnad av `CompanyProfile` från bolagsdata (t.ex. Bolagsverket/UC)
-- Utvärdering: lär poängvikter från utfall (beviljad/avslag)
+- [x] Persistens: ansökningar och status per företag (`data/runtime`)
+- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default)
+- [x] Agentkonsol + Strategen (fas 1–3)
+- [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
+- [x] Utvärdering: poängvikter från beviljad/avslag
+- [ ] Fler länder/språk: LocalizedText är redo för fler nycklar än sv/en
+- [ ] AI-stöd: auto-fyllnad av `CompanyProfile` från bolagsdata (t.ex. Bolagsverket/UC)

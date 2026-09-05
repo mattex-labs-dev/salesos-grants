@@ -79,6 +79,12 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET/PUT | `/v1/companies/:id` | Företagsprofil (seed + runtime) |
 | GET/POST/PATCH | `/v1/applications` | Pipeline per företag × bidrag |
 | GET | `/v1/briefing?companyId=` | Talbar lägesbild |
+| GET | `/v1/strategy?companyId=` | Fasplan 1–3 + de minimis + rapportmarkdown |
+| GET | `/v1/aid?companyId=` | De minimis-utrymme (2 Mkr SE / 300 k€ EU) |
+| GET | `/v1/calendar.ics?days=14` | iCalendar med deadlines |
+| GET | `/v1/report?companyId=` | Strategirapport som markdown |
+| GET | `/v1/compare?ids=a,b&companyId=` | Sidoställd matchning |
+| GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
 
 Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och

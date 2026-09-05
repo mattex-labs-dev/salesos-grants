@@ -189,6 +189,12 @@ export type PipelineStatus =
   | 'withdrawn';
 
 /** A tracked application for one company × one grant. */
+export interface ChecklistItem {
+  id: string;
+  done: boolean;
+  label: LocalizedText;
+}
+
 export interface ApplicationRecord {
   id: string;
   companyId: string;
@@ -199,6 +205,51 @@ export interface ApplicationRecord {
   createdAt: string;
   updatedAt: string;
   submittedAt?: string;
+  /** Amount this application counts toward de minimis, SEK. */
+  requestedSEK?: number;
+  checklist?: ChecklistItem[];
+}
+
+/** Learned score modifiers from awarded/rejected applications. */
+export interface ScoreWeights {
+  grantBoost: Record<string, number>;
+  tagBoost: Record<string, number>;
+}
+
+export interface AidHeadroom {
+  companyId: string;
+  declaredSEK: number;
+  pipelineSEK: number;
+  usedSEK: number;
+  capSEK: number;
+  remainingSEK: number;
+  capEUR: number;
+  remainingEUR: number;
+  sekPerEur: number;
+  warning: boolean;
+  note: LocalizedText;
+}
+
+export interface PhasePlan {
+  phase: 1 | 2 | 3;
+  title: LocalizedText;
+  matches: GrantMatch[];
+}
+
+export interface StrategyPlan {
+  companyId: string;
+  companyName: string;
+  lang: Lang;
+  phases: PhasePlan[];
+  aid: AidHeadroom;
+  reportMarkdown: string;
+}
+
+export interface DispatchPreview {
+  hookId: string;
+  url: string;
+  thresholdDays: number;
+  reminders: DeadlineReminder[];
 }
 
 export interface CompletenessGap {
@@ -233,7 +284,7 @@ export interface WebhookSubscription {
   createdAt: string;
 }
 
-export type AgentId = 'command' | 'catalog' | 'match' | 'draft' | 'watch' | 'pipeline';
+export type AgentId = 'command' | 'catalog' | 'match' | 'draft' | 'strategy' | 'watch' | 'pipeline';
 
 export interface AgentDescriptor {
   id: AgentId;
@@ -278,4 +329,7 @@ export interface OrchestrationResult {
   reminders: DeadlineReminder[];
   briefing: Briefing;
   next: NextAction[];
+  strategy: StrategyPlan;
+  aid: AidHeadroom;
+  weights: ScoreWeights;
 }

@@ -11,6 +11,12 @@ import { profileCompleteness } from '../lib/engine/completeness.js';
 import { orchestrate } from '../lib/agents.js';
 import { listDeadlines } from '../lib/engine/reminders.js';
 import { generateBriefing } from '../lib/engine/briefing.js';
+import { aidHeadroom, SE_DE_MINIMIS_SEK } from '../lib/engine/aid.js';
+import { learnWeights } from '../lib/engine/outcomes.js';
+import { buildStrategy } from '../lib/engine/strategy.js';
+import { toIcs } from '../lib/engine/ics.js';
+import { defaultChecklist } from '../lib/engine/checklist.js';
+import { previewDispatch } from '../lib/engine/dispatch.js';
 import * as http from 'node:http';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -118,7 +124,7 @@ const paidOut = { ...spark, distributedProfits: true };
 assert.equal(matchGrant(getGrant(grants, 'vinnova-innovativa-startups-2026'), paidOut, 'sv', NOW).status, 'conditional');
 
 const orch = orchestrate(formkok, grants, 'sv', NOW);
-assert.equal(orch.agents.length, 6);
+assert.equal(orch.agents.length, 7);
 assert.ok(orch.briefing.spokenText.includes('Formkök'));
 assert.ok(orch.next.length >= 1);
 assert.ok(orch.stats.grants >= 13);
@@ -128,6 +134,39 @@ assert.ok(deadlines.some((d) => d.grantId === 'interreg-oks'), 'Interreg should 
 
 const briefing = generateBriefing(sparkMatch, profileCompleteness(spark), deadlines, 'en');
 assert.ok(briefing.spokenText.includes('Nordic Spark'));
+
+const aid = aidHeadroom(spark, []);
+assert.equal(aid.declaredSEK, 0);
+assert.equal(aid.remainingSEK, SE_DE_MINIMIS_SEK);
+assert.equal(aid.warning, false);
+const aidUsed = aidHeadroom({ ...spark, stateAidLast3Years: 1_800_000 }, [
+  { id: 'x', companyId: spark.id, grantId: 'eurostars', status: 'awarded', lang: 'sv', createdAt: '', updatedAt: '', requestedSEK: 400_000 },
+]);
+assert.equal(aidUsed.warning, true);
+
+const weights = learnWeights([
+  { id: 'a', companyId: spark.id, grantId: 'eurostars', status: 'awarded', lang: 'sv', createdAt: '', updatedAt: '' },
+], grants);
+assert.ok(weights.grantBoost['eurostars'] > 0);
+const boosted = matchGrant(getGrant(grants, 'eurostars'), spark, 'sv', NOW, weights);
+const base = matchGrant(getGrant(grants, 'eurostars'), spark, 'sv', NOW);
+assert.ok(boosted.score >= base.score);
+
+const plan = buildStrategy(sparkMatch, profileCompleteness(spark), aid, 'sv');
+assert.equal(plan.phases.length, 3);
+assert.ok(plan.reportMarkdown.includes('Nordic Spark AB'));
+assert.ok(plan.phases[0].matches.some((m) => m.grantId === 'vinnova-innovativa-startups-2026'));
+
+const ics = toIcs(deadlines, 'sv', NOW);
+assert.ok(ics.includes('BEGIN:VCALENDAR'));
+assert.ok(ics.includes('interreg-oks@salesos-grants'));
+
+assert.ok(defaultChecklist(getGrant(grants, 'eurostars')).some((i) => i.id === 'consortium'));
+assert.ok(defaultChecklist(getGrant(grants, 'fou-avdrag')).some((i) => i.id === 'time-logs'));
+
+const preview = previewDispatch(grants, [{ id: 'h1', url: 'http://example.test/hook', thresholdDays: 14, createdAt: '' }], 'sv', NOW);
+assert.equal(preview.length, 1);
+assert.ok(preview[0].reminders.some((r) => r.grantId === 'interreg-oks'));
 
 // --- API server (ephemeral port) ---
 const server = createServer({});
@@ -144,6 +183,7 @@ const health = await get('/health');
 assert.equal(health.status, 200);
 assert.ok(JSON.parse(health.body).ok);
 assert.ok(JSON.parse(health.body).agents.includes('match'));
+assert.ok(JSON.parse(health.body).agents.includes('strategy'));
 const list = await get('/v1/grants?lang=en');
 assert.equal(JSON.parse(list.body).length, grants.length);
 const home = await get('/');
@@ -197,9 +237,18 @@ assert.equal(orchRes.status, 200);
 assert.equal(JSON.parse(orchRes.body).company.id, 'nordic-spark');
 const created = await post2('/v1/applications', { companyId: 'nordic-spark', grantId: 'eurostars', status: 'drafting' });
 assert.equal(created.status, 201);
+assert.ok(JSON.parse(created.body).checklist.some((i) => i.id === 'consortium'));
 const patched = await post2('/v1/applications/' + JSON.parse(created.body).id, { status: 'submitted' }, 'PATCH');
 assert.equal(patched.status, 200);
 assert.equal(JSON.parse(patched.body).status, 'submitted');
+const cal = await get2('/v1/calendar.ics?days=14&now=2026-09-04T12:00:00Z');
+assert.equal(cal.status, 200);
+assert.ok(cal.body.includes('BEGIN:VCALENDAR'));
+const strat = await get2('/v1/strategy?companyId=nordic-spark&lang=sv');
+assert.equal(strat.status, 200);
+assert.equal(JSON.parse(strat.body).phases.length, 3);
+const aidRes = await get2('/v1/aid?companyId=nordic-spark');
+assert.equal(JSON.parse(aidRes.body).companyId, 'nordic-spark');
 const apps = JSON.parse((await get2('/v1/applications?companyId=nordic-spark')).body);
 assert.equal(apps.length, 1);
 const saved = await post2('/v1/companies/nordic-spark', { ...spark, employees: 8 }, 'PUT');
