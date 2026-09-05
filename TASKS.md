@@ -285,6 +285,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] Alla fyra poster borttagna: `server.ts` — död re-export `export { matchGrant }` bort + oanvänt `options`-argument i `createServer()` (`startServer` anroper `createServer()`, `ServerOptions` finns kvar för `startServer`); `deadlines.ts` — `fmt(dateIso)` (lang-parameter var död, kommentaren säger själv att ISO är entydigt), 8 anropssajter städade; `match.ts` — `followUpQuestions(matches)` utan `lang` + `void lang;` bort; `cli.ts` — `show` anropar `computeUrgency(g, lang)` direkt i stället för en dummy-`matchGrant`.
   - [x] Publik exportsurface i `src/index.ts` **orörd** (byte av exporterna = noll; `createServer` är exportnamns-identisk — parameterlistan smalnade av, vilket är själva punkten med punkten).
   - [x] Build + tester gröna: svit **49 pass / 0 fail / 0 todo**; CLI-rök (`list`, `show eurostars` — oförändrat svarsinnehåll, urgency fältet oförändrat); API-testerna gröna (anropar `startServer`).
+  - **Addendum 2026-09-06 (PR #2-merge):** `src/api/server.ts` togs om hand av PR #2 — de två server-posterna är i slutläget "moot" (deras omskrivning hade varken död re-export eller onödig `options`-parameter kvar; se §"Integrering av PR #2"). Publik exportyta i `src/index.ts` fortsatt orörd (union bekräftad, sviten 50/50 + smoke grön).
   - [x] Arena review-verdict i PR #3 — **PASS** (T-011/T-012-gemensam sektion, 2026-09-05; push-run `33996780510` grön, PR-checks 7/7, mergeable CLEAN).
 
 ## T-013 — Revert `32acea7` (deploy script) via PR
@@ -306,15 +307,16 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-014 — Persistence: applications and status per company
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** Today the module is stateless; SalesOS needs per-company application status to track a pipeline. Converted from an ARCHITECTURE roadmap bullet by T-011.
-- **Shape (when prioritised):** store application state transitions per (company, grant); channel into SalesOS data; consider HD-008 (host) first.
+- **Owner:** — · **State:** BLOCKED (delvis löst i main via PR #2: `src/persist.ts` + `data/runtime/` + `/v1/applications`) · **Review:** Arena
+- **Why:** Today the module is stateless; SalesOS needs per-company application status to track a pipeline. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered the local store (2026-09-06).
+- **Återstående omfang (när prioriterad):** kanal till SalesOS-data (inte filbaserat), + HD-008 (host) först.
 - **Acceptance criteria:** _(to be specified by owner when picked up)_.
 
 ## T-015 — Deadline reminders (webhook)
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Owner:** — · **State:** BLOCKED (delvis löst i main via PR #2: `reminders.ts` + `ics.ts` + `dispatch.ts` dryRun + `/v1/reminders` + `/v1/calendar.ics`) · **Review:** Arena
+- **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered the preview/dryRun machinery (2026-09-06).
+- **Återstående omfang:** skarp dispatch-policy (icke-dryRun, 429/retry, säkerhetsytor) — direkt kopplad till HD-007:s exponeringsbeslut.
 - **Acceptance criteria:** _(to be specified by owner when picked up)_.
 
 ## T-016 — More countries and languages
@@ -331,8 +333,8 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-018 — Calibrate scoring weights against outcomes
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** `score` blends tag overlap and rule results with hand-picked weights; once granted/rejected outcomes exist they can be validated. Depends on T-014 for outcome data. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Owner:** — · **State:** BLOCKED (delvis förberett i main via PR #2: `learnWeights` + valfri `ScoreWeights`-parameter i `matchGrant`/`matchGrants`) · **Review:** Arena
+- **Why:** `score` blends tag overlap and rule results with hand-picked weights; once granted/rejected outcomes exist they can be validated. Depends on T-014 for outcome data (som PR #2 nu lokal-löser via persistenslagret; validering återstår).
 - **Acceptance criteria:** _(to be specified by owner when picked up)_.
 
 ## T-019 — Engine: region conditions (D-12)
@@ -341,6 +343,34 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 - **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
 - **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
 - **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
+
+---
+
+## Integrering av PR #2 (merge-commit `0950902` på sessionsbranchen, 2026-09-06)
+
+**Händelse:** Human mergeade PR #2 (`feat: agent console, pipeline and deadline radar`, `6792c41` → main `2e5e640`) trots att BL-012/HD-011 markerade "hold". HD-011 är därmed besvarad genom handling (se HUMAN-DECISIONS.md). PR #3 stod i konflikt; löst med `git merge origin/main` in i sessionsbranchen (en enda merge-commit — ingen historikskrivning, alla resolutions granskningsbara på ett ställe). Tidigare shallow-klon fördjupades (`git fetch --unshallow`) för att få merge-bas.
+
+**Konfliktlösningspolicy (deklarerad här, i PR-texten och i BL-013):**
+1. **Mänskligen bekräftade specifikationer vinner över onaturlig kod** — T-006:s bindande spec (ingen 0/1-tvingning, `[]` = besvarat, geografi-regelns semantik, tvåspråkig recommendation) och T-005:s validator.
+2. **PR #2:s tillägg bevaras** när de inte strider mot (1): agent-console (web/), persistens (`data/runtime/`), reminders/ICS/dispatch (dryRun), completeness, briefing, strategy, aid-headroom, outcomes/`learnWeights` + valfri `ScoreWeights` (T-018-riktning), checklistor, två nya syntetiska profiler, extra API-rutter, `agents.ts`-orkestrering.
+3. **Inget "tyst fixande" av PR #2:s säkerhetsyta** — nya rutter ärvs oförändrade; CORS/utlämningsfrågan ligger kvar i T-010/HD-007 (Human-beslut), inte löst under ett duntäcke.
+
+**Konflikt-för-konflikt:**
+- `src/engine/match.ts` — **union**: T-006-motor (strikt boolean-eq, `countIn`/`includesAny` via `geo.ts`, implicit geografi-regel, `unknownSoftRules`, `partsFor`) **+** PR #2:s `ScoreWeights?`-parameter (additiv, samma beteende när utelämnad). `asBool` borttagen (avvisad i spec §1). PR #2:s `exists([])→unknown` **behållen** (vakant idag — inga array-fält använder `exists` efter T-006-omkodningen; dokumenterat här + BL-013).
+- `src/api/server.ts` — **PR #2:s version** (helny struktur med statisk servering + rutter). T-012:s två server-punkter blev moot (ingen död re-export, `_options` redan markert oanvänt där).
+- `src/types.ts` — auto-merge (deras nya typer + mina RULE_OPS/`unknownSoftRules`/boolean `value`); byggts grönt.
+- `src/index.ts` — auto-merge (bådas exports; inga dubbletter).
+- `src/cli.ts` — auto-merge: deras nya kommandon (briefing/strategy/calendar/reminders) + min T-012 (`show` kallar `computeUrgency` direkt utan dummy-match).
+- `package.json` — **union med T-002/T-003/T-004-infrastruktur som vinnare**: version 0.3.0 (deras), `engines >= 20.11` + `prepare` (mina, HD-003-ratade), `test` kör **båda** sviterna (`node --test test/*.test.mjs` + `node test/smoke.test.mjs` — notera: globen matchar smoke-filen också, den körs alltså två gånger; ofarligt men medvetet — testerna är deterministiska). `files[]` = T-008:s åtstramning (D-5), **utan** `web`/`docs` — se BL-013 (3).
+- `.gitignore` — union (`data/companies/private/` HD-001 + `data/runtime/` deras persistens).
+- `README.md` — union: deras Agentkonsol-sektion + CLI-rader portade till syntetiska profiler som finns kvar post-T-008 (`formkok.example.json`-referenser borttagna — filen är borttagen från spårat träd, se T-008/HD-001); mina sektioner (matchningsfunktion, VS Code 0.0.0.0-korrigering, 14 bidrag) orörda.
+- `docs/ARCHITECTURE.md` — union: lagerschema listar båda motorvärldarna (geo.ts + completeness/briefing/reminders m.fl.); roadmap-uppdelning: levererat-via-PR #2 listat uppe, återstående T-016/T-017/T-019 nedan.
+- `docs/DATA-MODEL.md` — union (min MatchResult/geo-sektion först, deras ApplicationRecord/CompletenessReport/OrchestrationResult efter).
+- `test/smoke.test.mjs` — **behållen (deras)** och portad till speccens värld: sparseCo ersätter den PII-flaggade formkok-fixturen (T-008), nya förväntningar dokumenterade i testens kommentarer (eurostars/interreg → needs-review vid saknad partnerarray post-T-006; startups `windowOpen === false` + "om 38 dagar" post-T-007 D-8; VGR-split: soft-prioritetsregler → conditional för stora profiler, eligible för komplett SMF — regionvillkoret är text tills T-019/D-12).
+
+**Verifiering efter merge (2026-09-06):** build ren; `npm test` = node --test **50/50 pass / 0 fail / 0 todo** + legacy-smoke grön ("14 grants, match, urgency, draft, API, agents, pipeline"); TZ-matris (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) grön för båda sviterna; kundprob (privat profil, återställd från origin/main-blob) **11/2/1/0 oförändrat** med `interreg-oks` ineligible. PII-skanning av PR #2:s två profiler: rena (inga personnamn/e-poster/telefonnummer).
+
+**Uppgiftspåverkan:** T-014 (persistens), T-015 (reminders/webhook-dispatch dryRun) och T-018 (ScoreWeights/learnings-hooks) är **delvis levererade i main via PR #2** — se respektive sektion. Återstående scope där är SalesOS-kanalen (T-014), icke-dryRun-dispatchpolicyn (T-015 → HD-007) samt validering mot verkliga utfall (T-018).
 
 ---
 
