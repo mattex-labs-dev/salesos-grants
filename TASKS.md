@@ -15,18 +15,18 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | ID | Title | State | Owner | Review | Depends on | Blocked by |
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
-| T-002 | Deterministic, timezone-safe deadlines + test harness | READY | (OpenCode) | Arena | T-001 ✅ | — |
+| T-002 | Deterministic, timezone-safe deadlines + test harness | READY | (OpenCode) | Arena | T-001 ✅ | — (run **after T-008 merges**: its test files must load `data/companies/example-sme.json`) |
 | T-003 | Node version policy + `prepare` script | READY | (OpenCode) | — | T-001 ✅ | HD-002 (`prepare` sub-item only; default = add it) |
 | T-004 | Amend CI workflow (`.github/workflows/ci.yml` exists on `main`): Node `{20,22}` × TZ matrix, run on all branches | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 (protection is a Human action after merge, not a pre-condition to implement) |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
-| T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | HD-005 |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 |
+| T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 Q6 only |
 | T-008 | Customer data & PII handling | READY | (OpenCode) | Arena | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
 | T-012 | Dead-code cleanup | BLOCKED | (OpenCode) | — | T-006 | — |
-| T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | REVIEW | Arena (prepared) | Human | — | HD-010 (Human merges) |
+| T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -103,13 +103,13 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] ≥ 8 negative fixtures each produce a descriptive error naming the grant id and field.
   - [ ] All 13 existing grants still load unchanged (`loadGrants().length === 13`).
   - [ ] README and `DATA-MODEL.md` list exactly the fields the validator enforces.
-  - [ ] Validator must accept the new op(s) introduced by T-006 — coordinate names with Arena before T-006 starts (see T-006 notes).
+  - [ ] Validator must accept the new op(s) introduced by T-006. **Op names confirmed by Arena 2026-09-05 (no further coordination needed):** `countIn`, `includesAny`; `values` may contain ISO codes and/or named set references (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`); `EligibilityRule.value` becomes `number | boolean`. See the binding spec under T-006.
 
 ## T-006 — Engine correctness
 
 - **Owner:** — (recommended **Codex**) · **State:** BLOCKED · **Review:** Arena (mandatory)
 - **Why:** R-1, R-2, R-3, R-5 produce wrong eligibility statements to customers. Touches rule DSL semantics, data re-encoding and status logic at once — escalation-tier.
-- **Depends on:** T-005 · **Blocked by:** HD-005 (Human confirms the real rule semantics for Eurostars / Interreg ÖKS / Horizon / planning grant before they are re-encoded)
+- **Depends on:** T-005 · **Blocked by:** — (HD-005 **rows 1–5 confirmed by Human 2026-09-05** — the rule semantics referred to here; row 6 concerns VGR and does not gate T-006)
 - **Files:** `src/engine/match.ts`, `src/types.ts`, `data/grants/2026.json` (rule re-encoding only — no new facts), `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `test/match.test.mjs`
 - **Acceptance criteria:**
   - [ ] **R-1:** `eq` supports booleans (`value: true|false`); `EligibilityRule.value` typed `number | boolean`; `is-no-profit` re-encoded as `{ op: 'eq', value: false }`. Test: `distributedProfits: true` → rule `fail` → status `conditional`; `false` → `pass`; `undefined` → `unknown`.
@@ -117,16 +117,41 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] **R-3:** new op(s) able to express "at least N distinct values from set S" over array fields — proposed `{ op: 'countIn', values: string[], min: number }` and `{ op: 'includesAny', values: string[] }`. Re-encode `oks-partners` (`values: [SE,DK,NO]`, `min: 1` besides applicant, per HD-005), `es-consortium`, `he-consortium`, `pg-partners`. Test: Formkök → `interreg-oks` no longer `eligible`.
   - [ ] **R-5:** `recommendation.sv` and `.en` each rendered in their own language (build `parts` per language). Test: `sv !== en` and each contains its language's `rec.*` string.
   - [ ] **R-4 (minimal):** `GrantMatch` gains `unknownSoftRules: number` (or equivalent) so a UI can flag doubt without parsing `ruleOutcomes`; status semantics unchanged (document why in `ARCHITECTURE.md`).
-  - [ ] Probes P-1 … P-5 encoded as regression tests with the *corrected* expectations.
+  - [ ] Probes P-1 … P-5 encoded as regression tests with the *corrected* expectations (see binding spec below — written out in full, 2026-09-05).
   - [ ] Arena review verdict recorded in the PR before Human merge.
+
+**Binding spec (Arena, 2026-09-05).** This is the normative version of the AC above; it exists because the HD-005 fact sheet was confirmed by the Human (rows 1–5, see HUMAN-DECISIONS.md). Where this spec and PR #2 (`arena/01a06ff0-…`, untriaged — BL-012) disagree, **this spec wins**; T-006 is implemented from `origin/main`, not from that branch.
+
+1. **Rule DSL.**
+   - `eq` accepts booleans: `EligibilityRule.value?: number | boolean`; comparison is strict (`===`). A *profile* field of unexpected type (e.g. `distributedProfits: 0`) → `unknown`, **no coercion** (PR #2's `asBool(0|1)` coercion is rejected).
+   - New ops (names confirmed for T-005): `countIn { field, values: (IsoCode | SetName)[], min: number, excludeApplicantCountry?: boolean }` and `includesAny { field, values: (IsoCode | SetName)[] }`. `values` entries may name a set; multiple set names = union.
+   - Named sets live in exactly one place (`src/engine/geo.ts`); membership lists are data and follow the data protocol (source URL + `checkedOn` recorded in `docs/DATA-MODEL.md`). `EU` = the 27 member states, `EEA` = EU ∪ {IS, LI, NO}, `INTERREG_OKS` = `{SE, DK, NO}` (all three enumerable without a fact decision). `EUROSTARS` and `HE_ASSOCIATED` are taken from the official lists with a source URL; the test-pinned members (from HD-005, confirmed): **SE, DK, NO, PL, LT, LV ∈ EUROSTARS** and **SE, DK, NO ∈ HE_ASSOCIATED**.
+   - Missing field (`undefined`/`null`) → `unknown`; a present-but-empty array (`[]`) is an *answer*, evaluates normally (`countIn … min ≥ 1` → `fail`).
+2. **Implicit geography rule (R-2).** Every grant gains an engine-synthesised hard rule (id `geography`), evaluated even when `eligibility` has none: `company.country` missing → `unknown` (status `needs-review`); `grant.geography` (after expanding `EU`/`EEA` via geo.ts) ∌ `country` → `fail` (status `ineligible`), with a label naming the grant's scope.
+3. **Re-encoding of the catalog's eight `exists` rules** (mechanism change only — encoded meaning = the existing labels; no new facts, data protocol §4.3):
+   - `oks-partners` (hard) → `countIn(partnersCountries, [INTERREG_OKS], min: 1, excludeApplicantCountry: true)` (HD-005 row 2 ✔).
+   - `es-consortium` (hard) → `countIn(partnersCountries, [EUROSTARS], min: 1, excludeApplicantCountry: true)` (HD-005 row 3a ✔). Note in the entry: the "≥ 1 entity from an EU/HE-associated country" condition is satisfied as long as the *applicant* is SE (EU member); if a non-EU/HE applicant is ever matched, escalate (new HD).
+   - `pg-partners` (soft) → `countIn(partnersCountries, [ANY], min: 1, excludeApplicantCountry: true)` — the label says "minst en partner i annat land".
+   - `he-consortium` (hard) stays `gte consortiumSize 3`; **add** `he-consortium-countries` (hard): `countIn(partnersCountries, [EU, HE_ASSOCIATED], min: 2, excludeApplicantCountry: true)` (HD-005 row 4 ✔ — this is a decided fact change, not just a mechanism change).
+   - `is-no-profit` (soft) → `{ op: 'eq', value: false }` (HD-005 row 1c ✔).
+   - The five presence-rules keep `exists`, unchanged: `es-smebudget`, `ac-good`, `oks-org`, `er-region`, `fou-employees`.
+4. **Corrected probe expectations P-1 … P-5** (these become `node:test` cases in `test/match.test.mjs`; they replace the audit's observed values):
+   - **P-1:** `matchGrant(startups, {…, distributedProfits: true})` → `is-no-profit` `fail` → status **`conditional`**; `false` → rule `pass`; `undefined` → rule `unknown` (status unaffected by that rule).
+   - **P-2:** DK company (`{country:'DK', employees:3, revenue:1e6}`) → all **seven** SE-only grants (**`vinnova-innovativa-startups-2026`, `vinnova-avancerad-digitalisering`, `vinnova-planning-grant`, `affarsutvecklingscheckar`, `eruf-regionala-projekt`, `fou-avdrag`, `almi-finansiering`**) → `ineligible` with the `geography` rule failing. `interreg-oks` (DK ∈ geography) and the EU-geography grants (DK ∈ EU) must **not** geo-fail. A company with `country` missing → geo `unknown` → `needs-review`, never a fail. An SE company → no geo effect at all.
+   - **P-3:** Formkök (`country SE`, `partnersCountries [PL,LT,LV]`) → `oks-partners` **`fail`** → `interreg-oks` **`ineligible`** (severity stays hard per HD-005 row 2 ✔). `eurostars` → `es-consortium` **`pass`** → stays **`eligible`** — PL/LT/LV are Eurostars countries, i.e. the right answer now for the right reason. `horizon-europe` stays `eligible` (consortiumSize 4 ≥ 3 ∧ PL/LT/LV give countIn = 3 ≥ 2).
+   - **P-4:** for a fully-passing match, `recommendation.sv` contains `t('rec.actNow','sv')`, `recommendation.en` contains `t('rec.actNow','en')`, and `sv !== en`.
+   - **P-5:** Formkök ranking **after** T-006: **9 × eligible, 3 × needs-review (`vinnova-innovativa-startups-2026`, `affarsutvecklingscheckar`, `eic-accelerator`), 1 × ineligible (`interreg-oks`), 0 × conditional**. Verified delta vs the audit's observed 10/3/0/0: the *only* status change in the whole ranking is `interreg-oks` (`eligible → ineligible`); R-1 leaves Formkök untouched (`distributedProfits` is absent → unknown-soft both before and after).
+5. **R-4 (minimal):** `GrantMatch.unknownSoftRules: number`; status semantics unchanged (documented why in `ARCHITECTURE.md`).
+
 - **Notes:**
-  - Op naming must be agreed with T-005 owner (validator whitelist) — Arena to confirm names when T-005 is claimed.
+  - Op naming must be agreed with T-005 owner (validator whitelist) — **agreed by Arena 2026-09-05** (see T-005 AC): `countIn`, `includesAny`, named-set `values`, boolean `value`.
+  - 2026-09-05 Arena: this spec recreates §2 of the lost session handoff (`NEXT-SESSION-BRIEF.md` in commit `8b9cc62` never reached GitHub); Formkök baseline re-measured at `51596ad` (10/3/0/0, `oks-partners` pass) and the DK probe re-run (7 SE-only grants; `interreg-oks`/`eurostars` needs-review via partner rules, not geography).
 
 ## T-007 — Catalog data correction
 
 - **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
 - **Why:** D-1 (Eurostars call 11 in past tense, no window), D-2 (EIC/affärsutvecklingscheck deadlines only in prose), R-7 (label "< 10" vs `lte 10`).
-- **Depends on:** T-005 · **Blocked by:** HD-005 (Human verifies each fact against the funding body)
+- **Depends on:** T-005 · **Blocked by:** HD-005 **Q6 only** (VGR Göteborg-area exclusion — Human e-mails VGR; every other fact in this task was confirmed 2026-09-05 ✔)
 - **Files:** `data/grants/2026.json`
 - **Acceptance criteria:**
   - [ ] Every grant whose prose mentions a dated deadline has a matching `applicationWindow` (`eurostars` opens `2026-07-09` closes `2026-09-10`; `eic-accelerator` next cut-off `2026-11-04`; VGR checks are rolling → `note` only).
@@ -150,6 +175,56 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] A synthetic `data/companies/example-sme.json` replaces the Formkök profile in README, CLI examples and tests; tests do not depend on any real company name.
   - [ ] No personal names or e-mail references remain in tracked files (`git grep -i` for the names listed in HD-001 returns nothing).
   - [ ] No tracked file is deleted from history; if a git-history purge is ever wanted it is a separate Human-only task.
+
+**Binding fixture spec (Arena, 2026-09-05).** The synthetic profile is part of this task's acceptance criteria — recreate `data/companies/example-sme.json` with **exactly these rule-relevant values** (the sv/en prose may be reworded as long as it stays synthetic and free of real names; the values below may not change without Arena sign-off):
+
+```json
+{
+  "id": "example-sme",
+  "name": "Example SME AB",
+  "country": "SE",
+  "region": "Västra Götaland",
+  "employees": 8,
+  "revenue": 4000000,
+  "foundedYear": 2023,
+  "stateAidLast3Years": 0,
+  "distributedProfits": false,
+  "hasPrototype": true,
+  "trlEstimate": 2,
+  "markets": ["SE"],
+  "partnersCountries": ["DK"],
+  "consortiumSize": 1,
+  "projectTags": ["digitalisering", "sme"],
+  "partners": [{ "name": "Example Partner ApS", "country": "DK", "role": { "sv": "…", "en": "…" } }],
+  "budget": { "totalSEK": 2000000, "requestedSEK": 1000000, "ownContributionSEK": 1000000 }
+}
+```
+
+plus `projectSummary` / `problemStatement` / `innovation` / `euBenefit` / two `proofPoints` / two `kpis` (bilingual, synthetic; no `balanceTotal` — `derived.revenueOrBalance` must come from `revenue`).
+
+**The five stable status assertions** (`matchGrants(exampleSme, grants, lang, now)` — must hold for **any** `lang`, any injected `now`, and any process `TZ`; verified 5/5 × TZ ∈ {UTC, Europe/Stockholm, Pacific/Auckland, Etc/GMT-14, Etc/GMT+12} × `now` ∈ {2026-09-04, 2026-09-05T22:30Z} against the engine at `51596ad`, drafts sv+en OK):
+
+| # | Grant | Status | Stable because |
+|---|---|---|---|
+| 1 | `almi-finansiering` | `eligible` | no rules at all; geography `[SE]` ∋ SE even after R-2 |
+| 2 | `eurostars` | `eligible` | `exists` → pass today; after T-006 `countIn([DK] ∩ EUROSTARS ∖ {SE}) = 1 ≥ min` → pass — same status, better reason; `employees` present for the two soft probes; SE ∈ EU |
+| 3 | `vinnova-avancerad-digitalisering` | `conditional` | two soft fails (`consortiumSize 1 < 2`, `trlEstimate 2 < 4`); rules untouched by T-006 |
+| 4 | `eic-accelerator` | `ineligible` | hard `trlEstimate 2 < 5`; still fails if T-007 raises the bar to 6; window added by T-007 cannot change status |
+| 5 | `horizon-europe` | `ineligible` | hard `consortiumSize 1 < 3` today; post-T-006 the added `he-consortium-countries` also fails (1 partner < 2) — status invariant; SE ∈ EU |
+
+Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bidragsansökan`, `en` starts `# Grant application draft`, both contain `Example SME AB` and `Example Partner ApS`.
+
+**T-008 must NOT assert** (so T-002 / T-006 / T-007 / T-008 do not collide):
+
+1. Anything about `urgency`, `windowOpen` or `daysToClose` — deadline tests belong to **T-002** (`test/deadlines.test.mjs`) with the corrected calendar-date semantics. In particular do **not** re-assert `smoke.test.mjs:71-74` (`windowOpen === true` for `vinnova-innovativa-startups-2026` at `NOW = 2026-09-04`) — that date is wrong (D-8; T-002 ports it as `todo`/skip).
+2. Any status for `affarsutvecklingscheckar` — T-007 splits/renames the entry (D-11) and the Göteborg-area exclusion is still open (HD-005 Q6).
+3. `followUpQuestions` count or content touching `is-no-profit` (R-1 flips `distributedProfits: false` from `unknown` to `pass`) or the exact follow-up set at all (T-006 re-encodings change it).
+4. `recommendation.sv === recommendation.en` or cross-language equality of any kind — R-5 makes the languages differ **by design**.
+5. `score` values or full ranking order beyond "sorted by status rank" (status rank sorting itself, already covered by the smoke test, is fine to keep).
+6. Grant count `=== 13` — T-007 will split an entry; use `>= 13`.
+
+- **Notes:**
+  - 2026-09-05 Arena (session 01a071b9): fixture + assertions recreated (§3 of the lost handoff `8b9cc62` never reached GitHub) and re-verified against the built engine at `51596ad` — 10/10 status assertions × 5 timezones green; `generateDraft` verified sv+en. PR #2's synthetic companies (`nordic-spark`, `vastkust-industri`) are **not** this fixture and are not approved input (BL-012).
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 
@@ -197,9 +272,10 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [x] Revert commit is a clean inverse of `32acea7` (`git diff 75ea1c2 <revert-tip> -- scripts/deploy-sidecar.sh deploy/` is empty).
   - [x] Build + smoke tests unaffected (the reverted files are not imported anywhere).
   - [x] PR opened: **#1** https://github.com/GuyverX2/salesos-grants/pull/1 (from `arena/01a06e74-salesos-grants`; carries T-001 governance files + the T-013 revert as separate commits).
-  - [ ] Human merges (or declines with a note in HD-010).
+  - [x] Human merges (or declines with a note in HD-010). **Merged 2026-09-05 04:03 UTC** by the Human; `main` is now the merge commit `51596ad`.
 - **Notes:**
   - 2026-09-05 Arena: prepared; re-landing the script is explicitly part of T-010's AC.
+  - 2026-09-05 Arena (session 01a071b9): merge verified via `gh pr list --state all` → state `MERGED`; state flipped → **DONE**.
 
 ---
 

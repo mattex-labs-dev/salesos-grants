@@ -74,8 +74,15 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. Accept 5 (EIC window 4 Nov; equity 1–10 M€; TRL rule 5 → 6?)
   6. **Does the VGR Göteborg-area exclusion still apply in 2026?** (Decides whether affärsutvecklingscheck is a phase-1 recommendation for Göteborg customers at all.)
 - **Recommended default:** accept rows 1–5 as verified against primary sources; row 6 requires a call/e-mail to `foretagsfinansiering@vgregion.se` — agents cannot resolve it.
-- **Status:** OPEN — fact sheet ready for Human confirmation
-- **Outcome:** _(pending)_
+- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session 01a071b9) — rows 1–5 ✔; row 6 still OPEN
+- **Outcome (rows 1–5, confirmed):**
+  1. ✔ Innovativa Startups: opening **2026-10-12**, label ≤ 10 anställda, add ≤ 10-years company-age rule.
+  2. ✔ Interreg ÖKS: partner from **another** programme country (SE/DK/NO ∖ applicant), hard; `fundingRate` 0.6 for SE (+ note 50 % NO).
+  3. ✔ Eurostars: consortium encoding per 3a; window 2026-07-09 → 2026-09-10.
+  4. ✔ Horizon Europe: 3-country rule (consortiumSize ≥ 3 ∧ ≥ 2 partner countries in EU ∪ HE-associated besides applicant).
+  5. ✔ EIC Accelerator: cut-off 2026-11-04 as window; equity 1–10 M€; TRL rule 5 → 6 is the Human's call in T-007's PR.
+- **Outcome (row 6):** _(pending)_ — **action for the Human:** e-mail `foretagsfinansiering@vgregion.se` asking whether the Göteborg-area exclusion (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö) still applies to VGR's checks in 2026. Until answered, T-007 performs the D-11 split but encodes **no** geographic exclusion.
+- **Gating consequence:** T-006 is no longer gated by facts (rows 1–5 gave it everything it needs; its binding spec is in TASKS.md). T-007 is gated only on Q6, and only for the exclusion encoding sub-item.
 
 ## HD-006 — `scripts/publish-github.sh`
 
@@ -140,6 +147,17 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
+## HD-011 — PR #2 (`feat: agent console, pipeline and deadline radar`): adopt, rework, or close?
+
+- **Gates:** BL-012 → any merge of PR #2; board integrity
+- **Evidence (2026-09-05, Arena session 01a071b9):** PR #2 (head `arena/01a06ff0-salesos-grants`, one commit `6792c41`, opened 2026-09-05 12:31 UTC) adds ~2 300 lines across `src/agents.ts`, `src/engine/{briefing,completeness,reminders}.ts`, `src/persist.ts`, a larger `src/api/server.ts` + `src/api/static.ts`, a `web/` console (incl. ~2.9 MB of jpg/png/mp3 assets), two synthetic companies, and a partial boolean-`eq` fix in `src/engine/match.ts`. No `TASKS.md` entry covers this work; it was never claimed per AGENTS.md §3.2. It overlaps **T-002** (deadline radar/reminders), **T-006** (boolean `eq` — partial, and with a coercion choice the T-006 spec now rejects), **T-008** (synthetic companies, but tests/README still use the real `formkok` profile) and **T-010** (API surface). Its engine semantics were not reviewed by Arena; its assets are unreviewed binaries. (3-way-merge note: merging it would *not* re-introduce the T-013-reverted deploy script nor delete governance files — those land from `main`'s side of the merge.)
+- **Questions:** (1) Close PR #2 un-merged? (2) …or keep it open as reference material while the real tasks (T-002/T-006/T-008/T-010) land, then close? (3) Should any of its concepts (web console, pipeline persistence, audio briefing) become new `BLOCKED` tasks?
+- **Recommended default:** (2) — do not merge; salvage nothing directly; create tasks later if the product wants them. The board's sequencing (T-008 → T-002, both from `origin/main`) is unaffected.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
 ## Decided
 
 | ID | Date | Outcome (short) |
@@ -150,3 +168,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
+| HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
