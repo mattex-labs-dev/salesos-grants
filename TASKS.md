@@ -274,7 +274,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] README/DATA-MODEL/ARCHITECTURE beskriver exakt vad som är implementerat: validatorns kontrakt (README "Lägg till ett nytt bidrag" listar obligatoriska fält + op-krav inkl. `countIn` min ≥ 1 — verifierat mot `validateGrant` i `catalog.ts` rad för rad, D-3 stängd); ops med strikt `eq` + närvaro-bara `exists` (D-6, T-005-pass); implicit geografiregel + geo.ts-mängder; `unknownSoftRules`; rekommendation per språk (T-006-pass); katalogräkning 14 (T-007-pass). README "Hur matchningen fungerar"-avsnittet omskrivet till faktiskt beteende.
   - [x] README "VS Code": påstod `http://127.0.0.1:3100` — korrigerat till `http://0.0.0.0:3100` (vad CLI:n faktiskt skriver ut; `startServer` binder 0.0.0.0). T-010 är inte gjort, så anspråket fick följa verkligheten, inte tvärtom.
   - [x] "Framtida utbyggnad"-bullets konverterade till **T-014…T-018** (BLOCKED, ägarlösa) + fyndet D-12 blev **T-019**; ARCHITECTURE:s roadmap-avsnitt pekar numera på dem.
-  - [ ] Arena review-verdict i PR:n. *(görs vid PR-uppdatering)*
+  - [x] Arena review-verdict i PR #3 — **PASS** (T-011/T-012-gemensam sektion, 2026-09-05; push-run `33996780510` grön, PR-checks 7/7, mergeable CLEAN).
 - **Notes:** README:s engelska avslut redan uppdaterat till 14 bidrag (T-007). Statusrader i STATUS.md uppdaterade (19 definierade poster).
 
 ## T-012 — Dead-code cleanup
@@ -285,7 +285,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] Alla fyra poster borttagna: `server.ts` — död re-export `export { matchGrant }` bort + oanvänt `options`-argument i `createServer()` (`startServer` anroper `createServer()`, `ServerOptions` finns kvar för `startServer`); `deadlines.ts` — `fmt(dateIso)` (lang-parameter var död, kommentaren säger själv att ISO är entydigt), 8 anropssajter städade; `match.ts` — `followUpQuestions(matches)` utan `lang` + `void lang;` bort; `cli.ts` — `show` anropar `computeUrgency(g, lang)` direkt i stället för en dummy-`matchGrant`.
   - [x] Publik exportsurface i `src/index.ts` **orörd** (byte av exporterna = noll; `createServer` är exportnamns-identisk — parameterlistan smalnade av, vilket är själva punkten med punkten).
   - [x] Build + tester gröna: svit **49 pass / 0 fail / 0 todo**; CLI-rök (`list`, `show eurostars` — oförändrat svarsinnehåll, urgency fältet oförändrat); API-testerna gröna (anropar `startServer`).
-  - [ ] Arena review-verdict i PR:n. *(görs vid PR-uppdatering)*
+  - [x] Arena review-verdict i PR #3 — **PASS** (T-011/T-012-gemensam sektion, 2026-09-05; push-run `33996780510` grön, PR-checks 7/7, mergeable CLEAN).
 
 ## T-013 — Revert `32acea7` (deploy script) via PR
 
