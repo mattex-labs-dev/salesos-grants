@@ -11,9 +11,10 @@ import {
 } from '../types';
 import { joinLabels, t } from '../i18n';
 import { computeUrgency } from './deadlines';
+import { coversCountry, expandCountries } from './geo';
 
 /** Resolve a dot-path field from a company profile, with derived fields. */
-function resolveField(company: CompanyProfile, field: string): number | boolean | string | undefined {
+function resolveField(company: CompanyProfile, field: string): number | boolean | string | unknown[] | undefined {
   if (field === 'derived.revenueOrBalance') {
     const r = company.revenue;
     const b = company.balanceTotal;
@@ -26,7 +27,22 @@ function resolveField(company: CompanyProfile, field: string): number | boolean 
     if (cur === null || cur === undefined) return undefined;
     cur = (cur as Record<string, unknown>)[p];
   }
-  return cur as number | boolean | string | undefined;
+  return cur as number | boolean | string | unknown[] | undefined;
+}
+
+/** countIn/includesAny over array fields with named-set expansion (T-006 spec §1). */
+function evaluateSetRule(rule: EligibilityRule, company: CompanyProfile, v: unknown, unknown: RuleOutcome): RuleOutcome {
+  if (!Array.isArray(v)) return unknown; // missing or mistyped -> unknown, never fail on absence
+  const tokens = rule.values ?? [];
+  const anyCountry = tokens.includes('ANY');
+  const set = new Set(expandCountries(tokens));
+  let members = (v as unknown[]).filter((x): x is string => typeof x === 'string');
+  if (rule.excludeApplicantCountry && company.country) {
+    members = members.filter((x) => x !== company.country);
+  }
+  const hits = new Set(members.filter((x) => anyCountry || set.has(x)));
+  const ok = rule.op === 'countIn' ? hits.size >= (rule.min ?? 1) : hits.size >= 1;
+  return { ruleId: rule.id, status: ok ? 'pass' : 'fail', label: rule.label };
 }
 
 function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutcome {
@@ -37,24 +53,50 @@ function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutco
     if (v === undefined || v === null) return unknown;
     return { ruleId: rule.id, status: 'pass', label: rule.label };
   }
-  if (typeof v !== 'number') return unknown;
 
-  // T-005 widened value to number | boolean; the numeric bound readers stay numeric.
-  // Boolean `eq` against a boolean profile field is engine work owned by T-006 (R-1).
-  const bound = (x: number | boolean | undefined): number | undefined =>
-    typeof x === 'number' ? x : undefined;
+  if (rule.op === 'countIn' || rule.op === 'includesAny') {
+    return evaluateSetRule(rule, company, v, unknown);
+  }
+
+  // Boolean fields evaluate only against boolean `eq` operands (R-1) — strict
+  // comparison, no 0/1 coercion (T-006 spec: mistyped profiles -> unknown).
+  if (typeof v === 'boolean') {
+    if (rule.op !== 'eq' || typeof rule.value !== 'boolean') return unknown;
+    return { ruleId: rule.id, status: v === rule.value ? 'pass' : 'fail', label: rule.label };
+  }
+
+  if (typeof v !== 'number') return unknown;
+  // A boolean-valued rule met by a numeric field is a type mismatch, not a fail.
+  if (typeof rule.value === 'boolean') return unknown;
 
   let ok: boolean;
   switch (rule.op) {
-    case 'lte': ok = v <= (bound(rule.value) ?? rule.max ?? Infinity); break;
-    case 'gte': ok = v >= (bound(rule.value) ?? rule.min ?? -Infinity); break;
-    case 'lt': ok = v < (bound(rule.value) ?? Infinity); break;
-    case 'gt': ok = v > (bound(rule.value) ?? -Infinity); break;
+    case 'lte': ok = v <= (rule.value ?? rule.max ?? Infinity); break;
+    case 'gte': ok = v >= (rule.value ?? rule.min ?? -Infinity); break;
+    case 'lt': ok = v < (rule.value ?? Infinity); break;
+    case 'gt': ok = v > (rule.value ?? -Infinity); break;
     case 'eq': ok = v === rule.value; break;
     case 'between': ok = v >= (rule.min ?? -Infinity) && v <= (rule.max ?? Infinity); break;
     default: return unknown;
   }
   return { ruleId: rule.id, status: ok ? 'pass' : 'fail', label: rule.label };
+}
+
+/**
+ * Implicit geography rule (T-006 spec §2, R-2): every grant gets a synthetic
+ * hard rule — the programme scope must cover the applicant's country.
+ * Missing country -> unknown (needs-review), never a fail.
+ */
+function evaluateGeography(grant: Grant, company: CompanyProfile): RuleOutcome {
+  const label: LocalizedText = {
+    sv: `Stödet geografiska omfång (${grant.geography.join(', ')})`,
+    en: `Programme geographic scope (${grant.geography.join(', ')})`,
+  };
+  if (typeof company.country !== 'string' || company.country.trim() === '') {
+    return { ruleId: 'geography', status: 'unknown', label };
+  }
+  const ok = coversCountry(grant.geography, company.country);
+  return { ruleId: 'geography', status: ok ? 'pass' : 'fail', label };
 }
 
 const STATUS_RANK: Record<MatchStatus, number> = {
@@ -85,10 +127,10 @@ function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfi
  * soft rules downgrade eligible -> conditional.
  */
 export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, now: Date = new Date()): GrantMatch {
-  const outcomes = grant.eligibility.map((r) => evaluateRule(r, company));
+  const outcomes = [...grant.eligibility.map((r) => evaluateRule(r, company)), evaluateGeography(grant, company)];
 
   const severityOf = (ruleId: string): 'hard' | 'soft' =>
-    grant.eligibility.find((r) => r.id === ruleId)?.severity ?? 'soft';
+    ruleId === 'geography' ? 'hard' : grant.eligibility.find((r) => r.id === ruleId)?.severity ?? 'soft';
 
   let status: MatchStatus;
   const hardFail = outcomes.some((o) => o.status === 'fail' && severityOf(o.ruleId) === 'hard');
@@ -103,6 +145,9 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
   const urgency = computeUrgency(grant, lang, now);
   const score = scoreGrant(grant, outcomes, company);
 
+  // R-4 (minimal): count doubt-bearing soft rules; status semantics unchanged.
+  const unknownSoftRules = outcomes.filter((o) => o.status === 'unknown' && severityOf(o.ruleId) === 'soft').length;
+
   const failingLabels: LocalizedText[] = outcomes
     .filter((o) => o.status === 'fail')
     .map((o) => o.label);
@@ -110,12 +155,16 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
     .filter((o) => o.status === 'unknown')
     .map((o) => o.label);
 
-  const parts: string[] = [];
-  if (status === 'eligible') parts.push(t('rec.actNow', lang));
-  else if (status === 'conditional') parts.push(`${t('rec.conditional', lang)} ${joinLabels(failingLabels, lang)}.`);
-  else if (status === 'needs-review') parts.push(`${t('rec.needsReview', lang)} ${joinLabels(unknownLabels, lang)}.`);
-  else parts.push(`${t('rec.ineligible', lang)} ${joinLabels(failingLabels, lang)}.`);
-  parts.push(urgency.note[lang] ?? urgency.note.sv);
+  // R-5: render the recommendation per language, each in its own strings.
+  const partsFor = (l: Lang): string[] => {
+    const parts: string[] = [];
+    if (status === 'eligible') parts.push(t('rec.actNow', l));
+    else if (status === 'conditional') parts.push(`${t('rec.conditional', l)} ${joinLabels(failingLabels, l)}.`);
+    else if (status === 'needs-review') parts.push(`${t('rec.needsReview', l)} ${joinLabels(unknownLabels, l)}.`);
+    else parts.push(`${t('rec.ineligible', l)} ${joinLabels(failingLabels, l)}.`);
+    parts.push(urgency.note[l] ?? urgency.note.sv);
+    return parts;
+  };
 
   return {
     grantId: grant.id,
@@ -123,7 +172,8 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
     score,
     urgency,
     ruleOutcomes: outcomes,
-    recommendation: { sv: parts.join(' '), en: parts.join(' ') },
+    recommendation: { sv: partsFor('sv').join(' '), en: partsFor('en').join(' ') },
+    unknownSoftRules,
     phase: grant.phase,
     grant,
   };

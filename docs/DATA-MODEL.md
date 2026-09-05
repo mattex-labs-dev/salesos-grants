@@ -40,13 +40,32 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 | `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
 | `value` | Operand för `eq` — **number \| boolean** (T-005, R-1); numerisk kortform för `lt/lte/gt/gte` |
 | `min`/`max` | Numeriska gränser (`between` kräver båda) |
-| `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — definieras i `src/engine/geo.ts` av T-006) |
+| `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
 | `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
 | `severity` | `hard` (avgör behörighet) \| `soft` (nedgraderar till conditional) |
 | `label` | Lokaliserad beskrivning av kravet (`sv`+`en` krävs) — visas i UI/utkast |
 
 `exists` är en ren **närvarokontroll** (fältet finns och är inte null); den säger
 inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
+
+### Operatörsemantik (T-006)
+
+- **Boolesk `eq`** jämför strict (`===`) mot boolean-fält; numeriskt värde mot
+  boolesk regel (eller tvärtom) ger `unknown` — **ingen 0/1-tvingning** (R-1).
+- **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
+  `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
+  `excludeApplicantCountry: true` filtrerar eget land **före** räkning
+  (tyst bortfall — kräver inget nytt profilfält). Regeln räknar **distinkta**
+  träffar; `countIn` pass när antal ≥ `min` (default 1), `includesAny` ≥ 1.
+  `ANY` är särbehandlad: varje landtoken i listan räknas (icke-tom lista räcker).
+
+### Implicit geografiregel (T-006)
+
+Varje bidrag får en syntetisk **hård** regel med id `geography`:
+`grant.geography` måste täcka `company.country` (samma mängdexpansion som ovan).
+Saknas `company.country` blir utfallet `unknown` (→ följdfråga — aldrig ett
+falskt avslag, R-2). Regeln syns i `ruleOutcomes` och driver status enligt
+hård-regel-semantiken — ett geografi-fail överrider missade mjuka krav.
 
 ### Validatorkontrakt (T-005: validator = typ = README)
 
@@ -77,7 +96,8 @@ Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatem
 ```
 {
   companyId, companyName, lang,
-  matches: [ { grantId, status, score, urgency, ruleOutcomes[], recommendation, phase, grant } ],
+  matches: [ { grantId, status, score, urgency, ruleOutcomes[], recommendation,
+               phase, unknownSoftRules, grant } ],
   followUpQuestions: [ { sv, en } ]
 }
 ```
@@ -85,3 +105,24 @@ Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatem
 Status: `eligible` (sök nu) · `conditional` (sök efter justering) ·
 `needs-review` (kontrollera behörighet) · `ineligible` (passar ej).
 Sortering: statusrank → phase → score.
+
+`unknownSoftRules` (T-006/R-4): antal mjuka regler med utfall `unknown` — en yta
+kan visa "behörig med reservation" utan att tolka `ruleOutcomes`. Status påverkas
+medvetet inte av räknaren (osäkerheten syns redan via följdfrågorna);
+motiveringen står i `docs/ARCHITECTURE.md`. `recommendation` byggs per språk i
+respektive språk (R-5) — `sv` och `en` är aldrig samma sträng.
+
+### Namngivna landsmängder (`src/engine/geo.ts`)
+
+| Mängd | Innehåll | Källa (hämtad) |
+|---|---|---|
+| `EU` | 27 medlemsstater | europa.eu |
+| `EEA` | EU + IS/LI/NO | EES-avtalet |
+| `INTERREG_OKS` | SE, DK, NO | interreg-oks.eu programområde (SE) |
+| `EUROSTARS` | 37 deltagarländer | eurekanetwork.org, Call 11 (2026-09-05) |
+| `HE_ASSOCIATED` | 23 associerade länder; CA/NZ/KR/JP endast pelare II-tyckning — se kommentarerna i geo.ts | Horizon Europe F&T Portal (2026-09-05) |
+| `ANY` | matchar varje landtoken (implicerar icke-tom lista) | — |
+
+Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den enda
+källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
+i T-006:s probes bryter om en mängd krymper under de använda koderna).

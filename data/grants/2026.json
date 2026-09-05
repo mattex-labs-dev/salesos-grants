@@ -17,7 +17,7 @@
       "eligibility": [
         { "id": "is-employees", "field": "employees", "op": "lte", "value": 10, "severity": "hard", "label": { "sv": "Färre än 10 anställda", "en": "Fewer than 10 employees" } },
         { "id": "is-size", "field": "derived.revenueOrBalance", "op": "lte", "value": 10000000, "severity": "hard", "label": { "sv": "Nettoomsättning eller balansomslutning max 10 Mkr", "en": "Net revenue or balance sheet total max SEK 10M" } },
-        { "id": "is-no-profit", "field": "distributedProfits", "op": "eq", "value": 0, "severity": "soft", "label": { "sv": "Företaget får ännu inte ha delat ut vinst", "en": "The company must not yet have distributed profits" } }
+        { "id": "is-no-profit", "field": "distributedProfits", "op": "eq", "value": false, "severity": "soft", "label": { "sv": "Företaget får ännu inte ha delat ut vinst", "en": "The company must not yet have distributed profits" } }
       ],
       "bestFor": { "sv": "Bolag i MVP-fas som behöver validera marknad och testa med verkliga kunder.", "en": "Companies at MVP stage that need market validation and testing with real customers." },
       "watchFor": { "sv": "Bolag äldre än 5 år kan söka med intyg om stöd av mindre betydelse. Kontrollera nyckeltal mot senaste årsbokslut.", "en": "Companies older than 5 years may apply with a certificate of insignificant aid. Check key figures against the latest annual report." },
@@ -25,7 +25,7 @@
       "phase": 1,
       "url": "https://www.vinnova.se/e/innovativa-startups/",
       "sources": ["https://www.vinnova.se/e/innovativa-startups/", "https://www.innovation.lu.se/evenemang/infotraff-om-vinnovas-utlysning-innovativa-startups-2026"],
-      "checkedOn": "2026-09-04"
+      "checkedOn": "2026-09-05"
     },
     {
       "id": "vinnova-avancerad-digitalisering",
@@ -66,7 +66,7 @@
       "amount": { "max": 300000, "currency": "SEK" },
       "recurring": true,
       "eligibility": [
-        { "id": "pg-partners", "field": "partnersCountries", "op": "exists", "severity": "soft", "label": { "sv": "Planerat internationellt konsortium (minst en partner i annat land)", "en": "Planned international consortium (at least one partner abroad)" } }
+        { "id": "pg-partners", "field": "partnersCountries", "op": "countIn", "values": ["ANY"], "min": 1, "excludeApplicantCountry": true, "severity": "soft", "label": { "sv": "Planerat internationellt konsortium (minst en partner i annat land)", "en": "Planned international consortium (at least one partner abroad)" } }
       ],
       "bestFor": { "sv": "Första steget mot Eurostars/Horisont: betalar konsortiebyggande och ansökningsskrivande.", "en": "The first step towards Eurostars/Horizon: pays for consortium building and proposal writing." },
       "watchFor": { "sv": "Kopplas till en specifik utlysning; utlysningar öppnar löpande under året.", "en": "Tied to a specific call; calls open on a rolling basis during the year." },
@@ -74,7 +74,7 @@
       "phase": 2,
       "url": "https://www.vinnova.se/m/eu-samarbete",
       "sources": ["https://www.vinnova.se/en/p/planning-project-horizon-cl5-2026-02-d3-12"],
-      "checkedOn": "2026-09-04"
+      "checkedOn": "2026-09-05"
     },
     {
       "id": "eurostars",
@@ -90,16 +90,16 @@
       "recurring": true,
       "eligibility": [
         { "id": "es-smesize", "field": "employees", "op": "lte", "value": 250, "severity": "soft", "label": { "sv": "Konsortiet leds av ett innovativt små eller medelstort företag", "en": "The consortium is led by an innovative SME" } },
-        { "id": "es-consortium", "field": "partnersCountries", "op": "exists", "severity": "hard", "label": { "sv": "Konsortium med minst två oberoende parter från minst två Eurostars-länder", "en": "Consortium of at least two independent entities from at least two Eurostars countries" } },
+        { "id": "es-consortium", "field": "partnersCountries", "op": "countIn", "values": ["EUROSTARS"], "min": 1, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Konsortium med minst två oberoende parter från minst två Eurostars-länder", "en": "Consortium of at least two independent entities from at least two Eurostars countries" } },
         { "id": "es-smebudget", "field": "employees", "op": "exists", "severity": "soft", "label": { "sv": "SMF:s budget (exkl. underleverantörer) ≥ 50 % av projektkostnaden", "en": "SME budget (excl. subcontracting) ≥ 50 % of project cost" } }
       ],
       "bestFor": { "sv": "Passar projekt med tydlig EU-dimension – t.ex. svensk AI-försäljning kopplad till polsk/baltisk produktion.", "en": "Fits projects with a clear EU dimension – e.g. Swedish AI-driven sales linked to Polish/Baltic production." },
-      "watchFor": { "sv": "Ansök via Eureka-plattformen + nationell ansökan hos Vinnova. Lång handläggningstid (beslut ~5–7 mån efter deadline).", "en": "Apply via the Eureka platform + national application to Vinnova. Long processing time (decision ~5–7 months after deadline)." },
+      "watchFor": { "sv": "Ansök via Eureka-plattformen + nationell ansökan hos Vinnova. Lång handläggningstid (beslut ~5–7 mån efter deadline). Kravet på minst en part från EU-/Horizon-associerat land uppfylls av svensk huvudsökande; vid icke-EU-sökande måste det verifieras separat.", "en": "Apply via the Eureka platform + national application to Vinnova. Long processing time (decision ~5–7 months after deadline). The requirement of at least one entity from an EU/Horizon-associated country is satisfied by a Swedish lead applicant; for non-EU applicants it must be verified separately." },
       "fitTags": ["fou", "internationalisering", "ai", "produktutveckling", "sme", "konsortium"],
       "phase": 3,
       "url": "https://www.vinnova.se/e/eurostars/",
       "sources": ["https://www.vinnova.se/e/eurostars/eurostars-hosten-2026-call-11", "https://myeurekaproject.org/competition/26/overview"],
-      "checkedOn": "2026-09-04"
+      "checkedOn": "2026-09-05"
     },
     {
       "id": "eic-accelerator",
@@ -189,7 +189,7 @@
       "applicationWindow": { "opens": "2026-08-10", "closes": "2026-09-11", "note": { "sv": "Omgång 2026:2 stänger 11 sep 2026; nya omgångar öppnar normalt våren och hösten.", "en": "Round 2026:2 closes 11 Sep 2026; new rounds normally open in spring and autumn." } },
       "recurring": true,
       "eligibility": [
-        { "id": "oks-partners", "field": "partnersCountries", "op": "exists", "severity": "hard", "label": { "sv": "Partner i minst två programländer (SE/DK/NO)", "en": "Partner in at least two programme countries (SE/DK/NO)" } },
+        { "id": "oks-partners", "field": "partnersCountries", "op": "countIn", "values": ["INTERREG_OKS"], "min": 1, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Partner i minst två programländer (SE/DK/NO)", "en": "Partner in at least two programme countries (SE/DK/NO)" } },
         { "id": "oks-org", "field": "employees", "op": "exists", "severity": "soft", "label": { "sv": "Offentliga och privata organisationer söker; privatpersoner/enskilda firma ej", "en": "Public and private organisations apply; private individuals/sole traders not eligible" } }
       ],
       "bestFor": { "sv": "Passar generalagenturmodellen i Danmark/Norge tillsammans med dansk eller norsk partner.", "en": "Fits the general agency model in Denmark/Norway together with a Danish or Norwegian partner." },
@@ -198,7 +198,7 @@
       "phase": 2,
       "url": "https://interreg-oks.eu/",
       "sources": ["https://interreg-oks.eu/larkannaoss/kalender/evenemang/ansokningsomgang20262.3889.html"],
-      "checkedOn": "2026-09-04"
+      "checkedOn": "2026-09-05"
     },
     {
       "id": "eruf-regionala-projekt",
@@ -295,7 +295,8 @@
       "geography": ["EU"],
       "recurring": true,
       "eligibility": [
-        { "id": "he-consortium", "field": "consortiumSize", "op": "gte", "value": 3, "severity": "hard", "label": { "sv": "Konsortium med flera partners från flera länder", "en": "Consortium with several partners from several countries" } }
+        { "id": "he-consortium", "field": "consortiumSize", "op": "gte", "value": 3, "severity": "hard", "label": { "sv": "Konsortium med flera partners från flera länder", "en": "Consortium with several partners from several countries" } },
+        { "id": "he-consortium-countries", "field": "partnersCountries", "op": "countIn", "values": ["EU", "HE_ASSOCIATED"], "min": 2, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Minst två partners i olika EU- eller Horizon-associerade länder (utöver sökandens land)", "en": "At least two partners in different EU or Horizon Europe associated countries (beyond the applicant country)" } }
       ],
       "bestFor": { "sv": "Långsiktig uppskalning med europeiska partners inom AI och digital tillverkning.", "en": "Long-term scaling with European partners in AI and digital manufacturing." },
       "watchFor": { "sv": "Lång ansökningsprocess; kontakta EU SME Support (eusme.se) för rådgivning.", "en": "Long application process; contact EU SME Support (eusme.se) for advice." },
@@ -303,7 +304,7 @@
       "phase": 3,
       "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/programmes/horizon",
       "sources": ["https://www.vinnova.se/kalenderhandelser/2026/02/informationsmote-introduktion-till-eu-projekt-inom-kluster-6/"],
-      "checkedOn": "2026-09-04"
+      "checkedOn": "2026-09-05"
     }
   ]
 }

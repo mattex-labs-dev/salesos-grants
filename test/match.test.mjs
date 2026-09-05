@@ -8,8 +8,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { loadGrants } from '../lib/catalog.js';
-import { matchGrants } from '../lib/engine/match.js';
+import { loadGrants, getGrant } from '../lib/catalog.js';
+import { matchGrants, matchGrant } from '../lib/engine/match.js';
 
 const NOW = new Date('2026-09-04T12:00:00Z');
 const grants = loadGrants();
@@ -75,4 +75,106 @@ test('big company -> hard fails and soft-fail conditional; english recommendatio
   assert.equal(bigById['eic-accelerator'].status, 'conditional');
   // en recommendation must contain the English conditional string (holds before and after R-5)
   assert.ok(bigById['eic-accelerator'].recommendation.en.includes('Apply after adjusting:'), 'recommendation.en should be English');
+});
+
+// =======================================================================
+// T-006 corrected probes P-1 … P-5 (binding spec in TASKS.md, 2026-09-05).
+// Profiles below are synthetic placeholders shaped like the engagement
+// profile's rule-relevant fields (no real customer data — T-008 rule).
+// =======================================================================
+
+const SE_ONLY = [
+  'vinnova-innovativa-startups-2026', 'vinnova-avancerad-digitalisering',
+  'vinnova-planning-grant', 'affarsutvecklingscheckar', 'eruf-regionala-projekt',
+  'fou-avdrag', 'almi-finansiering',
+];
+
+// Proxy for the real engagement profile's rule-relevant fields (country SE,
+// consortiumSize 4, partners PL/LT/LV, no employees/revenue/trl known).
+const consortiumCo = {
+  id: 'consortium-co', name: 'Consortium Co', country: 'SE',
+  consortiumSize: 4, partnersCountries: ['PL', 'LT', 'LV'],
+};
+
+test('P-1 (R-1): boolean eq — true fails (conditional), false passes, undefined/0-coercion unknown', () => {
+  const startups = getGrant(grants, 'vinnova-innovativa-startups-2026');
+  const base = { id: 'p1', name: 'P1 Co', country: 'SE', employees: 5, revenue: 1000000 };
+  const outcome = (extra) => {
+    const m = matchGrant(startups, { ...base, ...extra }, 'sv', NOW);
+    return { status: m.status, rule: m.ruleOutcomes.find((o) => o.ruleId === 'is-no-profit').status };
+  };
+  assert.deepEqual(outcome({ distributedProfits: true }), { status: 'conditional', rule: 'fail' });
+  assert.deepEqual(outcome({ distributedProfits: false }), { status: 'eligible', rule: 'pass' });
+  assert.equal(outcome({}).rule, 'unknown');
+  // no coercion: numeric 0 must NOT satisfy a boolean rule (spec §1)
+  assert.equal(outcome({ distributedProfits: 0 }).rule, 'unknown');
+});
+
+test('P-2 (R-2): geography enforced — DK company ineligible for all seven SE-only grants; EU/ÖKS scopes unaffected', () => {
+  const dk = matchGrants({ id: 'dk', name: 'DK Co', country: 'DK', employees: 3, revenue: 1000000 }, grants, 'sv', NOW);
+  const by = Object.fromEntries(dk.matches.map((m) => [m.grantId, m]));
+  for (const id of SE_ONLY) {
+    assert.equal(by[id].status, 'ineligible', id);
+    assert.equal(by[id].ruleOutcomes.find((o) => o.ruleId === 'geography').status, 'fail', `${id} geo flagged`);
+  }
+  assert.equal(by['eurostars'].ruleOutcomes.find((o) => o.ruleId === 'geography').status, 'pass'); // DK ∈ EU
+  assert.equal(by['interreg-oks'].ruleOutcomes.find((o) => o.ruleId === 'geography').status, 'pass'); // DK ∈ ÖKS
+  // missing country -> geo unknown (needs-review), never a fail
+  const nc = matchGrants({ id: 'nc', name: 'NoCountry Co' }, grants, 'sv', NOW);
+  assert.ok(nc.matches.every((m) => m.ruleOutcomes.find((o) => o.ruleId === 'geography').status === 'unknown'));
+  assert.ok(nc.matches.every((m) => m.status !== 'ineligible'));
+});
+
+test('P-3 (R-3): countIn partner rules — PL/LT/LV fails ÖKS, passes Eurostars (right reason), Horizon stays eligible', () => {
+  const oks = matchGrant(getGrant(grants, 'interreg-oks'), consortiumCo, 'sv', NOW);
+  assert.equal(oks.ruleOutcomes.find((o) => o.ruleId === 'oks-partners').status, 'fail');
+  assert.equal(oks.status, 'ineligible');
+
+  const es = matchGrant(getGrant(grants, 'eurostars'), consortiumCo, 'sv', NOW);
+  assert.equal(es.ruleOutcomes.find((o) => o.ruleId === 'es-consortium').status, 'pass'); // PL/LT/LV ∈ EUROSTARS
+  assert.equal(es.status, 'eligible');
+
+  const he = matchGrant(getGrant(grants, 'horizon-europe'), consortiumCo, 'sv', NOW);
+  assert.equal(he.ruleOutcomes.find((o) => o.ruleId === 'he-consortium-countries').status, 'pass'); // 3 distinct ∈ EU∪HE_ASSOC
+  assert.equal(he.status, 'eligible');
+
+  // counter-case: a partner only in the applicant's own country never counts
+  const domesticOnly = matchGrant(getGrant(grants, 'interreg-oks'),
+    { ...consortiumCo, partnersCountries: ['SE'] }, 'sv', NOW);
+  assert.equal(domesticOnly.ruleOutcomes.find((o) => o.ruleId === 'oks-partners').status, 'fail');
+  // and a single qualifying partner passes for an SE applicant
+  const dkPartner = matchGrant(getGrant(grants, 'interreg-oks'),
+    { ...consortiumCo, partnersCountries: ['DK'] }, 'sv', NOW);
+  assert.equal(dkPartner.ruleOutcomes.find((o) => o.ruleId === 'oks-partners').status, 'pass');
+});
+
+test('P-4 (R-5): recommendation is bilingual — sv and en each in their own language', () => {
+  const eligible = matchGrant(getGrant(grants, 'eurostars'), consortiumCo, 'sv', NOW);
+  assert.notEqual(eligible.recommendation.sv, eligible.recommendation.en);
+  assert.ok(eligible.recommendation.sv.includes('Sök – kraven är uppfyllda.'), eligible.recommendation.sv);
+  assert.ok(eligible.recommendation.en.includes('Apply – all requirements are met.'), eligible.recommendation.en);
+  // same when the request was made in English
+  const enView = matchGrant(getGrant(grants, 'eurostars'), consortiumCo, 'en', NOW);
+  assert.ok(enView.recommendation.sv.includes('Sök – kraven är uppfyllda.'));
+  assert.ok(enView.recommendation.en.includes('Apply – all requirements are met.'));
+});
+
+test('P-5: consortiumCo ranking equals the corrected expectation — only interreg-oks changed', () => {
+  const r = matchGrants(consortiumCo, grants, 'sv', NOW);
+  const hist = {};
+  for (const m of r.matches) hist[m.status] = (hist[m.status] ?? 0) + 1;
+  assert.deepEqual(hist, { eligible: 9, 'needs-review': 3, ineligible: 1 });
+  assert.equal(r.matches.find((m) => m.grantId === 'interreg-oks').status, 'ineligible');
+  assert.deepEqual(
+    r.matches.filter((m) => m.status === 'needs-review').map((m) => m.grantId).sort(),
+    ['affarsutvecklingscheckar', 'eic-accelerator', 'vinnova-innovativa-startups-2026'],
+  );
+});
+
+test('R-4: unknownSoftRules counts unknown soft rules (status semantics unchanged)', () => {
+  const es = matchGrant(getGrant(grants, 'eurostars'), consortiumCo, 'sv', NOW);
+  assert.equal(es.unknownSoftRules, 2); // es-smesize + es-smebudget (employees unknown)
+  assert.equal(es.status, 'eligible');
+  const complete = matchGrant(getGrant(grants, 'eurostars'), exampleSme, 'sv', NOW);
+  assert.equal(complete.unknownSoftRules, 0);
 });

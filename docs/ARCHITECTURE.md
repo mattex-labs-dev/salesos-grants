@@ -22,8 +22,12 @@ src/
   i18n.ts                   delade UI-strängar (sv/en) + pick()
   catalog.ts                inläsning + validering av katalogen
   engine/
-    deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar)
-    match.ts                regelutvärdering (hard/soft/unknown) → status + poäng
+    deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar);
+                            kalenderdatum i Europe/Stockholm (se DATA-MODEL.md)
+    geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
+                            HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
+    match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
+                            implicit geografiregel + countIn/includesAny + boolesk eq
   application/
     draft.ts                genererar ansökningsutkast (markdown) per språk
   api/server.ts             fristående HTTP-API (node:http, CORS öppen)
@@ -36,8 +40,13 @@ src/
 ```
 CompanyProfile ──┐
                  ├─► matchGrants() ─► per bidrag:
-Grant[] ─────────┘     1. utvärdera EligibilityRule[] mot profilfält (dot-path)
-                          - värde saknas  → 'unknown'
+Grant[] ─────────┘     0. implicit geografiregel (hård): grant.geography måste
+                          täcka company.country; land saknas → unknown (inte fail)
+                       1. utvärdera EligibilityRule[] mot profilfält (dot-path)
+                          - värde saknas  → 'unknown' (äldre fälttyp → unknown,
+                            aldrig 0/1-tvingning mot booleska regler)
+                          - countIn/includesAny: mängder expanderas via geo.ts;
+                            excludeApplicantCountry = partner måste sitta i annat land
                           - hard + fail   → ineligible
                           - hard + unknown→ needs-review
                           - soft + fail   → conditional
@@ -46,7 +55,21 @@ Grant[] ─────────┘     1. utvärdera EligibilityRule[] mot p
                     ─► sorterat MatchResult + följdfrågor (unknown-regler)
 ```
 
-### Designbeslut: okänt ≠ godkänt
+### Designbeslut: okänt ≠ godkänt (och R-4:s räknare)
+
+Om ett krav inte kan utvärderas (värde saknas i profilen) statusas matchningen som
+`needs-review` (hård regel) eller lämnas orörd (mjuk regel) och kravet lyfts som
+**följdfråga**. `GrantMatch.unknownSoftRules` (T-006/R-4) räknar de *mjuka* okända
+kraven så att en yta kan visa "behörig med reservation" utan att tolka
+`ruleOutcomes`. **Status ändras medvetet inte** av den: att låta mjuka okända
+räknas in i status skulle tyst ändra kundbesked i varje profil med luckor, och
+skulle kollidera med de TI-oberoende fix-punkterna i testsviten — osäkerheten är
+redan synlig via följdfrågorna.
+
+### Tvåspråkiga rekommendationer (R-5)
+
+`recommendation.sv` och `.en` byggs var för sig i respektive språk (regel-etiketter
+och rek-strängar väljs per språk) — aldrig samma sträng i båda fälten.
 
 Om ett krav inte kan utvärderas (värde saknas i profilen) statusas matchningen som
 `needs-review` och kravet lyfts som **följdfråga** i resultatet. Det gör modulen

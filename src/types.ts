@@ -182,6 +182,12 @@ export interface GrantMatch {
   urgency: Urgency;
   ruleOutcomes: RuleOutcome[];
   recommendation: LocalizedText;
+  /**
+   * Number of unknown SOFT rules (T-006, R-4): lets a UI flag "doubt without
+   * outcome" (status stays eligible while facts are missing) without parsing
+   * ruleOutcomes. Status semantics are unchanged by design (see ARCHITECTURE.md).
+   */
+  unknownSoftRules: number;
   /** Recommended sequencing copied from the grant. */
   phase: 1 | 2 | 3;
   grant: Grant;
