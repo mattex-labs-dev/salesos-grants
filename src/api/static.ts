@@ -50,7 +50,7 @@ export function sendFile(res: http.ServerResponse, file: string, extra: Record<s
     'Content-Type': contentType(file),
     'Content-Length': String(body.length),
     'Access-Control-Allow-Origin': '*',
-    'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public, max-age=3600',
+    'Cache-Control': 'no-cache',
     ...extra,
   };
   res.writeHead(200, headers);

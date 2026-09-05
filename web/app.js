@@ -115,11 +115,18 @@
     ['awarded', 'rejected', 'withdrawn'],
   ];
 
+  function store(key, fallback) {
+    try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+  }
+  function storeSet(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* iframe may block storage */ }
+  }
+
   const state = {
-    lang: localStorage.getItem('grants.lang') === 'en' ? 'en' : 'sv',
+    lang: store('grants.lang', 'sv') === 'en' ? 'en' : 'sv',
     view: 'home',
     id: '',
-    companyId: localStorage.getItem('grants.company') || 'formkok',
+    companyId: store('grants.company', 'formkok'),
     companies: [],
     grants: [],
     stats: null,
@@ -632,7 +639,7 @@
     const langBtn = e.target.closest('[data-lang]');
     if (langBtn) {
       state.lang = langBtn.getAttribute('data-lang');
-      localStorage.setItem('grants.lang', state.lang);
+      storeSet('grants.lang', state.lang);
       state.companies = [];
       hydrate();
       return;
@@ -689,7 +696,7 @@
   document.addEventListener('change', async (e) => {
     if (e.target.matches('[data-company]')) {
       state.companyId = e.target.value;
-      localStorage.setItem('grants.company', state.companyId);
+      storeSet('grants.company', state.companyId);
       state.orch = null;
       state.match = null;
       hydrate();
@@ -765,6 +772,14 @@
       distributedProfits: bool('distributedProfits'),
       hasPrototype: bool('hasPrototype'),
     };
+    const split = (k) => {
+      const v = String(fd.get(k) || '').trim();
+      return v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
+    };
+    next.region = String(fd.get('region') || current.region || '') || undefined;
+    next.markets = split('markets') ?? current.markets;
+    next.projectTags = split('projectTags') ?? current.projectTags;
+    next.budget = { ...(current.budget || {}), requestedSEK: num('requestedSEK') ?? (current.budget && current.budget.requestedSEK) };
     await api('/v1/companies/' + encodeURIComponent(state.companyId), { method: 'PUT', body: next });
     toast(T('saved'));
     await loadOrch();
@@ -772,12 +787,6 @@
   });
 
   window.addEventListener('hashchange', hydrate);
-  hydrate();
-})();
-adOrch();
-    render();
-  });
-
-  window.addEventListener('hashchange', hydrate);
+  render();
   hydrate();
 })();
