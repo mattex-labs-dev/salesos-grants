@@ -47,7 +47,7 @@ function daysBetween(from: Date, to: Date): number {
   return Math.ceil((to.getTime() - from.getTime()) / 86_400_000);
 }
 
-function fmt(dateIso: string, lang: Lang): string {
+function fmt(dateIso: string): string {
   return dateIso; // ISO dates are unambiguous in both languages
 }
 
@@ -74,8 +74,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
     return {
       windowOpen: false,
       note: {
-        sv: `${t('rec.windowOpensSoon', 'sv')} ${fmt(w.opens!, 'sv')} (om ${d} dagar).`,
-        en: `${t('rec.windowOpensSoon', 'en')} ${fmt(w.opens!, 'en')} (in ${d} days).`,
+        sv: `${t('rec.windowOpensSoon', 'sv')} ${fmt(w.opens!)} (om ${d} dagar).`,
+        en: `${t('rec.windowOpensSoon', 'en')} ${fmt(w.opens!)} (in ${d} days).`,
       },
     };
   }
@@ -86,8 +86,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
       windowOpen: true,
       daysToClose: d,
       note: {
-        sv: `${t('rec.windowOpen', 'sv')} – stänger ${fmt(w.closes!, 'sv')} (${d} dagar kvar).`,
-        en: `${t('rec.windowOpen', 'en')} – closes ${fmt(w.closes!, 'en')} (${d} days left).`,
+        sv: `${t('rec.windowOpen', 'sv')} – stänger ${fmt(w.closes!)} (${d} dagar kvar).`,
+        en: `${t('rec.windowOpen', 'en')} – closes ${fmt(w.closes!)} (${d} days left).`,
       },
     };
   }
@@ -97,8 +97,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
     return {
       windowOpen: false,
       note: {
-        sv: `${t(grant.recurring ? 'rec.windowClosedRecurring' : 'rec.windowClosed', 'sv')} (stängde ${fmt(w.closes!, 'sv')}).${grant.recurring ? '' : extra}`,
-        en: `${t(grant.recurring ? 'rec.windowClosedRecurring' : 'rec.windowClosed', 'en')} (closed ${fmt(w.closes!, 'en')}).${grant.recurring ? '' : extra}`,
+        sv: `${t(grant.recurring ? 'rec.windowClosedRecurring' : 'rec.windowClosed', 'sv')} (stängde ${fmt(w.closes!)}).${grant.recurring ? '' : extra}`,
+        en: `${t(grant.recurring ? 'rec.windowClosedRecurring' : 'rec.windowClosed', 'en')} (closed ${fmt(w.closes!)}).${grant.recurring ? '' : extra}`,
       },
     };
   }
@@ -106,6 +106,6 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
   // only an opening date, already open
   return {
     windowOpen: true,
-    note: { sv: `${t('rec.windowOpen', 'sv')} ${w.opens ? `(${fmt(w.opens, 'sv')} –)`.replace('–)', '→ pågående)') : ''}.`, en: `${t('rec.windowOpen', 'en')} ${w.opens ? `(${fmt(w.opens, 'en')} → ongoing).` : '.'}` },
+    note: { sv: `${t('rec.windowOpen', 'sv')} ${w.opens ? `(${fmt(w.opens)} –)`.replace('–)', '→ pågående)') : ''}.`, en: `${t('rec.windowOpen', 'en')} ${w.opens ? `(${fmt(w.opens)} → ongoing).` : '.'}` },
   };
 }

@@ -179,8 +179,8 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
   };
 }
 
-/** Collect follow-up questions from unknown/soft rules across all grants. */
-function followUpQuestions(matches: GrantMatch[], lang: Lang): LocalizedText[] {
+/** Collect follow-up questions from unknown rules across all grants (both languages). */
+function followUpQuestions(matches: GrantMatch[]): LocalizedText[] {
   const seen = new Set<string>();
   const out: LocalizedText[] = [];
   for (const m of matches) {
@@ -195,7 +195,6 @@ function followUpQuestions(matches: GrantMatch[], lang: Lang): LocalizedText[] {
       });
     }
   }
-  void lang;
   return out;
 }
 
@@ -213,6 +212,6 @@ export function matchGrants(company: CompanyProfile, grants: Grant[], lang: Lang
     companyName: company.name,
     lang,
     matches,
-    followUpQuestions: followUpQuestions(matches, lang),
+    followUpQuestions: followUpQuestions(matches),
   };
 }

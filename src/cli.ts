@@ -11,7 +11,8 @@
 import * as fs from 'fs';
 import { Lang, pick } from './types';
 import { loadGrants, getGrant } from './catalog';
-import { matchGrants, matchGrant } from './engine/match';
+import { matchGrants } from './engine/match';
+import { computeUrgency } from './engine/deadlines';
 import { generateDraft } from './application/draft';
 import { startServer } from './api/server';
 import { t } from './i18n';
@@ -70,8 +71,8 @@ function main(): void {
         process.exitCode = 1;
         break;
       }
-      const m = matchGrant(g, { id: 'x', name: 'x', country: 'SE' }, lang); // urgency only
-      console.log(JSON.stringify({ ...g, urgency: m.urgency }, null, 2));
+      const urgency = computeUrgency(g, lang);
+      console.log(JSON.stringify({ ...g, urgency }, null, 2));
       break;
     }
 

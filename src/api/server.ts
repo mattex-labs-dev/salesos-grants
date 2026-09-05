@@ -2,7 +2,7 @@ import * as http from 'http';
 import { URL } from 'url';
 import { Lang, CompanyProfile, pick } from '../types';
 import { loadGrants, getGrant } from '../catalog';
-import { matchGrants, matchGrant } from '../engine/match';
+import { matchGrants } from '../engine/match';
 import { computeUrgency } from '../engine/deadlines';
 import { generateDraft } from '../application/draft';
 
@@ -41,7 +41,7 @@ function parseLang(url: URL): Lang {
 }
 
 /** Create (but do not start) the standalone HTTP API server. */
-export function createServer(options: ServerOptions = {}): http.Server {
+export function createServer(): http.Server {
   const grants = loadGrants();
 
   const server = http.createServer(async (req, res) => {
@@ -154,12 +154,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
 export function startServer(options: ServerOptions = {}): Promise<http.Server> {
   const port = options.port ?? Number(process.env.PORT ?? 3000);
   const host = options.host ?? '0.0.0.0';
-  const server = createServer(options);
+  const server = createServer();
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve(server));
   });
 }
-
-// exported for tests
-export { matchGrant };
