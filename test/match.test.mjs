@@ -85,8 +85,8 @@ test('big company -> hard fails and soft-fail conditional; english recommendatio
 
 const SE_ONLY = [
   'vinnova-innovativa-startups-2026', 'vinnova-avancerad-digitalisering',
-  'vinnova-planning-grant', 'affarsutvecklingscheckar', 'eruf-regionala-projekt',
-  'fou-avdrag', 'almi-finansiering',
+  'vinnova-planning-grant', 'vgr-digitaliseringscheck', 'vgr-internationaliseringscheck',
+  'eruf-regionala-projekt', 'fou-avdrag', 'almi-finansiering',
 ];
 
 // Proxy for the real engagement profile's rule-relevant fields (country SE,
@@ -98,7 +98,8 @@ const consortiumCo = {
 
 test('P-1 (R-1): boolean eq — true fails (conditional), false passes, undefined/0-coercion unknown', () => {
   const startups = getGrant(grants, 'vinnova-innovativa-startups-2026');
-  const base = { id: 'p1', name: 'P1 Co', country: 'SE', employees: 5, revenue: 1000000 };
+  // foundedYear 2023 supplied so the T-007 company-age rule (is-company-age, hard) evaluates
+  const base = { id: 'p1', name: 'P1 Co', country: 'SE', employees: 5, revenue: 1000000, foundedYear: 2023 };
   const outcome = (extra) => {
     const m = matchGrant(startups, { ...base, ...extra }, 'sv', NOW);
     return { status: m.status, rule: m.ruleOutcomes.find((o) => o.ruleId === 'is-no-profit').status };
@@ -108,9 +109,14 @@ test('P-1 (R-1): boolean eq — true fails (conditional), false passes, undefine
   assert.equal(outcome({}).rule, 'unknown');
   // no coercion: numeric 0 must NOT satisfy a boolean rule (spec §1)
   assert.equal(outcome({ distributedProfits: 0 }).rule, 'unknown');
+  // T-007 / HD-005 row 1c: company-age rule (hard) — missing year -> unknown, too old -> ineligible
+  const age = (p) => matchGrant(startups, p, 'sv', NOW).ruleOutcomes.find((o) => o.ruleId === 'is-company-age').status;
+  assert.equal(age({ id: 'p1b', name: 'P1b', country: 'SE', employees: 5, revenue: 1000000 }), 'unknown');
+  assert.equal(age({ ...base }), 'pass');
+  assert.equal(matchGrant(startups, { ...base, foundedYear: 2010, distributedProfits: false }, 'sv', NOW).status, 'ineligible');
 });
 
-test('P-2 (R-2): geography enforced — DK company ineligible for all seven SE-only grants; EU/ÖKS scopes unaffected', () => {
+test('P-2 (R-2): geography enforced — DK company ineligible for all eight SE-only grants; EU/ÖKS scopes unaffected', () => {
   const dk = matchGrants({ id: 'dk', name: 'DK Co', country: 'DK', employees: 3, revenue: 1000000 }, grants, 'sv', NOW);
   const by = Object.fromEntries(dk.matches.map((m) => [m.grantId, m]));
   for (const id of SE_ONLY) {
@@ -163,11 +169,13 @@ test('P-5: consortiumCo ranking equals the corrected expectation — only interr
   const r = matchGrants(consortiumCo, grants, 'sv', NOW);
   const hist = {};
   for (const m of r.matches) hist[m.status] = (hist[m.status] ?? 0) + 1;
-  assert.deepEqual(hist, { eligible: 9, 'needs-review': 3, ineligible: 1 });
+  // T-007 split replaces affarsutvecklingscheckar (needs-review) with the two VGR
+  // vouchers; their rules are all soft so both land on eligible for a sparse profile.
+  assert.deepEqual(hist, { eligible: 11, 'needs-review': 2, ineligible: 1 });
   assert.equal(r.matches.find((m) => m.grantId === 'interreg-oks').status, 'ineligible');
   assert.deepEqual(
     r.matches.filter((m) => m.status === 'needs-review').map((m) => m.grantId).sort(),
-    ['affarsutvecklingscheckar', 'eic-accelerator', 'vinnova-innovativa-startups-2026'],
+    ['eic-accelerator', 'vinnova-innovativa-startups-2026'],
   );
 });
 

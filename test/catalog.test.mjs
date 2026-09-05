@@ -26,8 +26,8 @@ test('known grant retrievable by id', () => {
 
 // -------- T-005: validator = Grant type = README --------
 
-test('T-005 AC: all 13 existing catalog entries validate unchanged', () => {
-  assert.equal(grants.length, 13, 'catalog content is T-007 territory; T-005 must not change it (T-007 updates this count when it splits an entry)');
+test('T-005 AC: all catalog entries validate unchanged (14 after the T-007 split)', () => {
+  assert.equal(grants.length, 14, 'T-007 split affarsutvecklingscheckar into the two VGR vouchers (13 + 1 net)');
   for (const g of grants) assert.doesNotThrow(() => validateGrant(g), `catalog entry ${g.id} must pass the validator`);
 });
 

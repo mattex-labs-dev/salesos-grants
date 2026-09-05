@@ -48,17 +48,14 @@ test('future opening -> windowOpen false, names the date', () => {
   assert.match(urg.note.sv, /2027-01-15/);
 });
 
-// Ported from smoke.test.mjs (the former lines ~71-74), but NOT asserted as the old
-// fact: the catalog says opens 2026-09-01 while Vinnova moved the opening to
-// 2026-10-12 (finding D-8; T-007 fixes the data). A correct-world assertion is
-// windowOpen === false at NOW; asserting that now would fail against the current
-// catalog, and asserting true would lock in a wrong fact. Wait for T-007.
-test(
-  'D-8: vinnova-innovativa-startups-2026 open state at 2026-09-04',
-  { todo: 'D-8: catalog opens date is wrong (opens 2026-10-12 per vinnova.se); enable after T-007 with windowOpen === false + opens-in-N-days' },
-  () => {
-    const startups = getGrant(grants, 'vinnova-innovativa-startups-2026');
-    const urg = computeUrgency(startups, 'sv', NOW);
-    assert.equal(urg.windowOpen, false);
-  },
-);
+// Originally a TODO in T-002 (the catalog claimed opens 2026-09-01 while Vinnova had
+// postponed to 2026-10-12, finding D-8). T-007 corrected the data — assert the
+// correct world: at 2026-09-04 the window is NOT open and opens in 38 days.
+test('D-8: vinnova-innovativa-startups-2026 not yet open at 2026-09-04 (opens 2026-10-12)', () => {
+  const startups = getGrant(grants, 'vinnova-innovativa-startups-2026');
+  const urg = computeUrgency(startups, 'sv', NOW);
+  assert.equal(urg.windowOpen, false);
+  assert.match(urg.note.sv, /2026-10-12/);
+  assert.match(urg.note.sv, /om 38 dagar/);
+  assert.match(urg.note.en, /in 38 days/);
+});

@@ -135,4 +135,4 @@ directory with `SALESOS_GRANTS_DATA_DIR`.
 **Status:** v0.1.0 — seeded with the Swedish/EU funding landscape from our first customer
 engagement (background material stays internal; test data is synthetic, see
 `data/companies/example-sme.json`)
-as of September 2026 (13 grants, sources included per entry).
+as of September 2026 (14 grants, sources included per entry).

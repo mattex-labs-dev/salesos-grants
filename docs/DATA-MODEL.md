@@ -75,7 +75,7 @@ något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
 en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
 brister i op-kraven ovan. Dubbletter av `Grant.id` mellan filer avvisas av
 `loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
-13 riktiga poster måste alltid passera oförändrade).
+14 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar).
 
 ## CompanyProfile (företagsprofil)
 
