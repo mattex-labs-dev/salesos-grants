@@ -9,7 +9,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | `origin/main` | `19cbd02` ← `32acea7` ← `75ea1c2`. Both new commits by `Arena Agent <agent@arena.local>` — **not this agent**, unsigned, no GitHub user; only `GuyverX2` has push rights |
 | `32acea7` | `scripts/deploy-sidecar.sh` + systemd unit: claims localhost-only, **actually binds `0.0.0.0:3100`** (verified by running it). Pins `75ea1c2` incl. R-1/2/3/6/10 |
 | `19cbd02` | `.vscode/` tooling + README section repeating the false `127.0.0.1` claim. Harmless otherwise |
-| Action taken by Arena | BL-011 + HD-010 recorded; **T-013 revert commit prepared and verified** (tip of `arena/01a06e74-salesos-grants`, which is rebased onto `19cbd02`); PR opened for Human merge |
+| Action taken by Arena | BL-011 + HD-010 recorded; **T-013 revert commit prepared and verified** (tip of `arena/01a06e74-salesos-grants`, which is rebased onto `19cbd02`); **PR #1** https://github.com/GuyverX2/salesos-grants/pull/1 opened for Human merge |
 | **Merges frozen** | until HD-010 answered (who is the pusher; PR-only protection enabled) |
 | Tasks | 13 defined · 3 READY (T-002, T-003, T-008 — may be *implemented* on task branches, not merged) · 1 REVIEW (T-013) · 1 DONE · 8 BLOCKED |
 | Still pending Human | **HD-010 (critical)**, HD-002, HD-005, HD-006, HD-007, HD-008 |

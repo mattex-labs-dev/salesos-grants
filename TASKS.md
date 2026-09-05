@@ -192,7 +192,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Acceptance criteria:**
   - [x] Revert commit is a clean inverse of `32acea7` (`git diff 75ea1c2 <revert-tip> -- scripts/deploy-sidecar.sh deploy/` is empty).
   - [x] Build + smoke tests unaffected (the reverted files are not imported anywhere).
-  - [ ] PR opened from `arena/01a06e74-salesos-grants` (this session's only branch; the revert is its tip commit) against `main`, body cites BL-011 evidence. The PR also carries the governance files (T-001).
+  - [x] PR opened: **#1** https://github.com/GuyverX2/salesos-grants/pull/1 (from `arena/01a06e74-salesos-grants`; carries T-001 governance files + the T-013 revert as separate commits).
   - [ ] Human merges (or declines with a note in HD-010).
 - **Notes:**
   - 2026-09-05 Arena: prepared; re-landing the script is explicitly part of T-010's AC.
