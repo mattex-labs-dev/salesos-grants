@@ -13,16 +13,17 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | T-006 spec | Ops `countIn`/`includesAny` + named sets (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`), boolean `eq` (no 0/1 coercion), implicit `geography` rule, re-encoding map for all 8 `exists` rules, corrected probes **P-1…P-5** (Formkök delta: only `interreg-oks` → `ineligible`; Eurostars stays `eligible` — PL/LT/LV are Eurostars countries). Op names pre-agreed for T-005 |
 | T-008 fixture | Canonical `data/companies/example-sme.json` spec + **5 stable status assertions** (verified 5/5 × 5 TZ × 2 `now` against engine @ `51596ad`) + must-not-assert list (no urgency, no `affarsutvecklingscheckar`, no follow-up-set asserts, no sv≡en, no scores, `>= 13` grants) |
 | PR #2 | OPEN, untasked (`6792c41`): agent console + pipeline + deadline radar + web/ assets; overlaps T-002/T-006/T-008/T-010 unclaimed → **BL-012 / HD-011 OPEN** (recommend: hold, do not merge). Merging it would *not* re-land the reverted deploy script |
-| Tasks | 13 defined · 3 READY (**T-008**, **T-002**, T-003) · 1 BLOCKED-by-HD006 (T-009) · rest BLOCKED/deps · **2 DONE** (T-001, T-013) |
-| Pending Human | **HD-011** (PR #2), **HD-005 row 6** (VGR e-mail), HD-002, HD-006, HD-007, HD-008 |
+| Tasks | 13 defined · 1 READY (T-003) · **2 REVIEW (T-008, T-002 — implemented by Arena on explicit Human direction, in PR #3)** · rest BLOCKED/deps · 2 DONE (T-001, T-013) |
+| T-002 evidence | TZ loop `UTC · Europe/Stockholm · Pacific/Auckland · Etc/GMT-14 · Etc/GMT+12` → **26/26 green each**; P-5 ranking byte-identical (TZ=UTC); draft byte-identical for fixed `now`; D-8 assertion todo-marked, not locked in; **BL-002 CLOSED** |
+| Pending Human | **Merge PR #3**, **HD-011** (PR #2), **HD-005 row 6** (VGR e-mail), HD-002, HD-006, HD-007, HD-008 |
 
 ### Routing for OpenClaw (next session) — from the handoff, confirmed
 
 | Order | Task | Owner | Branch | Notes |
 |---|---|---|---|---|
 | **1** | **T-008** PII redaction + synthetic fixture | ~~OpenCode~~ **Arena impl.** (Human direction) | `arena/01a071b9-salesos-grants` (branch-locked, T-013 pattern) | **→ REVIEW in PR #3** (carries governance commit + T-008 commit); AC ticked with evidence in TASKS.md; Human review substitutes for Arena review |
-| **2** | **T-002** TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` from `origin/main` | Test files must load `data/companies/example-sme.json` (exists after T-008); smoke §deadlines moves to `test/deadlines.test.mjs`; do not assert the D-8 window fact |
-| 3 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (shared `package.json`) |
+| **2** | ~~**T-002**~~ → **REVIEW** | Arena impl. (Human direction) | `arena/01a071b9-salesos-grants` | in PR #3; AC evidence in TASKS.md |
+| 3 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | READY — starts once PR #3 merges (shared `package.json` with T-002) |
 | 4 | T-004 amend CI | OpenCode | `task/T-004-ci` | after T-002 + T-003 |
 | 5 | T-005 validator | OpenCode | — | op names already agreed (BL-009) |
 | 6 | T-006 (Codex) / T-007 | Codex / OpenCode | — | binding specs in TASKS.md; never concurrent with T-005; T-007 waits on HD-005 Q6 only for the exclusion encoding |

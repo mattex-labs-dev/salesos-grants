@@ -1,6 +1,48 @@
 import { Grant, Lang, LocalizedText, Urgency } from '../types';
 import { t } from '../i18n';
 
+/**
+ * Calendar-date handling (T-002; decision recorded in docs/DATA-MODEL.md):
+ *
+ * `applicationWindow.opens` / `closes` are ISO *calendar dates* in
+ * Europe/Stockholm — the funding bodies' timezone. `opens` means
+ * 00:00:00 Stockholm on that date; `closes` means 23:59:59 Stockholm
+ * (the common Swedish convention "senast 23:59"). Resolution is fully
+ * deterministic: it never depends on the process timezone (R-10 / P-7).
+ */
+const FUNDING_TZ = 'Europe/Stockholm';
+
+const stockholmFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: FUNDING_TZ,
+  hour12: false,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** Offset of Europe/Stockholm local time from UTC, in minutes, at instant `at`. */
+function stockholmOffsetMinutes(at: Date): number {
+  const p: Record<string, string> = {};
+  for (const part of stockholmFmt.formatToParts(at)) {
+    if (part.type !== 'literal') p[part.type] = part.value;
+  }
+  // en-US with hour12:false may emit hour '24' for midnight — normalise to 0
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+  return (asUTC - at.getTime()) / 60000;
+}
+
+/** Instant corresponding to a Stockholm calendar date at h:mm:ss local time. */
+function stockholmInstant(dateIso: string, h: number, min: number, s: number): Date {
+  const [y, m, d] = dateIso.split('-').map(Number);
+  const guess = new Date(Date.UTC(y, m - 1, d, h, min, s));
+  // offset may differ across DST boundaries; one refinement pass suffices for a date-time
+  const first = new Date(guess.getTime() - stockholmOffsetMinutes(guess) * 60000);
+  return new Date(guess.getTime() - stockholmOffsetMinutes(first) * 60000);
+}
+
 function daysBetween(from: Date, to: Date): number {
   return Math.ceil((to.getTime() - from.getTime()) / 86_400_000);
 }
@@ -24,8 +66,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
     };
   }
 
-  const opens = w.opens ? new Date(w.opens) : undefined;
-  const closes = w.closes ? new Date(`${w.closes}T23:59:59`) : undefined;
+  const opens = w.opens ? stockholmInstant(w.opens, 0, 0, 0) : undefined;
+  const closes = w.closes ? stockholmInstant(w.closes, 23, 59, 59) : undefined;
 
   if (opens && now < opens) {
     const d = daysBetween(now, opens);

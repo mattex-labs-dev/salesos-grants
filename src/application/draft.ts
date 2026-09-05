@@ -26,16 +26,20 @@ function localizedSection(body: LocalizedText | undefined, lang: Lang, placehold
  * in the requested language. Follows the "master application" structure:
  * background first, then problem, innovation, goals, plan, consortium,
  * EU benefit, budget, checklist.
+ *
+ * `now` (optional, T-002 / R-9): reference instant for the "generated on" line
+ * and the application-window text. Existing callers can omit it; output is
+ * deterministic for a fixed `now`.
  */
-export function generateDraft(company: CompanyProfile, grant: Grant, lang: Lang): string {
+export function generateDraft(company: CompanyProfile, grant: Grant, lang: Lang, now: Date = new Date()): string {
   const L = (sv: string, en: string) => (lang === 'sv' ? sv : en);
-  const urgency = computeUrgency(grant, lang);
+  const urgency = computeUrgency(grant, lang, now);
 
   const lines: string[] = [];
 
   lines.push(h(1, `${t('draft.title', lang)} – ${company.name} – ${pick(grant.name, lang)}`));
   lines.push('');
-  lines.push(`_${t('draft.generatedBy', lang)} · ${new Date().toISOString().slice(0, 10)}_`);
+  lines.push(`_${t('draft.generatedBy', lang)} · ${now.toISOString().slice(0, 10)}_`);
   lines.push('');
 
   // Grant fact box

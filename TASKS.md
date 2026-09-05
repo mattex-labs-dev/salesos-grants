@@ -15,7 +15,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | ID | Title | State | Owner | Review | Depends on | Blocked by |
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
-| T-002 | Deterministic, timezone-safe deadlines + test harness | READY | (OpenCode) | Arena | T-001 ✅ | — (run **after T-008 merges**: its test files must load `data/companies/example-sme.json`) |
+| T-002 | Deterministic, timezone-safe deadlines + test harness | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (→ Human merge review) | T-001 ✅ | — (built on T-008's `example-sme.json`) |
 | T-003 | Node version policy + `prepare` script | READY | (OpenCode) | — | T-001 ✅ | HD-002 (`prepare` sub-item only; default = add it) |
 | T-004 | Amend CI workflow (`.github/workflows/ci.yml` exists on `main`): Node `{20,22}` × TZ matrix, run on all branches | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 (protection is a Human action after merge, not a pre-condition to implement) |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
@@ -58,13 +58,16 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Depends on:** T-001 ✅ · **Blocked by:** — (HD-003 decided: Node ≥ 20.11, `node:test` allowed)
 - **Files:** `src/engine/deadlines.ts`, `src/application/draft.ts` (add optional `now` param, default `new Date()`), `test/**`, `package.json` (`test` script)
 - **Acceptance criteria:**
-  - [ ] `applicationWindow.opens/closes` interpreted as **calendar dates in `Europe/Stockholm`** (the funding bodies' timezone) or as UTC — decision recorded in `docs/DATA-MODEL.md`; implementation does not depend on process `TZ`.
-  - [ ] `for tz in UTC Europe/Stockholm Pacific/Auckland Etc/GMT-14 Etc/GMT+12; do TZ=$tz npm test; done` → all exit 0.
-  - [ ] `generateDraft(company, grant, lang, now?)` — signature extended, existing callers unchanged, draft output byte-identical for a fixed `now`.
-  - [ ] Smoke script split into `node:test` files (`test/catalog.test.mjs`, `test/match.test.mjs`, `test/deadlines.test.mjs`, `test/draft.test.mjs`, `test/api.test.mjs`); a single failing assertion no longer hides the rest.
-  - [ ] Every assertion that exists today still exists (no coverage loss); the R-10 case has an explicit regression test.
-  - [ ] No behaviour change other than TZ-independence (confirm via P-5 ranking unchanged under `TZ=UTC`).
-  - [ ] **Do not lock in D-8:** when porting `smoke.test.mjs:71-74` to `node:test`, mark the Innovativa-Startups `windowOpen` assertion as `todo`/skip with a reference to D-8 (the catalog date is wrong and T-007 fixes it); do not assert the wrong fact in a new test file.
+  - [x] `applicationWindow.opens/closes` interpreted as **calendar dates in `Europe/Stockholm`** (the funding bodies' timezone) — decision chosen and recorded in `docs/DATA-MODEL.md` ("Datumsemantik för `applicationWindow`"); `src/engine/deadlines.ts` resolves via `Intl`-offset lookup and never reads the process `TZ`.
+  - [x] `for tz in UTC Europe/Stockholm Pacific/Auckland Etc/GMT-14 Etc/GMT+12; do TZ=$tz npm test; done` → **all 5 exit 0, 26/26 tests pass** (evidence: this session, `test/*.test.mjs`).
+  - [x] `generateDraft(company, grant, lang, now = new Date())` — 4th optional param; CLI/API callers unchanged; byte-identical for fixed `now` (evidence: pre-change draft bytes == post-change draft, same date; determinism also asserted in `test/draft.test.mjs`).
+  - [x] `test/smoke.test.mjs` split into `test/{catalog,match,deadlines,draft,api}.test.mjs` run by `node --test`; assertions are independent `test()` cases (one failure no longer aborts the file).
+  - [x] No coverage loss: every prior assertion carried over (unknown→needs-review, FoU follow-up, sorting, bigCo hard/soft fails, EN recommendation, urgency branches, draft titles/contents, API endpoints) — two deliberate, commented changes: the `affarsutvecklingscheckar` bigCo assertion (dropped; D-11 split pending, per T-008 must-not #2) and the `daysToClose > 100`/`windowOpen` pair for Innovativa Startups (todo, see next bullet). R-10 has an explicit regression test (`R-10: daysToClose …`, green under Auckland now).
+  - [x] No behaviour change other than TZ-independence: **P-5 ranking byte-identical** before/after under `TZ=UTC` (probe: Formkök via git-ignored private profile, 10 eligible / 3 needs-review — matches unchanged).
+  - [x] D-8 not locked in: `vinnova-innovativa-startups-2026` windowOpen assertion ported as **`test(..., { todo: 'D-8: …' })`** in `test/deadlines.test.mjs` with the correct future expectation (`windowOpen === false`) documented; no wrong fact asserted.
+- **Notes:**
+  - 2026-09-05 Arena: **implemented on explicit Human direction** (same session pattern as T-008; no OpenCode here). Arena self-review impossible → Human merge review substitutes (PR #3). Baseline re-confirmed before starting: red only at BL-002/P-7 under Auckland; after: green under all five TZs.
+  - 2026-09-05 Arena: builds on T-008's `example-sme.json` (same PR), per the handoff routing. Closes **BL-002** (TZ suite green; owner=T-002, resolved by its own completion — recorded in BLOCKERS.md).
 
 ## T-003 — Node version policy + `prepare` script
 

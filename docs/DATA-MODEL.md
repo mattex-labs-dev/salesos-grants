@@ -15,13 +15,21 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `amount` | objekt | `{ min?, max?, currency, note? }` |
 | `fundingRate` | 0–1 | Finansieringsgrad när den är fast (t.ex. 0.5) |
 | `durationMonths` | objekt | `{ min?, max? }` |
-| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum) |
+| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum — se datumsemantik nedan) |
 | `recurring` | bool | Återkommer omgången? Påverkar meddelande när stängd |
 | `eligibility` | EligibilityRule[] | Behörighetsregler (se nedan) |
 | `bestFor`, `watchFor` | LocalizedText | När det passar / vad man ska kolla på |
 | `fitTags` | string[] | Taggar som matchas mot företagets `projectTags` |
 | `phase` | 1\|2\|3 | Redaktionell rekommendation: nu / i vinter / långsiktigt |
 | `url`, `sources`, `checkedOn` | — | Officiell länk, källor och senaste kontroll datum |
+
+#### Datumsemantik för `applicationWindow` (beslut 2026-09-05, T-002 / R-10)
+
+`opens` och `closes` är **kalenderdatum i Europe/Stockholm** (bidragsgivarnas
+tidszon): `opens` gäller från 00:00:00 Stockholm, `closes` till 23:59:59
+Stockholm samma dag (svensk standard: "senast 23:59"). Motorn (`engine/deadlines.ts`)
+räknar alltid i den zonen oavsett serverns process-`TZ` — samma `daysToClose` i
+alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 
 ### EligibilityRule
 

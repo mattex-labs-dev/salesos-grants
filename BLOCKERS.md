@@ -7,7 +7,6 @@ and are referenced here, not duplicated.
 
 | ID | Blocks | Description | Unblocked by | Status |
 |---|---|---|---|---|
-| BL-002 | T-002, T-004, any `DONE` claim | Test suite is timezone-dependent: `TZ=Pacific/Auckland node test/smoke.test.mjs` fails at line 80 (actual 7, expected 8). An agent in a UTC+12/+13 sandbox sees red at baseline. (R-10 / P-7) | T-002 | **OPEN** |
 | BL-003 | safe autonomous merges | No branch protection on `main`; nothing prevents an unreviewed push. (A CI workflow now exists on `main` since `75ea1c2`, but it is not a *required* check and has no TZ matrix.) Integration cannot read protection settings (HTTP 403). HD-004 DECIDED (Human will enable after T-004) — remains open until T-004 lands **and** protection is switched on. | T-004 + Human action | **OPEN** (decision made, action pending) |
 | BL-005 | T-006, T-007 | Domain facts not verified: real semantics of Interreg ÖKS partner rule, Eurostars consortium rule, Horizon consortium minimum, Vinnova "< 10 vs ≤ 10 employees", VGR affärsutvecklingscheck window, Eurostars call 11 deadline. Agents must not invent these. (R-3, R-7, D-1, D-2). **2026-09-05: HD-005 rows 1–5 confirmed ✔ → T-006 fully unblocked re facts; T-007 unblocked except the VGR Göteborg-exclusion encoding (Q6).** | HD-005 Q6 (Human e-mails `foretagsfinansiering@vgregion.se`) | **OPEN — Q6 only** |
 | BL-007 | T-009 | Deleting `scripts/publish-github.sh` is destructive. (B-3) | HD-006 | **OPEN** |
@@ -24,6 +23,7 @@ and are referenced here, not duplicated.
 | BL-004 | T-002, T-003 | HD-003 decided: Node `>= 20.11`, `.nvmrc` 22, CI `{20, 22}` | 2026-09-05 |
 | BL-006 | T-008 | HD-001 decided: redact from package + synthetic fixture; real profile git-ignored | 2026-09-05 |
 | BL-010 | merge of this branch; T-003; T-004 | HD-009 decided: rewrite tooling retired; branch rebased onto `75ea1c2` (no conflicts); HD-003 kept. `main` = `75ea1c2` is the build base from now on. | 2026-09-05 |
+| BL-002 | T-002, T-004, any `DONE` claim | T-002 done (PR #3, Arena impl. on Human direction): `applicationWindow` = Europe/Stockholm calendar dates (`src/engine/deadlines.ts`, decision in DATA-MODEL.md); `node --test` suite green under UTC / Europe/Stockholm / Pacific/Auckland / Etc/GMT-14 / Etc/GMT+12 (26/26 each); explicit R-10 regression test in `test/deadlines.test.mjs`. | 2026-09-05 |
 
 ## Dependency sanity (verified 2026-09-05 by Arena)
 
