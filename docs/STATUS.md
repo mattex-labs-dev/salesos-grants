@@ -14,12 +14,14 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Tasks | 13 defined · 3 READY (T-002, T-003, T-008 — may be *implemented* on task branches, not merged) · 1 REVIEW (T-013) · 1 DONE · 8 BLOCKED |
 | Still pending Human | **HD-010 (critical)**, HD-002, HD-005, HD-006, HD-007, HD-008 |
 
-### For the Human — in this order
+### For the Human — status of the four steps
 
-1. Find what runs as `agent@arena.local` with your credentials (another agent session / IDE tool). Stop it or point it at `TASKS.md`.
-2. GitHub → Settings → Branches → protect `main`: require PR, 1 approval, no force-push, include admins.
-3. Merge the T-013 revert PR (or decline it in HD-010 with a reason).
-4. Answer HD-010 in `HUMAN-DECISIONS.md`.
+| # | Step | Status |
+|---|---|---|
+| 1 | Identify `agent@arena.local` | **Answered:** another agent tool the Human runs locally. Re-route it to `TASKS.md` (pending confirmation). |
+| 2 | Branch protection on `main` | **Human enabling now.** Arena verifies `protected=true` via API before lifting the merge freeze. |
+| 3 | Merge PR #1 (governance + revert) | **Human merges personally** (gate kept). CI green on 18/20 + GitGuardian. |
+| 4 | Answer HD-010 | Q1/Q2/Q4 answered in-session; Q3 default accepted. |
 
 ## 2026-09-05 (earlier) — Arena, HD-009 decided; branch rebased onto new `main`
 

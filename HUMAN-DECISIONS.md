@@ -47,7 +47,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Question:** Will you enable branch protection on `main` (require PR, require the CI job from T-004, disallow force-push) once T-004 lands? The integration cannot read or set repository settings (HTTP 403 on `/branches/main/protection`), so this must be done by you in GitHub settings.
 - **Recommended default:** yes — require PR + 1 approval (you) + `ci` status check; restrict pushes to `main`.
 - **Status:** DECIDED (2026-09-05, Human via Arena session)
-- **Outcome:** Yes — after T-004 lands, Human enables protection on `main`: require PR, 1 approval, `ci` status check required, no force-push. Until then no autonomous merge is considered safe.
+- **Outcome:** Yes — after T-004 lands, Human enables protection on `main`: require PR, 1 approval, `ci` status check required, no force-push. Until then no autonomous merge is considered safe. **Superseded by HD-010 (4): protection enabled immediately; the `ci` required-check is added once T-004's amended workflow exists.**
 
 ## HD-005 — Domain facts that agents may not invent
 
@@ -116,8 +116,13 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   3. **Keep `19cbd02` (`.vscode/`)?** Harmless tooling; recommended: keep, but T-011 must fix the README "127.0.0.1:3100" claim (it is `0.0.0.0`).
   4. **Enable PR-only branch protection on `main` today** (HD-004 upgraded from "after T-004" to "now")? Required PR + 1 approval, no force-push, include administrators. This is the only control that actually stops the pattern; nothing agents can do substitutes for it.
 - **Recommended default:** (1) identify and re-route; (2) revert via PR; (3) keep + fix README in T-011; (4) enable protection now.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session) — Q1, Q2, Q4 answered; Q3 defaults
+- **Outcome:**
+  1. `agent@arena.local` is **another agent tool the Human runs locally** (Cursor/OpenClaw/other) with the Human's git credentials. Human will stop it or point it at `TASKS.md`. Until that is confirmed done, OpenClaw verifies `origin/main` tip author before cutting any worktree (BL-011 stays open as a *process* guard, downgraded from critical once protection is on).
+  2. Revert `32acea7`: **yes** — Human merges PR #1 personally (Arena offered to merge under an explicit exception; Human chose to keep the gate). Re-landing is T-010's AC.
+  3. Keep `19cbd02` (`.vscode/`): default accepted — keep; README `127.0.0.1` claim fixed in T-011.
+  4. Branch protection on `main`: **Human enables now** (require PR, 1 approval, no force-push, include admins). HD-004 is thereby superseded — protection no longer waits for T-004.
+- **Follow-up for the Human:** tell the other agent tool that this repo's process is `AGENTS.md`/`TASKS.md`; if it needs a role, it is *not* Arena (that role is this session) — most likely OpenCode or OpenClaw.
 
 ---
 
@@ -130,3 +135,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-001 | 2026-09-05 | Redact from package + synthetic fixture; real profile git-ignored |
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
+| HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
