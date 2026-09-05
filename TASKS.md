@@ -24,9 +24,15 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
-| T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
-| T-012 | Dead-code cleanup | BLOCKED | (OpenCode) | — | T-006 | — |
+| T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | REVIEW | Arena | Arena | T-005 ✔, T-006 ✔ | D-3/D-6 stängda; roadmap → T-014…T-019 |
+| T-012 | Dead-code cleanup | REVIEW | Arena | Arena | T-006 ✔ | fyra poster borttagna, exportsurface orörd, svit grön |
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
+| T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -263,18 +269,23 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-011 — Docs alignment
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Depends on:** T-005, T-006
+- **Owner:** Arena · **State:** REVIEW · **Depends on:** T-005 ✔, T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt").
 - **Acceptance criteria:**
-  - [ ] `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md` describe the validator, ops, geography rule and bilingual recommendation exactly as implemented (D-3, D-6).
-  - [ ] README "VS Code" section (added in `19cbd02`) no longer claims the debug server listens on `127.0.0.1:3100` unless T-010 has made that true.
-  - [ ] "Framtida utbyggnad" bullets converted to `T-` entries (BLOCKED, no owner) or explicitly dropped.
+  - [x] README/DATA-MODEL/ARCHITECTURE beskriver exakt vad som är implementerat: validatorns kontrakt (README "Lägg till ett nytt bidrag" listar obligatoriska fält + op-krav inkl. `countIn` min ≥ 1 — verifierat mot `validateGrant` i `catalog.ts` rad för rad, D-3 stängd); ops med strikt `eq` + närvaro-bara `exists` (D-6, T-005-pass); implicit geografiregel + geo.ts-mängder; `unknownSoftRules`; rekommendation per språk (T-006-pass); katalogräkning 14 (T-007-pass). README "Hur matchningen fungerar"-avsnittet omskrivet till faktiskt beteende.
+  - [x] README "VS Code": påstod `http://127.0.0.1:3100` — korrigerat till `http://0.0.0.0:3100` (vad CLI:n faktiskt skriver ut; `startServer` binder 0.0.0.0). T-010 är inte gjort, så anspråket fick följa verkligheten, inte tvärtom.
+  - [x] "Framtida utbyggnad"-bullets konverterade till **T-014…T-018** (BLOCKED, ägarlösa) + fyndet D-12 blev **T-019**; ARCHITECTURE:s roadmap-avsnitt pekar numera på dem.
+  - [ ] Arena review-verdict i PR:n. *(görs vid PR-uppdatering)*
+- **Notes:** README:s engelska avslut redan uppdaterat till 14 bidrag (T-007). Statusrader i STATUS.md uppdaterade (19 definierade poster).
 
 ## T-012 — Dead-code cleanup
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Depends on:** T-006
+- **Owner:** Arena · **State:** REVIEW · **Depends on:** T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster.
 - **Files:** `src/api/server.ts` (unused re-export, unused `options`), `src/engine/deadlines.ts` (`fmt` lang param), `src/engine/match.ts` (`void lang`), `src/cli.ts:73` (dummy company → call `computeUrgency` directly)
 - **Acceptance criteria:**
-  - [ ] Listed items removed; public export surface in `src/index.ts` unchanged; build + tests green.
+  - [x] Alla fyra poster borttagna: `server.ts` — död re-export `export { matchGrant }` bort + oanvänt `options`-argument i `createServer()` (`startServer` anroper `createServer()`, `ServerOptions` finns kvar för `startServer`); `deadlines.ts` — `fmt(dateIso)` (lang-parameter var död, kommentaren säger själv att ISO är entydigt), 8 anropssajter städade; `match.ts` — `followUpQuestions(matches)` utan `lang` + `void lang;` bort; `cli.ts` — `show` anropar `computeUrgency(g, lang)` direkt i stället för en dummy-`matchGrant`.
+  - [x] Publik exportsurface i `src/index.ts` **orörd** (byte av exporterna = noll; `createServer` är exportnamns-identisk — parameterlistan smalnade av, vilket är själva punkten med punkten).
+  - [x] Build + tester gröna: svit **49 pass / 0 fail / 0 todo**; CLI-rök (`list`, `show eurostars` — oförändrat svarsinnehåll, urgency fältet oförändrat); API-testerna gröna (anropar `startServer`).
+  - [ ] Arena review-verdict i PR:n. *(görs vid PR-uppdatering)*
 
 ## T-013 — Revert `32acea7` (deploy script) via PR
 
@@ -290,6 +301,46 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 - **Notes:**
   - 2026-09-05 Arena: prepared; re-landing the script is explicitly part of T-010's AC.
   - 2026-09-05 Arena (session 01a071b9): merge verified via `gh pr list --state all` → state `MERGED`; state flipped → **DONE**.
+
+---
+
+## T-014 — Persistence: applications and status per company
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** Today the module is stateless; SalesOS needs per-company application status to track a pipeline. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Shape (when prioritised):** store application state transitions per (company, grant); channel into SalesOS data; consider HD-008 (host) first.
+- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+
+## T-015 — Deadline reminders (webhook)
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+
+## T-016 — More countries and languages
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** `LocalizedText` already supports more keys than `sv`/`en`; the i18n string table + catalog content must follow before a third language is real. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+
+## T-017 — AI autofill of CompanyProfile
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** Manual profile entry loses customers; registry data (Bolagsverket/UC) can prefill employees/revenue/foundedYear. **Note:** AI inference of facts carries the class of risk that produced R-1…R-10 — any autofill must keep `unknown`-semantics and never synthesise values silently. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+
+## T-018 — Calibrate scoring weights against outcomes
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** `score` blends tag overlap and rule results with hand-picked weights; once granted/rejected outcomes exist they can be validated. Depends on T-014 for outcome data. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+
+## T-019 — Engine: region conditions (D-12)
+
+- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
+- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
+- **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
 
 ---
 

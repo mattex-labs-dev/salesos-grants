@@ -33,7 +33,7 @@ Vid git-beroende (`npm i github:GuyverX2/salesos-grants`) bygger `prepare`-stege
 
 Öppna repot i VS Code ("File → Open Folder…") — `.vscode/` innehåller:
 
-- **F5** = bygg + starta API:et med debug på `http://127.0.0.1:3100` (öppnas i webbläsaren)
+- **F5** = bygg + starta API:et med debug på `http://0.0.0.0:3100` (servern binder 0.0.0.0 och skriver ut sin adress — webbläsaren öppnar den)
 - **Task: build / test** (`Ctrl+Shift+B`, `Terminal → Run Task…`)
 - Två CLI-debugprofiler (matcha exempelbolag / generera utkast)
 - Rekommenderade tillägg föreslås automatiskt (GitLens m.fl.)
@@ -69,9 +69,19 @@ enkelpråkiga där `lang` valts.
 ## Hur matchningen fungerar
 
 - Varje bidrag har **behörighetsregler** (`hard`/`soft`) utvärderade mot företagsprofilen.
+- En **implicit geografiregel** (hård) gäller alltid: bidragets `geography` måste täcka
+  företagets land — exempelvis blir ett danskt bolag `ineligible` för rena SE-bidrag.
+  Saknas landet i profilen blir utfallet `unknown`, aldrig ett falskt avslag. Namngivna
+  mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`) underhålls
+  på ett enda ställe: `src/engine/geo.ts`.
+- Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal),
+  `countIn`/`includesAny` räknar distinkta partnerländer och kan exkludera sökandens
+  eget land (`excludeApplicantCountry`).
 - Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
+  `unknownSoftRules` berättar hur många mjuka krav som är oprövade.
 - Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
 - Poäng 0–100 baseras på taggöverlapp + regelresultat; sortering på status, fas, poäng.
+- `recommendation` renderas **per språk** — `sv` och `en` är varsin riktig text.
 - Resultatet innehåller **följdfrågor** att ställa till företaget — perfekt för
   SalesOS-uppgifter och kunddialog.
 

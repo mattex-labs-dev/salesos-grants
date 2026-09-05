@@ -86,8 +86,12 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-- Persistens: ansökningar och status per företag (kanal till SalesOS-data)
-- Påminnelser: webhook när `daysToClose` under tröskel
-- Fler länder/språk: LocalizedText är redo för fler nycklar än sv/en
-- AI-stöd: auto-fyllnad av `CompanyProfile` från bolagsdata (t.ex. Bolagsverket/UC)
-- Utvärdering: lär poängvikter från utfall (beviljad/avslag)
+Idéerna är nedbrutna till uppgifter i `TASKS.md` (alla BLOCKED utan ägare tills Human
+prioriterar dem):
+
+- **T-014** persistens för ansökningar/status per företag (kanal till SalesOS-data)
+- **T-015** påminnelse/webhook när `daysToClose` passerar tröskel
+- **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
+- **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
+- **T-018** kalibrering av poängvikter mot utfall (beviljad/avslag)
+- **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)
