@@ -8,6 +8,7 @@ import {
   MatchResult,
   MatchStatus,
   RuleOutcome,
+  ScoreWeights,
 } from '../types';
 import { joinLabels, t } from '../i18n';
 import { computeUrgency } from './deadlines';
@@ -29,14 +30,30 @@ function resolveField(company: CompanyProfile, field: string): number | boolean 
   return cur as number | boolean | string | undefined;
 }
 
+function asBool(value: unknown): boolean | undefined {
+  if (typeof value === 'boolean') return value;
+  if (value === 0) return false;
+  if (value === 1) return true;
+  return undefined;
+}
+
 function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutcome {
   const v = resolveField(company, rule.field);
   const unknown: RuleOutcome = { ruleId: rule.id, status: 'unknown', label: rule.label };
 
   if (rule.op === 'exists') {
     if (v === undefined || v === null) return unknown;
+    if (Array.isArray(v) && v.length === 0) return unknown;
     return { ruleId: rule.id, status: 'pass', label: rule.label };
   }
+
+  if (typeof v === 'boolean') {
+    if (rule.op !== 'eq') return unknown;
+    const expected = asBool(rule.value);
+    if (expected === undefined) return unknown;
+    return { ruleId: rule.id, status: v === expected ? 'pass' : 'fail', label: rule.label };
+  }
+
   if (typeof v !== 'number') return unknown;
 
   let ok: boolean;
@@ -59,7 +76,12 @@ const STATUS_RANK: Record<MatchStatus, number> = {
   ineligible: 3,
 };
 
-function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfile): number {
+function scoreGrant(
+  grant: Grant,
+  outcomes: RuleOutcome[],
+  company: CompanyProfile,
+  weights?: ScoreWeights,
+): number {
   let score = 60;
   // project tag overlap
   const tags = new Set((company.projectTags ?? []).map((x) => x.toLowerCase()));
@@ -71,6 +93,10 @@ function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfi
     else if (o.status === 'fail') score -= 20;
     // unknown: no change, but affects status
   }
+  if (weights) {
+    score += weights.grantBoost[grant.id] ?? 0;
+    for (const tag of grant.fitTags) score += weights.tagBoost[tag.toLowerCase()] ?? 0;
+  }
   return Math.max(0, Math.min(100, score));
 }
 
@@ -79,7 +105,13 @@ function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfi
  * severity-aware: hard rules drive eligible/needs-review/ineligible,
  * soft rules downgrade eligible -> conditional.
  */
-export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, now: Date = new Date()): GrantMatch {
+export function matchGrant(
+  grant: Grant,
+  company: CompanyProfile,
+  lang: Lang,
+  now: Date = new Date(),
+  weights?: ScoreWeights,
+): GrantMatch {
   const outcomes = grant.eligibility.map((r) => evaluateRule(r, company));
 
   const severityOf = (ruleId: string): 'hard' | 'soft' =>
@@ -145,9 +177,15 @@ function followUpQuestions(matches: GrantMatch[], lang: Lang): LocalizedText[] {
 }
 
 /** Match a company against the whole catalog, sorted by status, phase, score. */
-export function matchGrants(company: CompanyProfile, grants: Grant[], lang: Lang, now: Date = new Date()): MatchResult {
+export function matchGrants(
+  company: CompanyProfile,
+  grants: Grant[],
+  lang: Lang,
+  now: Date = new Date(),
+  weights?: ScoreWeights,
+): MatchResult {
   const matches = grants
-    .map((g) => matchGrant(g, company, lang, now))
+    .map((g) => matchGrant(g, company, lang, now, weights))
     .sort((a, b) =>
       STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
       a.phase - b.phase ||

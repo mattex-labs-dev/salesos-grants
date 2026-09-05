@@ -5,7 +5,9 @@
  *   show <grantId>             – show one grant in full
  *   match <company.json>       – match a company against the catalog
  *   draft <company.json> <id>  – generate an application draft (markdown)
- *   server [--port 3000]       – run the standalone HTTP API
+ *   briefing <company.json>    – spoken/written agent briefing
+ *   reminders                  – upcoming application windows
+ *   server [--port 3000]       – run the HTTP API + agent console
  * Common flags: --lang sv|en (default sv), --out <file>
  */
 import * as fs from 'fs';
@@ -15,6 +17,13 @@ import { matchGrants, matchGrant } from './engine/match';
 import { generateDraft } from './application/draft';
 import { startServer } from './api/server';
 import { t } from './i18n';
+import { listDeadlines } from './engine/reminders';
+import { generateBriefing } from './engine/briefing';
+import { profileCompleteness } from './engine/completeness';
+import { aidHeadroom } from './engine/aid';
+import { buildStrategy } from './engine/strategy';
+import { toIcs } from './engine/ics';
+import { listApplications } from './persist';
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
   const cmd = argv[0] ?? 'help';
@@ -25,6 +34,7 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
     if (a === '--lang') flags.lang = argv[++i];
     else if (a === '--out') flags.out = argv[++i];
     else if (a === '--port') flags.port = argv[++i];
+    else if (a === '--days') flags.days = argv[++i];
     else pos.push(a);
   }
   return { cmd, pos, flags };
@@ -35,13 +45,15 @@ function langOf(flags: Record<string, string>): Lang {
 }
 
 function printUsage(): void {
-  console.log(`salesos-grants – ${'grant catalog, matching and application drafts (SV/EN)'}
+  console.log(`salesos-grants – grant catalog, matching and application drafts (SV/EN)
 
 Usage:
   salesos-grants list [--lang sv|en]
   salesos-grants show <grantId> [--lang sv|en]
   salesos-grants match <company.json> [--lang sv|en]
   salesos-grants draft <company.json> <grantId> [--lang sv|en] [--out file.md]
+  salesos-grants briefing <company.json> [--lang sv|en]
+  salesos-grants reminders [--days 45]
   salesos-grants server [--port 3000]
   salesos-grants help
 `);
@@ -113,13 +125,66 @@ function main(): void {
       break;
     }
 
+    case 'briefing': {
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const grants = loadGrants();
+      const match = matchGrants(company, grants, lang);
+      const briefing = generateBriefing(match, profileCompleteness(company), listDeadlines(grants, lang), lang);
+      console.log(briefing.headline[lang]);
+      console.log('');
+      console.log(briefing.spokenText);
+      break;
+    }
+
+    case 'strategy': {
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const grants = loadGrants();
+      const match = matchGrants(company, grants, lang);
+      const plan = buildStrategy(match, profileCompleteness(company), aidHeadroom(company, listApplications()), lang);
+      if (flags.out) {
+        fs.writeFileSync(flags.out, plan.reportMarkdown, 'utf8');
+        console.log(`Wrote ${flags.out}`);
+      } else {
+        console.log(plan.reportMarkdown);
+      }
+      break;
+    }
+
+    case 'calendar': {
+      const grants = loadGrants();
+      const days = flags.days ? Number(flags.days) : 45;
+      const ics = toIcs(listDeadlines(grants, lang, { maxDays: days }), lang);
+      if (flags.out) {
+        fs.writeFileSync(flags.out, ics, 'utf8');
+        console.log(`Wrote ${flags.out}`);
+      } else {
+        console.log(ics);
+      }
+      break;
+    }
+
+    case 'reminders': {
+      const grants = loadGrants();
+      const days = flags.days ? Number(flags.days) : 45;
+      const list = listDeadlines(grants, lang, { maxDays: days });
+      if (!list.length) {
+        console.log(lang === 'sv' ? 'Inga öppna fönster inom valt intervall.' : 'No open windows in the selected range.');
+        break;
+      }
+      for (const r of list) {
+        console.log(`${String(r.daysToClose ?? '–').padStart(4)}d  ${r.grantId.padEnd(38)} ${r.grantName[lang]}`);
+      }
+      break;
+    }
+
     case 'server': {
       const port = flags.port ? Number(flags.port) : undefined;
       startServer({ port }).then((server) => {
         const addr = server.address();
         const p = typeof addr === 'object' && addr ? addr.port : port;
-        console.log(`SalesOS Grants API listening on http://0.0.0.0:${p}`);
-        console.log('Endpoints: GET /health · GET /v1/grants · GET /v1/grants/:id · POST /v1/match · POST /v1/draft');
+        console.log(`SalesOS Grants console listening on http://0.0.0.0:${p}`);
+        console.log(`UI:  http://0.0.0.0:${p}/`);
+        console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders');
       }).catch((err) => {
         console.error('Failed to start server:', err.message);
         process.exitCode = 1;
