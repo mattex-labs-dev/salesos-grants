@@ -8,3 +8,5 @@ coverage/
 
 # Real customer profiles live here, untracked (HD-001)
 data/companies/private/
+# Local runtime state from src/persist.ts (T-014 candidate; never committed)
+data/runtime/

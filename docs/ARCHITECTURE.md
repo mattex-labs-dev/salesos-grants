@@ -15,25 +15,55 @@
 ```
 data/                       innehåll (bidragskatalog, företagsprofiler, mallar)
   ├── grants/<år>.json      katalogposter med behörighetsregler + källor
-  └── companies/*.json      exempel-/kundprofiler
+  ├── companies/*.json      exempel-/kundprofiler (seed)
+  └── runtime/              skrivbar persistens (gitignore: ansökningar, profil-edits)
+
+web/                        agentkonsol (SPA, noll bygge, serveras av API:t)
+  ├── index.html
+  ├── styles.css
+  ├── app.js
+  └── assets/               logotyp, hero, briefing-ljud
 
 src/
-  types.ts                  domäntyper (Grant, CompanyProfile, MatchResult, ...)
+  types.ts                  domäntyper (Grant, CompanyProfile, MatchResult, ApplicationRecord, ...)
   i18n.ts                   delade UI-strängar (sv/en) + pick()
   catalog.ts                inläsning + validering av katalogen
+  persist.ts                JSON-lager för företag, pipeline, webhooks
+  agents.ts                 orkestrering av sex specialistagenter
   engine/
     deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar);
                             kalenderdatum i Europe/Stockholm (se DATA-MODEL.md)
     geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
                             HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
-                            implicit geografiregel + countIn/includesAny + boolesk eq
+                            implicit geografiregel + countIn/includesAny +
+                            strikt boolesk eq (ingen 0/1-tvingning);
+                            valfria ScoreWeights (samma beteende när de utelämnas)
+    completeness.ts         profilkompletthet 0–100 + saknade fält
+    reminders.ts            deadlines inom N dagar
+    briefing.ts             talbar/skrivbar lägesbild
   application/
     draft.ts                genererar ansökningsutkast (markdown) per språk
-  api/server.ts             fristående HTTP-API (node:http, CORS öppen)
+  api/server.ts             HTTP-API + statiska filer (node:http, CORS öppen)
+  api/static.ts             path-safe servering av web/
   cli.ts                    kommandoradsgränssnitt
   index.ts                  publik exportsurface för inbäddning i SalesOS
 ```
+
+## Agentkonsolen
+
+Sex samverkande agenter, samma kärna som biblioteket:
+
+| Agent | UI | Uppgift |
+|---|---|---|
+| Översikten / Command | `#/` | KPI, nästa steg, briefing |
+| Kartläggaren / Mapper | `#/catalog` | katalog, filter, källor |
+| Matcharen / Matcher | `#/match` | hard/soft/unknown mot profil |
+| Skrivaren / Writer | `#/draft` | masterutkast per språk |
+| Bevakaren / Watcher | `#/watch` | daysToClose, påminnelser |
+| Pipen / Pipeline | `#/pipeline` | ansökningsstatus per företag × bidrag |
+
+`orchestrate(company, grants, lang)` kör match + completeness + reminders + briefing + next-actions i ett anrop (`GET /v1/orchestrate`).
 
 ## Matchningsflöde
 
@@ -86,12 +116,16 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-Idéerna är nedbrutna till uppgifter i `TASKS.md` (alla BLOCKED utan ägare tills Human
-prioriterar dem):
+Levererat i main via PR #2 (merge 2026-09-05) — motsvarande tasks speglas i TASKS.md:
 
-- **T-014** persistens för ansökningar/status per företag (kanal till SalesOS-data)
-- **T-015** påminnelse/webhook när `daysToClose` passerar tröskel
+- [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
+- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default) — T-015
+- [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
+- [x] Poängvikter (ScoreWeights-parametrar) — T-018
+
+Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
+Human prioriterar dem):
+
 - **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
-- **T-018** kalibrering av poängvikter mot utfall (beviljad/avslag)
 - **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)

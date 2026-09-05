@@ -201,3 +201,159 @@ export interface MatchResult {
   /** Review questions to resolve unknown/soft rules, localized. */
   followUpQuestions: LocalizedText[];
 }
+
+/** Pipeline status for a tracked grant application. */
+export type PipelineStatus =
+  | 'identified'
+  | 'reviewing'
+  | 'drafting'
+  | 'submitted'
+  | 'awarded'
+  | 'rejected'
+  | 'withdrawn';
+
+/** A tracked application for one company × one grant. */
+export interface ChecklistItem {
+  id: string;
+  done: boolean;
+  label: LocalizedText;
+}
+
+export interface ApplicationRecord {
+  id: string;
+  companyId: string;
+  grantId: string;
+  status: PipelineStatus;
+  notes?: string;
+  lang: Lang;
+  createdAt: string;
+  updatedAt: string;
+  submittedAt?: string;
+  /** Amount this application counts toward de minimis, SEK. */
+  requestedSEK?: number;
+  checklist?: ChecklistItem[];
+}
+
+/** Learned score modifiers from awarded/rejected applications. */
+export interface ScoreWeights {
+  grantBoost: Record<string, number>;
+  tagBoost: Record<string, number>;
+}
+
+export interface AidHeadroom {
+  companyId: string;
+  declaredSEK: number;
+  pipelineSEK: number;
+  usedSEK: number;
+  capSEK: number;
+  remainingSEK: number;
+  capEUR: number;
+  remainingEUR: number;
+  sekPerEur: number;
+  warning: boolean;
+  note: LocalizedText;
+}
+
+export interface PhasePlan {
+  phase: 1 | 2 | 3;
+  title: LocalizedText;
+  matches: GrantMatch[];
+}
+
+export interface StrategyPlan {
+  companyId: string;
+  companyName: string;
+  lang: Lang;
+  phases: PhasePlan[];
+  aid: AidHeadroom;
+  reportMarkdown: string;
+}
+
+export interface DispatchPreview {
+  hookId: string;
+  url: string;
+  thresholdDays: number;
+  reminders: DeadlineReminder[];
+}
+
+export interface CompletenessGap {
+  field: string;
+  impact: 'hard' | 'soft' | 'content';
+  label: LocalizedText;
+}
+
+export interface CompletenessReport {
+  companyId: string;
+  score: number;
+  filled: number;
+  total: number;
+  missing: CompletenessGap[];
+}
+
+export interface DeadlineReminder {
+  grantId: string;
+  grantName: LocalizedText;
+  provider: string;
+  phase: 1 | 2 | 3;
+  url: string;
+  windowOpen: boolean;
+  daysToClose?: number;
+  note: LocalizedText;
+}
+
+export interface WebhookSubscription {
+  id: string;
+  url: string;
+  thresholdDays: number;
+  createdAt: string;
+}
+
+export type AgentId = 'command' | 'catalog' | 'match' | 'draft' | 'strategy' | 'watch' | 'pipeline';
+
+export interface AgentDescriptor {
+  id: AgentId;
+  name: LocalizedText;
+  mission: LocalizedText;
+}
+
+export interface NextAction {
+  agent: AgentId;
+  title: LocalizedText;
+  detail: LocalizedText;
+  href: string;
+  priority: 1 | 2 | 3;
+}
+
+export interface Briefing {
+  lang: Lang;
+  spokenText: string;
+  headline: LocalizedText;
+  bullets: LocalizedText[];
+}
+
+export interface CatalogStats {
+  grants: number;
+  byType: Record<string, number>;
+  byPhase: Record<string, number>;
+  openWindows: number;
+  closingSoon: number;
+  companies: number;
+  applications: number;
+  byPipeline: Record<string, number>;
+}
+
+export interface OrchestrationResult {
+  generatedAt: string;
+  lang: Lang;
+  company: CompanyProfile;
+  agents: AgentDescriptor[];
+  stats: CatalogStats;
+  match: MatchResult;
+  completeness: CompletenessReport;
+  reminders: DeadlineReminder[];
+  briefing: Briefing;
+  next: NextAction[];
+  strategy: StrategyPlan;
+  aid: AidHeadroom;
+  weights: ScoreWeights;
+}

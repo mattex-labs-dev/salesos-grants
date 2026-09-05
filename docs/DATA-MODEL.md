@@ -126,3 +126,20 @@ respektive språk (R-5) — `sv` och `en` är aldrig samma sträng.
 Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den enda
 källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
 i T-006:s probes bryter om en mängd krymper under de använda koderna).
+
+## ApplicationRecord (pipeline)
+
+Sparad under `data/runtime/state.json` (gitignore). En rad per företag × bidrag.
+
+Status: `identified` · `reviewing` · `drafting` · `submitted` · `awarded` ·
+`rejected` · `withdrawn`.
+
+## CompletenessReport
+
+0–100 hur ifylld profilen är för matchning och utkast. Saknade fält har
+`impact`: `hard` (styr behörighet), `soft`, `content` (utkastkvalitet).
+
+## OrchestrationResult
+
+Ett anrop (`orchestrate` / `GET /v1/orchestrate`) som samlar matchning,
+kompletthet, deadlines, briefing och nästa steg från de sex agenterna.

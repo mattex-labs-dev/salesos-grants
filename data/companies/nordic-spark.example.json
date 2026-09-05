@@ -1,0 +1,51 @@
+{
+  "id": "nordic-spark",
+  "name": "Nordic Spark AB",
+  "country": "SE",
+  "region": "Stockholm",
+  "employees": 6,
+  "revenue": 4200000,
+  "balanceTotal": 1800000,
+  "foundedYear": 2023,
+  "stateAidLast3Years": 0,
+  "distributedProfits": false,
+  "hasPrototype": true,
+  "trlEstimate": 5,
+  "markets": ["SE", "DE", "NL"],
+  "partnersCountries": ["DE", "NL"],
+  "consortiumSize": 3,
+  "projectTags": ["ai", "mvp", "digitalisering", "startup", "sme", "produktutveckling", "fou"],
+  "projectSummary": {
+    "sv": "Nordic Spark bygger en AI-motor som läser industriella underhållsloggar och föreslår åtgärder innan maskiner stannar. MVP körs hos två svenska verkstäder.",
+    "en": "Nordic Spark is building an AI engine that reads industrial maintenance logs and suggests actions before machines stop. The MVP runs at two Swedish workshops."
+  },
+  "problemStatement": {
+    "sv": "Oplanerade stopp kostar SMF i tillverkning dyrt. Befintliga prediktiva system är byggda för storföretag och kräver månader av integration.",
+    "en": "Unplanned stops are expensive for manufacturing SMEs. Existing predictive systems are built for large firms and take months to integrate."
+  },
+  "innovation": {
+    "sv": "En lättviktsmodell som tränas på svenska/tyska underhållstexter och kopplas till befintliga underhållssystem på under en vecka.",
+    "en": "A lightweight model trained on Swedish/German maintenance text and connected to existing CMMS systems in under a week."
+  },
+  "euBenefit": {
+    "sv": "Höjer europeisk SMF-tillverknings upptid och minskar spill, med konsortium SE–DE–NL.",
+    "en": "Raises European SME manufacturing uptime and reduces waste, with a SE–DE–NL consortium."
+  },
+  "proofPoints": [
+    { "sv": "Två betalande pilotkunder i Sverige", "en": "Two paying pilot customers in Sweden" },
+    { "sv": "Stopptid minskad 18 % i första verkstaden", "en": "Downtime reduced 18% in the first workshop" }
+  ],
+  "kpis": [
+    { "sv": "Fem betalande kunder inom 9 månader", "en": "Five paying customers within 9 months" },
+    { "sv": "Medel-tid-till-insikt under 24 timmar", "en": "Mean time to insight under 24 hours" }
+  ],
+  "partners": [
+    { "name": "Werkstatt.io", "country": "DE", "role": { "sv": "Integration mot tyska CMMS", "en": "Integration with German CMMS" } },
+    { "name": "Delta Line NL", "country": "NL", "role": { "sv": "Sensorpartner", "en": "Sensor partner" } }
+  ],
+  "budget": {
+    "totalSEK": 1800000,
+    "requestedSEK": 500000,
+    "ownContributionSEK": 1300000
+  }
+}
