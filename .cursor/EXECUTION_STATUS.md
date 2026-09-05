@@ -20,7 +20,7 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 - [x] Every task has ID, state, owner slot, review requirement, dependencies, files, acceptance criteria.
 - [x] Every blocking decision from the audit is an `HD-` entry with status `OPEN` and a recommended default.
 - [x] Audit record committed verbatim with reproducible probes.
-- [ ] Human acknowledges (HD-000) and answers at least HD-001, HD-003, HD-004.
+- [x] Human acknowledges (HD-000) and answers at least HD-001, HD-003, HD-004. (decided 2026-09-05)
 
 ## Pre-flight on baseline (evidence)
 
@@ -47,6 +47,7 @@ docs/ai-development/audits/2026-09-05-arena-audit-01.md
 
 ## Handoff
 
-- Next actor: **Human** — answer HD-000, HD-001, HD-003, HD-004 (others can wait).
-- Then: **OpenClaw** — flip T-002/T-003 to READY, assign OpenCode, create `task/T-002-tz-safe-deadlines`.
+- T-001 **DONE**. HD-000/001/003/004 decided; T-002, T-003, T-008 are **READY**.
+- Next actor: **OpenClaw** — assign OpenCode to T-002 first (`task/T-002-tz-safe-deadlines`); T-008 may run in parallel (`task/T-008-pii-redaction`); T-003 after T-002 merges (shared `package.json`).
+- Still pending Human: HD-002, HD-005, HD-006, HD-007, HD-008 (none gate T-002/T-003/T-008).
 - Do not start T-005 and T-006 concurrently (BL-009).

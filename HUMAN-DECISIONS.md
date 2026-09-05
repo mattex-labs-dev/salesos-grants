@@ -13,8 +13,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** BL-001 → all tasks
 - **Question:** Do `AGENTS.md`, `TASKS.md`, `BLOCKERS.md`, this file, `docs/STATUS.md` and the workflow doc reflect how you want the agents to operate? Anything to add/remove (e.g. a different branch naming scheme, a different escalation threshold than "two failed OpenCode attempts")?
 - **Recommended default:** accept as-is; refine after the first two tasks complete.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-05, Human via Arena session)
+- **Outcome:** Accepted as-is. Governance files are the operating baseline; refine after the first tasks land.
 
 ## HD-001 — Customer data & personal information in the repository
 
@@ -22,8 +22,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Evidence:** `docs/background/bidragskartlaggning-formkok.md` names a private individual, references a private e-mail thread (24–25 June 2026), states customer financials (~950 tkr invested, budget 3 MSEK) and four partner companies. `data/companies/formkok.example.json` is the same customer's real profile. `package.json.files` publishes `docs/` and `data/` with the package.
 - **Question:** (a) May this data live in this (private) repository at all? (b) May it be *published* with the npm package? (c) Should the profile be replaced by a synthetic fixture in README/tests?
 - **Recommended default:** keep the background doc in the repo only if the customer consented; remove `docs/background` from `files`; replace the example profile with a synthetic SME in tests/README (keep the real profile under a git-ignored `data/companies/private/` if still needed for the engagement).
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-05, Human via Arena session)
+- **Outcome:** Redact + synthetic fixture: remove `docs/background` (and `data/companies` real profiles) from the published `files` list; replace `formkok.example.json` in README/CLI examples/tests with a synthetic SME; keep the real profile only under git-ignored `data/companies/private/`. Whether the background doc stays in the repo at all: keep for now, not published (revisit if customer consent is not on file).
 
 ## HD-002 — Distribution model
 
@@ -38,16 +38,16 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** BL-004 → T-002, T-003 · **Finding:** B-1
 - **Question:** Declare `engines.node >= 20.11` (matches `import.meta.dirname` already used in tests and lets us use `node:test` freely), or keep `>= 18` and rewrite the test to avoid `import.meta.dirname`? Node 18 is end-of-life since April 2025.
 - **Recommended default:** `>= 20.11`, `.nvmrc` = `22`, CI matrix `{20, 22}`.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-05, Human via Arena session)
+- **Outcome:** `engines.node >= 20.11`, `.nvmrc` = `22`, CI matrix `{20, 22}`. Keep `import.meta.dirname`; `node:test` allowed.
 
 ## HD-004 — Branch protection and required checks on `main`
 
 - **Gates:** BL-003 → T-004 as a merge gate; safe autonomous operation in general
 - **Question:** Will you enable branch protection on `main` (require PR, require the CI job from T-004, disallow force-push) once T-004 lands? The integration cannot read or set repository settings (HTTP 403 on `/branches/main/protection`), so this must be done by you in GitHub settings.
 - **Recommended default:** yes — require PR + 1 approval (you) + `ci` status check; restrict pushes to `main`.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-05, Human via Arena session)
+- **Outcome:** Yes — after T-004 lands, Human enables protection on `main`: require PR, 1 approval, `ci` status check required, no force-push. Until then no autonomous merge is considered safe.
 
 ## HD-005 — Domain facts that agents may not invent
 
@@ -92,4 +92,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ## Decided
 
-_(none yet)_
+| ID | Date | Outcome (short) |
+|---|---|---|
+| HD-000 | 2026-09-05 | Governance accepted as-is |
+| HD-003 | 2026-09-05 | Node `>= 20.11`, `.nvmrc` 22, CI `{20, 22}` |
+| HD-001 | 2026-09-05 | Redact from package + synthetic fixture; real profile git-ignored |
+| HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |

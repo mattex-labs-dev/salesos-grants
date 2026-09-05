@@ -14,14 +14,14 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 
 | ID | Title | State | Owner | Review | Depends on | Blocked by |
 |---|---|---|---|---|---|---|
-| T-001 | Governance bootstrap | REVIEW | Arena | Human | — | — |
-| T-002 | Deterministic, timezone-safe deadlines + test harness | BLOCKED | (OpenCode) | Arena | T-001 | HD-003 |
-| T-003 | Node version policy + `prepare` script | BLOCKED | (OpenCode) | — | T-001 | HD-003, HD-002 |
+| T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
+| T-002 | Deterministic, timezone-safe deadlines + test harness | READY | (OpenCode) | Arena | T-001 ✅ | — |
+| T-003 | Node version policy + `prepare` script | READY | (OpenCode) | — | T-001 ✅ | HD-002 (only the `prepare` sub-item) |
 | T-004 | CI workflow (build + test matrix) | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | HD-005 |
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 |
-| T-008 | Customer data & PII handling | BLOCKED | (OpenCode) | Arena | — | HD-001 |
+| T-008 | Customer data & PII handling | READY | (OpenCode) | Arena | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
@@ -33,7 +33,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-001 — Governance bootstrap
 
-- **Owner:** Arena · **State:** REVIEW · **Review:** Human
+- **Owner:** Arena · **State:** DONE · **Review:** Human (HD-000 accepted 2026-09-05)
 - **Why:** No `AGENTS.md`/`TASKS.md`/`BLOCKERS.md`/`HUMAN-DECISIONS.md`/`docs/STATUS.md`/workflow doc existed in any ref; OpenClaw had nothing to route (audit §8).
 - **Scope:** create the seven governance files + the audit record. **No code, tests or data changes.**
 - **Files:** `AGENTS.md`, `TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`, `docs/ai-development/MULTI_AGENT_WORKFLOW.md`, `.cursor/EXECUTION_STATUS.md`, `docs/ai-development/audits/2026-09-05-arena-audit-01.md`
@@ -42,15 +42,16 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [x] Every task has ID, state, owner slot, review requirement, dependencies, files, acceptance criteria.
   - [x] Every blocking decision from the audit is an `HD-` entry with status `OPEN` and a recommended default.
   - [x] Audit record committed verbatim with reproducible probes.
-  - [ ] Human acknowledges (`HD-000`) and answers at least HD-001, HD-003, HD-004 so T-002/T-003 can move to `READY`.
+  - [x] Human acknowledges (`HD-000`) and answers at least HD-001, HD-003, HD-004 so T-002/T-003 can move to `READY`. (all four DECIDED 2026-09-05)
 - **Notes:**
-  - 2026-09-05 Arena: files created on `arena/01a06e74-salesos-grants`; no tracked file outside this list touched.
+  - 2026-09-05 Arena: files created on `arena/01a06e74-salesos-grants`; no tracked file outside this list touched. Commit `4ca4d10`.
+  - 2026-09-05 Arena: HD-000/001/003/004 decided by Human → T-002, T-003, T-008 flipped to READY; BL-001/004/006 closed.
 
 ## T-002 — Deterministic, timezone-safe deadlines + test harness
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Owner:** — (recommended OpenCode) · **State:** READY · **Review:** Arena
 - **Why:** R-10 / P-7: `TZ=Pacific/Auckland node test/smoke.test.mjs` fails (`daysToClose` 7 vs 8) because `closes` is parsed as local `T23:59:59` while `opens` and `now` are UTC. Customers on differently-configured servers see different day counts. Also R-9 (non-injectable `new Date()` in `generateDraft`).
-- **Depends on:** T-001 · **Blocked by:** HD-003 (test runner needs Node ≥ 20 decision only if `node:test` features beyond 18 are used — confirm)
+- **Depends on:** T-001 ✅ · **Blocked by:** — (HD-003 decided: Node ≥ 20.11, `node:test` allowed)
 - **Files:** `src/engine/deadlines.ts`, `src/application/draft.ts` (add optional `now` param, default `new Date()`), `test/**`, `package.json` (`test` script)
 - **Acceptance criteria:**
   - [ ] `applicationWindow.opens/closes` interpreted as **calendar dates in `Europe/Stockholm`** (the funding bodies' timezone) or as UTC — decision recorded in `docs/DATA-MODEL.md`; implementation does not depend on process `TZ`.
@@ -62,9 +63,9 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-003 — Node version policy + `prepare` script
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED
+- **Owner:** — (recommended OpenCode) · **State:** READY
 - **Why:** B-1 (`engines >=18` vs `import.meta.dirname` needs 20.11), B-2 (`main: lib/index.js` git-ignored, no `prepare`).
-- **Depends on:** T-001 · **Blocked by:** HD-003, HD-002
+- **Depends on:** T-001 ✅ · **Blocked by:** HD-002 for the `prepare`/`publishConfig` sub-item only; the `engines`/`.nvmrc`/README items are unblocked (HD-003: `>= 20.11`, `.nvmrc` = `22`). Recommended default for the sub-item (add `prepare`) is harmless — implement it unless HD-002 says otherwise before the PR.
 - **Files:** `package.json`, `.nvmrc`, `test/**` (if `import.meta.dirname` is replaced), `README.md`
 - **Acceptance criteria:**
   - [ ] `engines.node` matches what the code actually requires; `.nvmrc` present with the same major.
@@ -130,15 +131,16 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-008 — Customer data & PII handling
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Owner:** — (recommended OpenCode) · **State:** READY · **Review:** Arena
 - **Why:** D-5: `package.json.files` ships `docs/` incl. a background document naming a private individual, an e-mail thread, customer financials and partner companies; `data/companies/formkok.example.json` is real customer data.
-- **Blocked by:** HD-001
+- **Blocked by:** — (HD-001 DECIDED: redact + synthetic fixture)
 - **Files:** per HD-001 outcome — `package.json` (`files`), `docs/background/**`, `data/companies/**`, `test/**` (fixtures), `.gitignore`
-- **Acceptance criteria (assuming HD-001 default "redact + synthetic fixture"):**
-  - [ ] `docs/background/` removed from the published `files` list (and from the repo if Human chooses).
+- **Acceptance criteria (HD-001 outcome = "redact + synthetic fixture"):**
+  - [ ] `docs/background/` and real company profiles removed from the published `files` list (`package.json`); the background doc stays in the repo for now per HD-001.
+  - [ ] Real profile moved to `data/companies/private/formkok.json`; `data/companies/private/` git-ignored; `SALESOS_GRANTS_DATA_DIR` still works.
   - [ ] A synthetic `data/companies/example-sme.json` replaces the Formkök profile in README, CLI examples and tests; tests do not depend on any real company name.
   - [ ] No personal names or e-mail references remain in tracked files (`git grep -i` for the names listed in HD-001 returns nothing).
-  - [ ] Human confirms the retention decision in HD-001 before any file deletion (destructive).
+  - [ ] No tracked file is deleted from history; if a git-history purge is ever wanted it is a separate Human-only task.
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 

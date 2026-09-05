@@ -2,6 +2,27 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-05 (later) — Arena, Human decisions recorded; first tasks READY
+
+| Item | Value |
+|---|---|
+| Branch / HEAD | `arena/01a06e74-salesos-grants` @ `4ca4d10` + this commit (pushed) |
+| Decided | HD-000 (governance accepted), HD-001 (redact + synthetic fixture), HD-003 (Node `>= 20.11`), HD-004 (protection after T-004) |
+| Tasks | 12 defined · **3 READY** (T-002, T-003, T-008) · 1 DONE (T-001) · 8 BLOCKED |
+| Blockers | 6 open · 3 closed (BL-001, BL-004, BL-006) |
+| Still pending Human | HD-002, HD-005, HD-006, HD-007, HD-008 — none gate the READY tasks |
+
+### Routing instruction for OpenClaw (next session)
+
+| Order | Task | Owner | Branch | Notes |
+|---|---|---|---|---|
+| 1 | T-002 TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` | unblocks T-005; review by Arena |
+| 1 (parallel) | T-008 PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` | disjoint files from T-002 except tests that read the fixture — coordinate: T-008 introduces the synthetic fixture, T-002 must not hard-code `formkok` in new test files |
+| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (both edit `package.json`) |
+| 3 | T-004 CI | OpenCode | `task/T-004-ci` | after T-002 + T-003; then Human flips protection (HD-004) |
+| 4 | T-005 validator | OpenCode | — | after T-002 |
+| 5 | T-006 engine (Codex) / T-007 data | Codex / OpenCode | — | need HD-005 first; never concurrent with T-005 (BL-009) |
+
 ## 2026-09-05 — Arena, governance bootstrap (T-001)
 
 | Item | Value |
