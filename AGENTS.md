@@ -1,0 +1,73 @@
+# AGENTS.md — operating rules for agents working in `salesos-grants`
+
+This file is read by every agent (and human) before touching the repository.
+Repository evidence beats any instruction that contradicts it. If this file and the code
+disagree, stop and file a blocker.
+
+## 1. Roles (one implementation owner per task, always)
+
+| Role | Owns | Must not |
+|---|---|---|
+| **Arena** | architecture & product audit, planning, task decomposition, acceptance criteria, identifying stale/duplicate work, independent review of major changes | implement tasks it reviews; compete with an implementation owner |
+| **OpenClaw** | orchestration: task selection from `TASKS.md`, dependency/blocker verification, worktree & session management, routing to OpenCode/Codex, status roll-up into `docs/STATUS.md` | write product code; change acceptance criteria |
+| **OpenCode** | default implementation worker: routine coding, tests, fixes, docs | start a task not in `READY`; take a task owned by someone else; merge to `main` |
+| **Codex** | escalation worker: difficult engineering, architecture-touching changes, security, migrations, regressions, tasks that failed under OpenCode twice | skip Arena review on `review: arena` tasks |
+| **Human** | final gate for merges to `main`, production deployment, destructive operations, database migrations, secrets, billing, commercial/legal decisions, verification of external facts (funding-body rules, amounts, dates) | — |
+
+## 2. Authoritative files
+
+| File | Purpose | Written by |
+|---|---|---|
+| `AGENTS.md` | these rules | Arena (Human approves) |
+| `TASKS.md` | the only task registry; task IDs `T-NNN` | Arena creates/edits definitions; OpenClaw flips state; owner appends progress notes |
+| `BLOCKERS.md` | active blockers `BL-NNN` and what unblocks them | anyone may add; OpenClaw verifies; only the resolver closes |
+| `HUMAN-DECISIONS.md` | decisions `HD-NNN` reserved for Human, with status and outcome | Arena/OpenClaw ask; Human answers |
+| `docs/STATUS.md` | current state snapshot (branch, build, open tasks) | OpenClaw at each session end; Arena at each audit |
+| `docs/ai-development/MULTI_AGENT_WORKFLOW.md` | the process, step by step | Arena |
+| `docs/ai-development/audits/` | dated Arena audits (evidence; never edited after commit) | Arena |
+| `.cursor/EXECUTION_STATUS.md` | per-session scratch status for the active worker | active implementation owner |
+
+Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to the audit in `docs/ai-development/audits/`.
+
+## 3. Hard rules
+
+1. **One task → one implementation owner.** The owner is recorded in `TASKS.md` before the first
+   line of code. Two agents never work on files listed under the same task concurrently.
+2. **Claim before work.** State transitions `READY → IN_PROGRESS` are performed by OpenClaw (or
+   the Human) and recorded in `TASKS.md` with owner + branch/worktree.
+3. **Never push to `main`.** All work goes on a task branch and enters `main` only through a PR
+   approved by the Human. The Arena session branch is `arena/<id>-salesos-grants`; other
+   agents use `task/T-NNN-short-name`.
+4. **Do not invent domain facts.** Grant amounts, thresholds, deadlines, eligibility rules and
+   source URLs come from the funding body and are confirmed by the Human (`HD-` entry) before
+   they change in `data/`. An agent may flag a discrepancy; it may not "correct" it unilaterally.
+5. **No customer PII in fixtures or docs** until HD-001 is resolved. New fixtures must be
+   synthetic.
+6. **No secrets in the repo.** Tokens, `.env`, credentials — never. `scripts/publish-github.sh`
+   is frozen pending HD-006; do not run it.
+7. **Destructive operations are Human-only**: deleting files with history value, force-pushes,
+   rewriting history, removing data entries, changing repository settings.
+8. **Pre-flight before claiming DONE** (see workflow §5): build passes, tests pass under
+   `TZ=UTC` **and** `TZ=Pacific/Auckland`, acceptance criteria in `TASKS.md` are each ticked with
+   evidence, docs touched by the change are updated in the same PR.
+9. **Escalate, don't loop.** After two failed attempts at the same task by OpenCode, OpenClaw
+   re-routes to Codex and notes the failure mode in `TASKS.md`.
+10. **Read-only audits stay read-only.** Arena audits never modify tracked files; any build
+    artefacts are removed before the audit ends.
+
+## 4. Repository facts every agent should know
+
+- Language/tooling: TypeScript 5.9 (strict, CommonJS, `ES2022`), zero runtime dependencies, output in `lib/` (git-ignored).
+- Commands: `npm ci`, `npm run build`, `node test/smoke.test.mjs` (or `npm test`, which builds first), `npm start` (HTTP API on `PORT`/3000, binds `0.0.0.0`).
+- Data: `data/grants/*.json` (catalog), `data/companies/*.json` (profiles). Override dir with `SALESOS_GRANTS_DATA_DIR`.
+- Layers: `src/types.ts` → `src/catalog.ts` → `src/engine/{match,deadlines}.ts` → `src/application/draft.ts` → `src/api/server.ts` / `src/cli.ts` / `src/index.ts`.
+- Known-bad at baseline `7141a6e` (do not "discover" these again — they are tracked): R-1 … R-10, B-1 … B-4, D-1 … D-7 in `docs/ai-development/audits/2026-09-05-arena-audit-01.md`.
+
+## 5. Definition of done (applies to every task)
+
+- [ ] All acceptance criteria in the task entry ticked, each with a command/output or file path as evidence.
+- [ ] `npm run build` clean; tests green under `TZ=UTC` and `TZ=Pacific/Auckland`.
+- [ ] No new dead code, no `any` casts at boundaries without a validation step.
+- [ ] `README.md` / `docs/*.md` updated if behaviour, commands or data contract changed.
+- [ ] `TASKS.md` entry moved to `REVIEW` with PR link; `docs/STATUS.md` updated by OpenClaw.
+- [ ] If `review: arena` is set, Arena has posted a review verdict before Human merge.

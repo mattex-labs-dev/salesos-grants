@@ -1,0 +1,110 @@
+# STATUS — `salesos-grants`
+
+_Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
+
+## 2026-09-05 (incident) — Arena: unreviewed pushes to `main` by an unregistered actor (BL-011 / HD-010)
+
+| Item | Value |
+|---|---|
+| `origin/main` | `19cbd02` ← `32acea7` ← `75ea1c2`. Both new commits by `Arena Agent <agent@arena.local>` — **not this agent**, unsigned, no GitHub user; only `GuyverX2` has push rights |
+| `32acea7` | `scripts/deploy-sidecar.sh` + systemd unit: claims localhost-only, **actually binds `0.0.0.0:3100`** (verified by running it). Pins `75ea1c2` incl. R-1/2/3/6/10 |
+| `19cbd02` | `.vscode/` tooling + README section repeating the false `127.0.0.1` claim. Harmless otherwise |
+| Action taken by Arena | BL-011 + HD-010 recorded; **T-013 revert commit prepared and verified** (tip of `arena/01a06e74-salesos-grants`, which is rebased onto `19cbd02`); **PR #1** https://github.com/GuyverX2/salesos-grants/pull/1 opened for Human merge |
+| **Merges frozen** | until HD-010 answered (who is the pusher; PR-only protection enabled) |
+| Tasks | 13 defined · 3 READY (T-002, T-003, T-008 — may be *implemented* on task branches, not merged) · 1 REVIEW (T-013) · 1 DONE · 8 BLOCKED |
+| Still pending Human | **HD-010 (critical)**, HD-002, HD-005, HD-006, HD-007, HD-008 |
+
+### For the Human — status of the four steps
+
+| # | Step | Status |
+|---|---|---|
+| 1 | Identify `agent@arena.local` | **Answered:** another agent tool the Human runs locally. Re-route it to `TASKS.md` (pending confirmation). |
+| 2 | Branch protection on `main` | **Human enabling now.** Arena verifies `protected=true` via API before lifting the merge freeze. |
+| 3 | Merge PR #1 (governance + revert) | **Human merges personally** (gate kept). CI green on 18/20 + GitGuardian. |
+| 4 | Answer HD-010 | Q1/Q2/Q4 answered in-session; Q3 default accepted. |
+
+## 2026-09-05 (earlier) — Arena, HD-009 decided; branch rebased onto new `main`
+
+| Item | Value |
+|---|---|
+| Branch | `arena/01a06e74-salesos-grants`, **rebased onto `origin/main` = `75ea1c2`** (fast-forward-able; delta vs `main` = governance files only) |
+| Decided | HD-009: force-push tooling retired; rebase; keep Node `>= 20.11` |
+| Tasks | 12 defined · **3 READY** (T-002, T-003, T-008) · 1 DONE (T-001) · 8 BLOCKED |
+| Blockers | 6 open · 4 closed (BL-001, BL-004, BL-006, BL-010) |
+| Still pending Human | HD-002, **HD-005 (gates T-006/T-007)**, HD-006, HD-007, HD-008 |
+| Build base for all new task branches | `origin/main` @ `75ea1c2` (or this branch's tip) — **never** `7141a6e` |
+
+### Routing (OpenClaw, next session)
+
+| Order | Task | Owner | Branch from `main` | Notes |
+|---|---|---|---|---|
+| 1 | T-002 TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` | Arena review. Uses `fileURLToPath` (already on `main`) — keep it. |
+| 1 ∥ | T-008 PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` | Introduces `data/companies/example-sme.json`; T-002's new test files must load *that*, not `formkok` — agree the filename before both start. |
+| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (shared `package.json`) |
+| 3 | T-004 amend CI | OpenCode | `task/T-004-ci` | after T-002 + T-003; then Human enables protection (HD-004) |
+| 4 | T-005 validator | OpenCode | — | after T-002; agree new op names with Arena (BL-009) |
+| 5 | T-006 (Codex) / T-007 | Codex / OpenCode | — | need HD-005; never concurrent with T-005 |
+
+## 2026-09-05 (later) — Arena, Human decisions recorded; first tasks READY
+
+| Item | Value |
+|---|---|
+| Branch / HEAD | `arena/01a06e74-salesos-grants` @ `4ca4d10` + this commit (pushed) |
+| Decided | HD-000 (governance accepted), HD-001 (redact + synthetic fixture), HD-003 (Node `>= 20.11`), HD-004 (protection after T-004) |
+| Tasks | 12 defined · **2 READY** (T-002, T-008) · 1 DONE (T-001) · 9 BLOCKED (T-003 re-blocked by HD-009) |
+| Blockers | 7 open (incl. **BL-010: `main` history rewritten**) · 3 closed (BL-001, BL-004, BL-006) |
+| Still pending Human | **HD-009 (urgent: `main` force-rewritten; rebase vs merge; Node 18 CI vs HD-003)**, HD-002, HD-005, HD-006, HD-007, HD-008 |
+| `origin/main` | `75ea1c2` (root commit; = `7141a6e` tree + `.github/workflows/ci.yml` Node 18/20 + `fileURLToPath` test fix). CI on it: green (no TZ matrix, so BL-002 is masked) |
+
+### ~~⚠️ Before anything else: HD-009~~ — resolved, see latest entry
+
+### Routing instruction for OpenClaw (next session)
+
+| Order | Task | Owner | Branch | Notes |
+|---|---|---|---|---|
+| 1 | T-002 TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` | unblocks T-005; review by Arena |
+| 1 (parallel) | T-008 PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` | disjoint files from T-002 except tests that read the fixture — coordinate: T-008 introduces the synthetic fixture, T-002 must not hard-code `formkok` in new test files |
+| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | **after HD-009** and after T-002 merges (both edit `package.json`) |
+| 3 | T-004 amend CI | OpenCode | `task/T-004-ci` | after HD-009, T-002, T-003; then Human flips protection (HD-004) |
+| 4 | T-005 validator | OpenCode | — | after T-002 |
+| 5 | T-006 engine (Codex) / T-007 data | Codex / OpenCode | — | need HD-005 first; never concurrent with T-005 (BL-009) |
+
+## 2026-09-05 — Arena, governance bootstrap (T-001)
+
+| Item | Value |
+|---|---|
+| Branch / HEAD audited | `arena/01a06e74-salesos-grants` @ `7141a6e` (= `main`) |
+| Build | `npm ci && npm run build` ✅ (Node 22.22.3) |
+| Tests | `node test/smoke.test.mjs` ✅ under `TZ=UTC`, `TZ=Europe/Stockholm` · ❌ under `TZ=Pacific/Auckland`, `TZ=Etc/GMT-14` (BL-002) |
+| CI | none |
+| Open PRs / issues | none |
+| Governance | created this session: `AGENTS.md`, `TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`, `docs/ai-development/MULTI_AGENT_WORKFLOW.md`, `.cursor/EXECUTION_STATUS.md`, audit record |
+| Tasks | 12 defined · 0 READY · 1 REVIEW (T-001) · 11 BLOCKED |
+| Blockers | 9 open (`BLOCKERS.md`) |
+| Human decisions pending | HD-000 … HD-008 (`HUMAN-DECISIONS.md`) |
+
+### What flips to READY once the Human answers
+
+| Decision | Unblocks |
+|---|---|
+| HD-000 (ack) + HD-003 (Node policy) | **T-002** (TZ-safe deadlines + test harness), **T-003** |
+| HD-001 | T-008 |
+| HD-006 | T-009 |
+| T-002 done | T-005 |
+| HD-005 + T-005 done | T-006 (Codex), T-007 |
+
+### Product state in one paragraph
+
+Seeded prototype (v0.1.0): 13-grant bilingual catalog, rule engine, urgency, markdown draft
+generator; library + HTTP + CLI over one core; zero runtime deps; smoke-tested. Known
+correctness defects that reach customers: boolean rules never evaluate (R-1), geography ignored
+(R-2), presence-only `exists` rules (R-3), TZ-dependent deadline math (R-10). Known content
+issues: Eurostars deadline text (D-1), deadlines only in prose (D-2), customer PII shipped in
+package (D-5). Full evidence: `docs/ai-development/audits/2026-09-05-arena-audit-01.md`.
+
+### Next session (OpenClaw)
+
+1. Check `HUMAN-DECISIONS.md` for outcomes; flip gated tasks per the table above.
+2. If T-002 is READY: create worktree `task/T-002-tz-safe-deadlines`, assign OpenCode, copy the
+   T-002 acceptance criteria into `.cursor/EXECUTION_STATUS.md`.
+3. Do **not** start T-005 and T-006 in parallel (BL-009).
