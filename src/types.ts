@@ -21,9 +21,22 @@ export type GrantType = 'national' | 'eu' | 'regional' | 'tax' | 'advisory';
 
 export type MatchStatus = 'eligible' | 'conditional' | 'needs-review' | 'ineligible';
 
-export type RuleOp = 'lte' | 'gte' | 'lt' | 'gt' | 'eq' | 'between' | 'exists';
-
 export type RuleSeverity = 'hard' | 'soft';
+
+/**
+ * All supported rule operators. Single source of truth for the validator
+ * (T-005) and the engine (T-006).
+ *
+ * - `exists`: presence check (non-null / non-undefined).
+ * - `eq`: strict equality; `value` may be number or boolean (R-1).
+ * - `between`/`lt`/`lte`/`gt`/`gte`: numeric bounds via `value` or `min`/`max`.
+ * - `countIn`: at least `min` distinct values of the array field ∈ `values`
+ *   (T-006; `values` entries may be ISO country codes or named sets —
+ *   EU, EEA, EUROSTARS, HE_ASSOCIATED, INTERREG_OKS, ANY).
+ * - `includesAny`: array field shares ≥ 1 value with `values`.
+ */
+export const RULE_OPS = ['lte', 'gte', 'lt', 'gt', 'eq', 'between', 'exists', 'countIn', 'includesAny'] as const;
+export type RuleOp = (typeof RULE_OPS)[number];
 
 /**
  * An eligibility rule evaluated against a CompanyProfile.
@@ -34,9 +47,14 @@ export interface EligibilityRule {
   id: string;
   field: string;
   op: RuleOp;
-  value?: number;
+  /** Operand for `eq` (number or boolean), or short bound for lt/lte/gt/gte. */
+  value?: number | boolean;
   min?: number;
   max?: number;
+  /** Set members for `countIn`/`includesAny`: ISO codes and/or named sets (see RULE_OPS docs). */
+  values?: string[];
+  /** countIn: exclude the company's own country from the count when true (partner-from-another-country rules). */
+  excludeApplicantCountry?: boolean;
   severity: RuleSeverity;
   /** Human-readable description of the requirement (sv/en). */
   label: LocalizedText;

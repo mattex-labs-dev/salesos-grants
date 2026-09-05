@@ -18,7 +18,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-002 | Deterministic, timezone-safe deadlines + test harness | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (→ Human merge review) | T-001 ✅ | — (built on T-008's `example-sme.json`) |
 | T-003 | Node version policy + `prepare` script | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-001 ✅ | HD-002 — prepare sub-item implemented per its recommended default (default was pre-authorized: "implement it unless HD-002 says otherwise") |
 | T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
-| T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
+| T-005 | Catalog validator = `Grant` type = README | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002 (content complete på grenen; se T-005 Notes) | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 Q6 only |
 | T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
@@ -99,18 +99,20 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-005 — Catalog validator = `Grant` type = README
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Owner:** — (recommended OpenCode) · **State:** REVIEW (Arena impl. on explicit Human direction 2026-09-05 — same logged dep-exception as T-004: Human directive + T-002's content complete on the branch) · **Review:** Arena → Human merge review
 - **Why:** B-4 / D-3 / P-6: README says `sources` is required and "validation on load"; `validateGrant` checks five fields and accepts `op: 'bogus-op'`.
 - **Depends on:** T-002 (test harness)
-- **Files:** `src/catalog.ts`, `src/types.ts` (only if a `RULE_OPS` const is added), `test/catalog.test.mjs`, `test/fixtures/invalid/*.json`, `docs/DATA-MODEL.md`
+- **Files:** `src/catalog.ts`, `src/types.ts` (`RULE_OPS` const added here, as the task allows), `test/catalog.test.mjs`, `test/fixtures/invalid/*.json` (11 fixtures), `docs/DATA-MODEL.md`, `README.md`. **Also:** `src/engine/match.ts` — outside the original list, **only** a type-narrowing compile fix forced by `value: number | boolean` (runtime identical, evidenced below); logged per workflow §6.
 - **Acceptance criteria:**
-  - [ ] Validator enforces every non-optional field of `Grant` (`id, provider, name{sv,en}, summary{sv,en}, type ∈ GrantType, geography[], eligibility[], bestFor, watchFor, fitTags[], phase ∈ {1,2,3}, url, sources[] (≥1), checkedOn (ISO date)`).
-  - [ ] Each rule validated: `id` unique within grant, `field` non-empty, `op ∈ RuleOp`, `severity ∈ {hard, soft}`, `label{sv,en}`, and op-specific requirements (`between` needs `min`/`max`; `eq/lt/lte/gt/gte` need `value` or `min`/`max`).
-  - [ ] Duplicate grant `id` across files rejected at `loadGrants()`.
-  - [ ] ≥ 8 negative fixtures each produce a descriptive error naming the grant id and field.
-  - [ ] All 13 existing grants still load unchanged (`loadGrants().length === 13`).
-  - [ ] README and `DATA-MODEL.md` list exactly the fields the validator enforces.
-  - [ ] Validator must accept the new op(s) introduced by T-006. **Op names confirmed by Arena 2026-09-05 (no further coordination needed):** `countIn`, `includesAny`; `values` may contain ISO codes and/or named set references (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`); `EligibilityRule.value` becomes `number | boolean`. See the binding spec under T-006.
+  - [x] Validator enforces every non-optional field of `Grant` (`id, provider, name{sv,en}, summary{sv,en}, type ∈ GrantType, geography[], eligibility[], bestFor, watchFor, fitTags[], phase ∈ {1,2,3}, url, sources[] (≥1), checkedOn (ISO date)`) — see `validateGrant` in `src/catalog.ts` + fixtures.
+  - [x] Each rule validated: `id` unique within grant (fx-dup-rule-id), `field` non-empty, `op ∈ RuleOp` (fx-bad-op-bogus), `severity ∈ {hard, soft}`, `label{sv,en}` (fx-label-no-en), op-specific requirements (`between`→`min`+`max`: fx-between-no-max; `eq`→`value`: fx-eq-no-value; `countIn`→`values`+`min`: fx-countin-no-min).
+  - [x] Duplicate grant `id` across files rejected at `loadGrants()` — tmp-dir test with two files sharing an id.
+  - [x] **11** negative fixtures (≥ 8), each error names grant id + field, e.g. `Invalid grant entry (fx-bad-op-bogus in fx-bad-op-bogus.json): eligibility[0] (fs-employees): op must be one of lte|gte|lt|gt|eq|between|exists|countIn|includesAny, got "bogus-op"`.
+  - [x] All 13 existing grants load unchanged: `loadGrants().length === 13` asserted + every entry passes the new validator (test: "T-005 AC: all 13 … validate unchanged"). Engine behavior unchanged: Formkök P-5 ranking **identical** to `origin/main@51596ad` under TZ=UTC (re-probed from a clean worktree).
+  - [x] README ("Lägg till ett nytt bidrag") and `docs/DATA-MODEL.md` ("Validatorkontrakt") list exactly the enforced contract, the full op list, and the `exists` = presence-only caveat (D-6).
+  - [x] Validator accepts the T-006 ops by the pre-agreed names: `RULE_OPS` exported from `types.ts` incl. `countIn`/`includesAny`; `values` accepts ISO codes or set names; `EligibilityRule.value: number | boolean`; dedicated green test ("validator accepts the T-006 ops").
+- **Notes:**
+  - 2026-09-05 Arena: full TZ loop re-run after the change — 42/42 green under UTC, Europe/Stockholm, Pacific/Auckland, Etc/GMT-14, Etc/GMT+12 (`todo 1` = D-8). T-006 is now unblocked except for its Arena-review requirement: the binding spec + corrected probes are above, the validator accepts the new ops, and T-006 may now be claimed (Codex) once PR #3 merges.
 
 ## T-006 — Engine correctness
 

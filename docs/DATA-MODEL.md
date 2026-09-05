@@ -35,12 +35,28 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 
 | Fält | Beskrivning |
 |---|---|
-| `id` | Unik inom bidraget |
-| `field` | Dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
-| `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` |
-| `value`/`min`/`max` | Tröskelvärden (belopp i SEK om ej annat anges) |
+| `id` | Unik **inom bidraget** (dubbletter avvisas); bidrags-id är dessutom unikt mellan filer (`loadGrants` kastar) |
+| `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
+| `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
+| `value` | Operand för `eq` — **number \| boolean** (T-005, R-1); numerisk kortform för `lt/lte/gt/gte` |
+| `min`/`max` | Numeriska gränser (`between` kräver båda) |
+| `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — definieras i `src/engine/geo.ts` av T-006) |
+| `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
 | `severity` | `hard` (avgör behörighet) \| `soft` (nedgraderar till conditional) |
-| `label` | Lokaliserad beskrivning av kravet — visas i UI/utkast |
+| `label` | Lokaliserad beskrivning av kravet (`sv`+`en` krävs) — visas i UI/utkast |
+
+`exists` är en ren **närvarokontroll** (fältet finns och är inte null); den säger
+inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
+
+### Validatorkontrakt (T-005: validator = typ = README)
+
+`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när:
+något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
+`type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
+en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
+brister i op-kraven ovan. Dubbletter av `Grant.id` mellan filer avvisas av
+`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
+13 riktiga poster måste alltid passera oförändrade).
 
 ## CompanyProfile (företagsprofil)
 

@@ -39,12 +39,17 @@ function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutco
   }
   if (typeof v !== 'number') return unknown;
 
+  // T-005 widened value to number | boolean; the numeric bound readers stay numeric.
+  // Boolean `eq` against a boolean profile field is engine work owned by T-006 (R-1).
+  const bound = (x: number | boolean | undefined): number | undefined =>
+    typeof x === 'number' ? x : undefined;
+
   let ok: boolean;
   switch (rule.op) {
-    case 'lte': ok = v <= (rule.value ?? rule.max ?? Infinity); break;
-    case 'gte': ok = v >= (rule.value ?? rule.min ?? -Infinity); break;
-    case 'lt': ok = v < (rule.value ?? Infinity); break;
-    case 'gt': ok = v > (rule.value ?? -Infinity); break;
+    case 'lte': ok = v <= (bound(rule.value) ?? rule.max ?? Infinity); break;
+    case 'gte': ok = v >= (bound(rule.value) ?? rule.min ?? -Infinity); break;
+    case 'lt': ok = v < (bound(rule.value) ?? Infinity); break;
+    case 'gt': ok = v > (bound(rule.value) ?? -Infinity); break;
     case 'eq': ok = v === rule.value; break;
     case 'between': ok = v >= (rule.min ?? -Infinity) && v <= (rule.max ?? Infinity); break;
     default: return unknown;
