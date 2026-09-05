@@ -17,7 +17,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
 | T-002 | Deterministic, timezone-safe deadlines + test harness | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (→ Human merge review) | T-001 ✅ | — (built on T-008's `example-sme.json`) |
 | T-003 | Node version policy + `prepare` script | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-001 ✅ | HD-002 — prepare sub-item implemented per its recommended default (default was pre-authorized: "implement it unless HD-002 says otherwise") |
-| T-004 | Amend CI workflow (`.github/workflows/ci.yml` exists on `main`): Node `{20,22}` × TZ matrix, run on all branches | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 (protection is a Human action after merge, not a pre-condition to implement) |
+| T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 Q6 only |
@@ -86,15 +86,16 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-004 — Amend CI workflow
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED
+- **Owner:** — (recommended OpenCode) · **State:** REVIEW (Arena impl. on explicit Human direction 2026-09-05 — started despite `depends_on` being REVIEW-not-DONE: (a) Human directive, (b) deps' content complete on the branch, (c) the existing CI was actively failing PR #3 on the deleted smoke script, so amending it was required to give the Human a mergeable signal)
 - **Why:** Audit found no CI at `7141a6e`; the rewritten `main` (`75ea1c2`, see HD-009) added `.github/workflows/ci.yml` with matrix Node `[18, 20]`, triggers `push: [main]` / `pull_request: [main]`, steps `npm ci` / `npm run build` / `node test/smoke.test.mjs`, **no TZ matrix** → it is green while BL-002 (TZ failure) is still real. Task is now *amend*, not *create*.
 - **Depends on:** T-002, T-003 · **Blocked by:** — (HD-004 decided: Human enables protection *after* this lands; HD-009 closed)
 - **Files:** `.github/workflows/ci.yml`
 - **Acceptance criteria:**
-  - [ ] Workflow runs on `push` to **any** branch (today: `main` only, so task branches get no signal) and `pull_request` to `main`.
-  - [ ] Matrix: Node `{20, 22}` (today `{18, 20}`; per HD-003/HD-009) × `TZ {UTC, Europe/Stockholm, Pacific/Auckland}` via `env: TZ: ${{ matrix.tz }}`; steps `npm ci`, `npm run build`, `npm test`.
-  - [ ] Also runs `node lib/cli.js list` and `node lib/cli.js match data/companies/<synthetic>.json` as CLI smoke.
-  - [ ] Green on the task branch before PR; Human marks the job as required on `main` (HD-004).
+  - [x] Workflow runs on `push` to **any** branch and `pull_request` to `main`. Evidence: push-triggered run `33972942792` exists for the task branch.
+  - [x] Matrix: Node `{20, 22}` × `TZ {UTC, Europe/Stockholm, Pacific/Auckland}` via `env: TZ: ${{ matrix.tz }}`, `fail-fast: false`; steps `npm ci`, `npm run build`, `npm test`.
+  - [x] CLI smoke: `node lib/cli.js list` + `node lib/cli.js match data/companies/example-sme.json --lang sv`.
+  - [x] **Green on the task branch before merge:** push run `33972942792` = 6/6 jobs success; PR-triggered run `33972944685` = 6/6 success; PR checks tab also shows GitGuardian pass. (The three failures just before were the *old* workflow referencing `test/smoke.test.mjs`, deleted by T-002 — this amendment is what restores a true signal.)
+  - [ ] Human marks the `build-test` job as required on `main` (HD-004) — **pending; post-merge Human action**.
 
 ## T-005 — Catalog validator = `Grant` type = README
 
