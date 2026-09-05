@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Grants API (server, port 3100)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/lib/cli.js",
+      "args": ["server", "--port", "3100"],
+      "preLaunchTask": "build",
+      "console": "integratedTerminal",
+      "serverReadyAction": { "pattern": "listening on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "CLI: matcha exempelbolag (sv)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/lib/cli.js",
+      "args": ["match", "data/companies/formkok.example.json", "--lang", "sv"],
+      "preLaunchTask": "build",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "CLI: generera utkast (en)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/lib/cli.js",
+      "args": ["draft", "data/companies/formkok.example.json", "vinnova-innovativa-startups-2026", "--lang", "en"],
+      "preLaunchTask": "build",
+      "console": "integratedTerminal"
+    }
+  ]
+}

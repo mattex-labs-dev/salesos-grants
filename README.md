@@ -22,6 +22,19 @@ npm test           # röksvar (katalog, matchning, deadline, utkast, API)
 npm start          # startar API:et på port 3000
 ```
 
+### VS Code
+
+Öppna repot i VS Code ("File → Open Folder…") — `.vscode/` innehåller:
+
+- **F5** = bygg + starta API:et med debug på `http://127.0.0.1:3100` (öppnas i webbläsaren)
+- **Task: build / test** (`Ctrl+Shift+B`, `Terminal → Run Task…`)
+- Två CLI-debugprofiler (matcha exempelbolag / generera utkast)
+- Rekommenderade tillägg föreslås automatiskt (GitLens m.fl.)
+
+Arbetar du med både detta repo och SalesOS-monorepot: lägg till båda mapparna i
+en flermapps-workspace ("File → Add Folder to Workspace…") och spara som
+`salesos.code-workspace`.
+
 ### CLI-exempel
 
 ```bash
