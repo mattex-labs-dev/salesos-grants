@@ -5,3 +5,4 @@ lib/
 .env.*
 .DS_Store
 coverage/
+data/runtime/

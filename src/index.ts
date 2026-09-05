@@ -10,4 +10,18 @@ export { loadDataDir, listGrantFiles, loadGrants, getGrant, validateGrant } from
 export { matchGrant, matchGrants } from './engine/match';
 export { computeUrgency } from './engine/deadlines';
 export { generateDraft } from './application/draft';
+export { profileCompleteness } from './engine/completeness';
+export { listDeadlines, closingSoonCount } from './engine/reminders';
+export { generateBriefing } from './engine/briefing';
+export { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from './agents';
+export {
+  listCompanies,
+  getCompany,
+  upsertCompany,
+  listApplications,
+  upsertApplication,
+  deleteApplication,
+  loadRuntime,
+  newId,
+} from './persist';
 export { createServer, startServer, ServerOptions } from './api/server';

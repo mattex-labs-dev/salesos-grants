@@ -1,0 +1,58 @@
+import * as fs from 'fs';
+import * as http from 'http';
+import * as path from 'path';
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.map': 'application/json',
+};
+
+export function webRoot(): string {
+  const override = process.env.SALESOS_GRANTS_WEB_DIR;
+  if (override) return override;
+  // lib/api/static.js → ../../web
+  return path.resolve(__dirname, '..', '..', 'web');
+}
+
+function contentType(file: string): string {
+  return MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+}
+
+/** Map a request path to a file under web/, or null if it is not a static asset. */
+export function resolveStatic(urlPath: string): string | null {
+  const root = webRoot();
+  let rel = urlPath.split('?')[0];
+  if (rel === '/' || rel === '' || rel === '/app' || rel === '/console') rel = '/index.html';
+  const decoded = decodeURIComponent(rel);
+  const resolved = path.resolve(root, decoded.replace(/^\//, ''));
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
+  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;
+  return resolved;
+}
+
+export function sendFile(res: http.ServerResponse, file: string, extra: Record<string, string> = {}): void {
+  const body = fs.readFileSync(file);
+  const headers: Record<string, string> = {
+    'Content-Type': contentType(file),
+    'Content-Length': String(body.length),
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': file.endsWith('.html') ? 'no-cache' : 'public, max-age=3600',
+    ...extra,
+  };
+  res.writeHead(200, headers);
+  res.end(body);
+}

@@ -29,14 +29,30 @@ function resolveField(company: CompanyProfile, field: string): number | boolean 
   return cur as number | boolean | string | undefined;
 }
 
+function asBool(value: unknown): boolean | undefined {
+  if (typeof value === 'boolean') return value;
+  if (value === 0) return false;
+  if (value === 1) return true;
+  return undefined;
+}
+
 function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutcome {
   const v = resolveField(company, rule.field);
   const unknown: RuleOutcome = { ruleId: rule.id, status: 'unknown', label: rule.label };
 
   if (rule.op === 'exists') {
     if (v === undefined || v === null) return unknown;
+    if (Array.isArray(v) && v.length === 0) return unknown;
     return { ruleId: rule.id, status: 'pass', label: rule.label };
   }
+
+  if (typeof v === 'boolean') {
+    if (rule.op !== 'eq') return unknown;
+    const expected = asBool(rule.value);
+    if (expected === undefined) return unknown;
+    return { ruleId: rule.id, status: v === expected ? 'pass' : 'fail', label: rule.label };
+  }
+
   if (typeof v !== 'number') return unknown;
 
   let ok: boolean;

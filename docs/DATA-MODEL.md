@@ -61,3 +61,20 @@ Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatem
 Status: `eligible` (sök nu) · `conditional` (sök efter justering) ·
 `needs-review` (kontrollera behörighet) · `ineligible` (passar ej).
 Sortering: statusrank → phase → score.
+
+## ApplicationRecord (pipeline)
+
+Sparad under `data/runtime/state.json` (gitignore). En rad per företag × bidrag.
+
+Status: `identified` · `reviewing` · `drafting` · `submitted` · `awarded` ·
+`rejected` · `withdrawn`.
+
+## CompletenessReport
+
+0–100 hur ifylld profilen är för matchning och utkast. Saknade fält har
+`impact`: `hard` (styr behörighet), `soft`, `content` (utkastkvalitet).
+
+## OrchestrationResult
+
+Ett anrop (`orchestrate` / `GET /v1/orchestrate`) som samlar matchning,
+kompletthet, deadlines, briefing och nästa steg från de sex agenterna.

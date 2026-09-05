@@ -1,0 +1,48 @@
+{
+  "id": "vastkust-industri",
+  "name": "Västkust Industrikoncern AB",
+  "country": "SE",
+  "region": "Västra Götaland",
+  "employees": 220,
+  "revenue": 480000000,
+  "balanceTotal": 310000000,
+  "foundedYear": 1988,
+  "stateAidLast3Years": 4500000,
+  "distributedProfits": true,
+  "hasPrototype": true,
+  "trlEstimate": 7,
+  "markets": ["SE", "NO", "DK", "DE"],
+  "partnersCountries": ["NO", "DK"],
+  "consortiumSize": 4,
+  "projectTags": ["ai", "digitalisering", "industri", "produktion", "beslutsstod"],
+  "projectSummary": {
+    "sv": "Koncernen digitaliserar tre verkstäder med AI-baserat beslutsstöd för produktionsplanering.",
+    "en": "The group is digitalising three workshops with AI-based decision support for production planning."
+  },
+  "problemStatement": {
+    "sv": "Planering sker i kalkylark; omställning mellan ordrar tar för lång tid.",
+    "en": "Planning lives in spreadsheets; changeovers between orders take too long."
+  },
+  "innovation": {
+    "sv": "Ett industriellt beslutsstöd som kopplar MES, lager och underhåll till en gemensam plan.",
+    "en": "An industrial decision-support layer that joins MES, inventory and maintenance into one plan."
+  },
+  "euBenefit": {
+    "sv": "Gränsöverskridande produktion SE–NO–DK och spridning till underleverantörer.",
+    "en": "Cross-border production SE–NO–DK and diffusion to subcontractors."
+  },
+  "proofPoints": [
+    { "sv": "Tre fabriker, 220 anställda", "en": "Three plants, 220 employees" }
+  ],
+  "kpis": [
+    { "sv": "12 % kortare genomloppstid", "en": "12% shorter lead time" }
+  ],
+  "partners": [
+    { "name": "Norge Mekaniske", "country": "NO", "role": { "sv": "Pilotfabrik", "en": "Pilot plant" } }
+  ],
+  "budget": {
+    "totalSEK": 12000000,
+    "requestedSEK": 6000000,
+    "ownContributionSEK": 6000000
+  }
+}
