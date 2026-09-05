@@ -20,7 +20,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
 | T-005 | Catalog validator = `Grant` type = README | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002 (content complete på grenen; se T-005 Notes) | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | REVIEW | Arena | Arena | T-005 ✔ | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 Q6 only |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 (**endast** Göteborg-exklusionens kodning kvar — beroende på Humans VGR-svar) |
 | T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
@@ -159,19 +159,22 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-007 — Catalog data correction
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Review:** Arena
+- **Owner:** Arena · **State:** REVIEW (Q6-delposten fortsatt öppen — Göteborg-exklusionen är medvetet **inte** kodad) · **Review:** Arena
 - **Why:** D-1 (Eurostars call 11 in past tense, no window), D-2 (EIC/affärsutvecklingscheck deadlines only in prose), R-7 (label "< 10" vs `lte 10`).
-- **Depends on:** T-005 · **Blocked by:** HD-005 **Q6 only** (VGR Göteborg-area exclusion — Human e-mails VGR; every other fact in this task was confirmed 2026-09-05 ✔)
+- **Depends on:** T-005 ✔ · **Blocked by:** HD-005 **Q6 only** (VGR Göteborg-area exclusion — Human e-mails VGR; every other fact in this task was confirmed 2026-09-05 ✔). Implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt"; T-005/T-006-innehåll komplett på branchen).
 - **Files:** `data/grants/2026.json`
 - **Acceptance criteria:**
-  - [ ] Every grant whose prose mentions a dated deadline has a matching `applicationWindow` (`eurostars` opens `2026-07-09` closes `2026-09-10`; `eic-accelerator` next cut-off `2026-11-04`; VGR checks are rolling → `note` only).
-  - [ ] **D-8:** `vinnova-innovativa-startups-2026` `opens` → `2026-10-12` (Vinnova postponed); summary/note updated; smoke assertion `windowOpen === true` at `NOW=2026-09-04` replaced by the correct expectation (`windowOpen === false`, "opens in 38 days").
-  - [ ] **D-9:** EIC equity range 1–10 M€. **D-10:** Interreg `fundingRate` 0.6 (+ note 50 % NO). **D-11:** `affarsutvecklingscheckar` split into `vgr-digitaliseringscheck` + `vgr-internationaliseringscheck` (region-scoped, rolling) — Stockholm-specific facts removed from the national entry; Göteborg-area exclusion encoded only if HD-005 Q6 confirms it.
-  - [ ] Innovativa Startups: label "Max 10 anställda"; add company-age rule (≤ 10 years) once T-006 provides a relative-year op or with an explicit `value: 2016` + `checkedOn` caveat.
-  - [ ] Eurostars summary tense corrected relative to `checkedOn`.
-  - [ ] Labels and operators agree (`is-employees`: label and op both say the same bound; HD-005 confirms whether Vinnova means `< 10` or `≤ 10`).
-  - [ ] `checkedOn` updated on every touched entry; `sources` still ≥ 1 per entry.
-  - [ ] No rule semantics changed (that is T-006); no new grants added.
+  - [x] Every grant whose prose mentions a dated deadline has a matching `applicationWindow`: `eurostars` `{opens: 2026-07-09, closes: 2026-09-10}` + note (rad 3b); `eic-accelerator` `{closes: 2026-11-04}` + note listing all six 2026 cut-offs (rad 5); VGR-checkarna är löpande → `note`-lös handläggningspaus, inget fönster (korrekt per AC).
+  - [x] **D-8:** `vinnova-innovativa-startups-2026` `opens` → `2026-10-12` (syns i summary + window-note, sv/en, inkl. beslut 23 mar 2027 / projektstart 1 apr 2027). T-002:s TODO-test ersatt med verkliga assertioner: `windowOpen === false` vid NOW=2026-09-04 + noten innehåller "2026-10-12 (om 38 dagar)" / "in 38 days". TODO-räknaren är nu **0**.
+  - [x] **D-9:** EIC equity 1–10 M€ (summary + amount.note, sv/en, med STEP Scale-Up-uppmaning om 15 M€). **D-10:** Interreg `fundingRate` → 0.6 + not om 50 % NO (+ watchFor: ~1 M€ kvar i innovationspotten). **D-11:** `affarsutvecklingscheckar` splittad → `vgr-digitaliseringscheck` + `vgr-internationaliseringscheck` (region-scoped, rolling, katalogräkning 13 → 14 netto +1); Stockholmsfakta borttagna; **Göteborg-exklusionen är medvetet INTE kodad — HD-005 Q6 fortfarande öppen** (Humans mejl till foretagsfinansiering@vgregion.se avgör).
+  - [x] Innovativa Startups: label → "Max 10 anställda"/"At most 10 employees"; ny hård regel `is-company-age` (`foundedYear gte 2016`) + checkedOn-förbehåll i watchFor (explicit `value: 2016` — T-006 tillförde ingen relativ-års-op, så AC:s alternativ med uttrycklig källa/förbehåll används).
+  - [x] Eurostars summary-tempus korrigerat mot `checkedOn: 2026-09-05` ("öppnade 9 jul … stänger 10 sep 2026 kl 14:00; beslut 17 dec 2026").
+  - [x] Labels och operatorer överensstämmer (`is-employees`: etikett ≤ 10 ↔ `lte 10`, enl. rad 1b – sekundärkällornas "färre än 10" var fel).
+  - [x] `checkedOn: 2026-09-05` på varje rörd post (startups, eurostars, eic, interreg, båda VGR); `sources` ≥ 1 per post (strikta validatorn passerar 14/14).
+  - [x] Inga regelsemantiker ändrade (inga nya ops — alla kodningar använder lte/gte/eq/between/countIn från T-006); inga nya bidrag utöver D-11-splitten (dokumenterad som 13 − 1 + 2 = 14).
+  - [ ] Arena review-verdict i PR:n före Human-merge. *(görs vid PR-uppdatering)*
+- **2026-09-05 Arena — REVIEW-bevis:** svit **49 pass / 0 fail / 0 todo** × 5 TZ (UTC/Stockholm/N.Y./Tokyo/Sydney); kat.test-räkning 13→14 med kommentar; Formköks-probe (privat profil) = **11 eligible / 2 needs-review (startups, eic) / 1 ineligible (interreg-oks) / 0 conditional** — CLI visar nu kundrelevant sanning: startups "Öppnar senare 2026-10-12 (om 37 dagar)", eurostars "Ansökan är öppen – stänger 2026-09-10 (6 dagar kvar)", eic "stänger 2026-11-04 (61 dagar kvar)". P-5 uppdaterad till 11/2/1/0 (needs-review-listan sorterad), P-2:s SE-lista 7→8 id:n (DK → båda VGR-checkar ineligible via geografi), P-1:s basprofil fick `foundedYear: 2023` + åldersregeltester (unknown / pass 2023 / ineligible 2010). BINDING-femman (example-sme) orörd grön. **Ärliga gränser (loggat, ej dolt):** (a) motorn kan inte pröva `company.region` (ingen skalär sträng-op) — VGR:s regionsvillkor är kodat i text (watchFor) med uttrycklig kundsynlig markering; nytt fynd **D-12** nedan; (b) `vgr-internationaliseringscheck` belopp (25–250 kkr) + 50 %-match bygger på Västsvenska handelskammaren 2024-08-29 (VGR-sidan anger inga belopp i hämtad text) — källraden pekar ut båda; (c) TRL-gränsen 5 → 6 lämnas medvetet orörd som Human-beslut (HD-005 rad 5), flaggat i postens watchFor + PR-text enligt beslutet "the Human's call in T-007's PR".
+- **Nytt fynd D-12:** motorn saknar skalär strängjämförelse (`region` kan inte prövas mot ett värde; `eq` är number/boolean-strikt). Regionvillkor (VGR, Region Stockholm-motsvarigheter) kodas tills vidare i text. Kandidat för framtida motoruppgift (ej T-006/T-007-scope).
 
 ## T-008 — Customer data & PII handling
 
