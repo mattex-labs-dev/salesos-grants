@@ -97,8 +97,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   2. Integration: (a) rebase this branch onto `75ea1c2` (clean, 2 governance commits replayed — recommended), or (b) merge with `--allow-unrelated-histories` (keeps `7141a6e` reachable; messier)?
   3. Node policy conflict: new `main` CI pins Node 18 and the test now works on 18. HD-003 chose `>= 20.11`. Keep HD-003 (T-004 amends the matrix to `{20, 22}`, T-003 bumps `engines`) — or revert HD-003 to `>= 18` now that the only 18-incompatibility was removed?
 - **Recommended default:** (1) confirm retired; (2) rebase — Arena will do it read-safely (governance files only, no conflicts possible since `main` touched no governance file); (3) keep HD-003 `>= 20.11` (Node 18 is EOL; supporting it costs a matrix slot for no user) — T-004 changes to *amend* the existing workflow and adds the TZ matrix.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-05, Human via Arena session)
+- **Outcome:** (1) Force-push was one-time bootstrap tooling, now **retired** — agents may build on `75ea1c2`. (2) **Rebase** — done by Arena 2026-09-05: `arena/01a06e74-salesos-grants` replayed onto `75ea1c2` (3 commits, zero conflicts, governance files byte-identical; verified `git merge-base --is-ancestor origin/main HEAD`). (3) **Keep HD-003** (`>= 20.11`); T-004 amends the existing workflow matrix to `{20, 22}` + TZ matrix.
 
 ---
 
@@ -110,3 +110,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-003 | 2026-09-05 | Node `>= 20.11`, `.nvmrc` 22, CI `{20, 22}` |
 | HD-001 | 2026-09-05 | Redact from package + synthetic fixture; real profile git-ignored |
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
+| HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |

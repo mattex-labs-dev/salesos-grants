@@ -2,6 +2,28 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-05 (latest) — Arena, HD-009 decided; branch rebased onto new `main`
+
+| Item | Value |
+|---|---|
+| Branch | `arena/01a06e74-salesos-grants`, **rebased onto `origin/main` = `75ea1c2`** (fast-forward-able; delta vs `main` = governance files only) |
+| Decided | HD-009: force-push tooling retired; rebase; keep Node `>= 20.11` |
+| Tasks | 12 defined · **3 READY** (T-002, T-003, T-008) · 1 DONE (T-001) · 8 BLOCKED |
+| Blockers | 6 open · 4 closed (BL-001, BL-004, BL-006, BL-010) |
+| Still pending Human | HD-002, **HD-005 (gates T-006/T-007)**, HD-006, HD-007, HD-008 |
+| Build base for all new task branches | `origin/main` @ `75ea1c2` (or this branch's tip) — **never** `7141a6e` |
+
+### Routing (OpenClaw, next session)
+
+| Order | Task | Owner | Branch from `main` | Notes |
+|---|---|---|---|---|
+| 1 | T-002 TZ-safe deadlines + `node:test` harness | OpenCode | `task/T-002-tz-safe-deadlines` | Arena review. Uses `fileURLToPath` (already on `main`) — keep it. |
+| 1 ∥ | T-008 PII redaction + synthetic fixture | OpenCode | `task/T-008-pii-redaction` | Introduces `data/companies/example-sme.json`; T-002's new test files must load *that*, not `formkok` — agree the filename before both start. |
+| 2 | T-003 Node policy + `prepare` | OpenCode | `task/T-003-node-policy` | after T-002 merges (shared `package.json`) |
+| 3 | T-004 amend CI | OpenCode | `task/T-004-ci` | after T-002 + T-003; then Human enables protection (HD-004) |
+| 4 | T-005 validator | OpenCode | — | after T-002; agree new op names with Arena (BL-009) |
+| 5 | T-006 (Codex) / T-007 | Codex / OpenCode | — | need HD-005; never concurrent with T-005 |
+
 ## 2026-09-05 (later) — Arena, Human decisions recorded; first tasks READY
 
 | Item | Value |
@@ -13,9 +35,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Still pending Human | **HD-009 (urgent: `main` force-rewritten; rebase vs merge; Node 18 CI vs HD-003)**, HD-002, HD-005, HD-006, HD-007, HD-008 |
 | `origin/main` | `75ea1c2` (root commit; = `7141a6e` tree + `.github/workflows/ci.yml` Node 18/20 + `fileURLToPath` test fix). CI on it: green (no TZ matrix, so BL-002 is masked) |
 
-### ⚠️ Before anything else: HD-009
-
-`main` was force-rewritten (root commit `75ea1c2`) after this branch was cut; this branch no longer fast-forwards. OpenClaw must not create task worktrees from `7141a6e`. Once the Human answers HD-009, Arena rebases this branch (governance files only — no conflicts possible) and OpenClaw branches tasks from the rebased tip.
+### ~~⚠️ Before anything else: HD-009~~ — resolved, see latest entry
 
 ### Routing instruction for OpenClaw (next session)
 

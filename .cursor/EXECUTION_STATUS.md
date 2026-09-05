@@ -11,7 +11,7 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 | Agent | Arena |
 | Task | T-001 — Governance bootstrap |
 | Branch | `arena/01a06e74-salesos-grants` |
-| Baseline | `7141a6e` (= `main`) |
+| Baseline | audited `7141a6e`; branch now rebased onto `main` = `75ea1c2` (HD-009) |
 | Mode | governance files only; **no code / test / data changes** |
 
 ## Acceptance criteria (copied from TASKS.md → T-001)
@@ -47,8 +47,8 @@ docs/ai-development/audits/2026-09-05-arena-audit-01.md
 
 ## Handoff
 
-- T-001 **DONE**. HD-000/001/003/004 decided; T-002, T-008 are **READY**; T-003 re-blocked by **HD-009**.
-- ⚠️ `origin/main` is now root commit `75ea1c2` (history rewritten). Branch base `7141a6e` is orphaned. Wait for HD-009 before rebasing; do not branch tasks from `7141a6e`.
+- T-001 **DONE**. HD-000/001/003/004/009 decided; **T-002, T-003, T-008 are READY**.
+- Branch rebased onto `75ea1c2`; `7141a6e` is orphaned history — branch all tasks from `origin/main`.
 - Next actor: **OpenClaw** — assign OpenCode to T-002 first (`task/T-002-tz-safe-deadlines`); T-008 may run in parallel (`task/T-008-pii-redaction`); T-003 after T-002 merges (shared `package.json`).
 - Still pending Human: HD-002, HD-005, HD-006, HD-007, HD-008 (none gate T-002/T-003/T-008).
 - Do not start T-005 and T-006 concurrently (BL-009).
