@@ -16,7 +16,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
 | T-002 | Deterministic, timezone-safe deadlines + test harness | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (→ Human merge review) | T-001 ✅ | — (built on T-008's `example-sme.json`) |
-| T-003 | Node version policy + `prepare` script | READY | (OpenCode) | — | T-001 ✅ | HD-002 (`prepare` sub-item only; default = add it) |
+| T-003 | Node version policy + `prepare` script | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-001 ✅ | HD-002 — prepare sub-item implemented per its recommended default (default was pre-authorized: "implement it unless HD-002 says otherwise") |
 | T-004 | Amend CI workflow (`.github/workflows/ci.yml` exists on `main`): Node `{20,22}` × TZ matrix, run on all branches | BLOCKED | (OpenCode) | — | T-002, T-003 | HD-004 (protection is a Human action after merge, not a pre-condition to implement) |
 | T-005 | Catalog validator = `Grant` type = README | BLOCKED | (OpenCode) | Arena | T-002 | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | BLOCKED | (Codex) | Arena | T-005 | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
@@ -77,9 +77,12 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Depends on:** T-001 ✅ · **Blocked by:** HD-002 for the `prepare`/`publishConfig` sub-item only; the `engines`/`.nvmrc`/README items are unblocked (HD-003: `>= 20.11`, `.nvmrc` = `22`). Recommended default for the sub-item (add `prepare`) is harmless — implement it unless HD-002 says otherwise before the PR.
 - **Files:** `package.json`, `.nvmrc`, `test/**` (if `import.meta.dirname` is replaced), `README.md`
 - **Acceptance criteria:**
-  - [ ] `engines.node` matches what the code actually requires; `.nvmrc` present with the same major.
-  - [ ] Per HD-002: either `"prepare": "npm run build"` added (git-install works: `npm i github:GuyverX2/salesos-grants` in a scratch dir yields a working `require('@salesos/grants')`), or a `publishConfig` + release note is added instead.
-  - [ ] README "Kom igång" states the supported Node range.
+  - [x] `engines.node` = `>= 20.11` (matches HD-003/HD-009 policy; the post-rebase code works on 18 but 18 is EOL — the policy, not code, is the requirement); `.nvmrc` = `22` (same major class as CI matrix `22`); `package-lock.json` root entry synced (`"node": ">= 20.11"`).
+  - [x] HD-002 sub-item: `"prepare": "npm run build"` added (the pre-authorized recommended default). **Git-install verified** — evidence command in Notes: scratch install of the branch tip yields `require('@salesos/grants')` working, `lib/` built by `prepare`.
+  - [x] README "Kom igång" states the supported Node range (≥ 20.11, rec. 22 LTS) and that `prepare` builds `lib/` on git-install.
+- **Notes:**
+  - 2026-09-05 Arena: implemented on explicit Human direction (same single-session pattern as T-008/T-002). Verification: `rm -rf /tmp/sg-install && npm i 'git+file://<repo>#<tip>'` (and `#arena/01a071b9-salesos-grants` via GitHub) in a scratch project → `node -e "require('@salesos/grants').loadGrants().length"` → `13`. `npm ci` from scratch runs `prepare` → build → suite 26/26 with the pre-existing `todo 1` (D-8).
+  - HD-002 (the wider distribution-model question) stays OPEN for the Human; only its `prepare` sub-item is resolved by the default.
 
 ## T-004 — Amend CI workflow
 

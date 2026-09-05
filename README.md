@@ -15,12 +15,19 @@ Modulen kan användas på tre sätt:
 
 ## Kom igång
 
+Kräver **Node.js ≥ 20.11** (rekommenderat: **22 LTS**, se `.nvmrc` — policyn är
+beslutad i HD-003/HD-009; Node 18 är EOL sedan april 2025). CI kör matrisen
+Node 20 × 22.
+
 ```bash
-npm install        # endast devDependency: typescript
+npm install        # endast devDependency: typescript (kör också prepare → build)
 npm run build      # kompilerar src/ -> lib/
-npm test           # röksvar (katalog, matchning, deadline, utkast, API)
+npm test           # node --test-sviten (katalog, matchning, deadline, utkast, API)
 npm start          # startar API:et på port 3000
 ```
+
+Vid git-beroende (`npm i github:GuyverX2/salesos-grants`) bygger `prepare`-steget
+`lib/` automatiskt (HD-002-standard).
 
 ### VS Code
 
