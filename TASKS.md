@@ -23,9 +23,10 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-007 | Catalog data correction (deadlines as windows, label/op alignment) | BLOCKED | (OpenCode) | Arena | T-005 | HD-005 |
 | T-008 | Customer data & PII handling | READY | (OpenCode) | Arena | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
-| T-010 | API hardening (input validation, body limit, error codes, CORS policy) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
+| T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | BLOCKED | (OpenCode) | — | T-005, T-006 | — |
 | T-012 | Dead-code cleanup | BLOCKED | (OpenCode) | — | T-006 | — |
+| T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | REVIEW | Arena (prepared) | Human | — | HD-010 (Human merges) |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -48,6 +49,7 @@ Owners in parentheses are *recommended*, not yet claimed.
   - 2026-09-05 Arena: HD-000/001/003/004 decided by Human → T-002, T-003, T-008 flipped to READY; BL-001/004/006 closed.
   - 2026-09-05 Arena: push rejected → discovered `main` rewritten to root commit `75ea1c2` (BL-010/HD-009). T-003 re-blocked; T-004 redefined as *amend*. T-002 and T-008 remain READY (their files are unaffected by the rewrite; they will be rebased trivially).
   - 2026-09-05 Arena: HD-009 decided (retired / rebase / keep HD-003). Branch rebased onto `75ea1c2` — governance commits now `58a3523`, `e1302e5`, `b18d8e1` + this one. T-003 back to READY. **T-001 closed for good.**
+  - 2026-09-05 Arena: BL-011/HD-010 opened — two more direct pushes to `main` by `agent@arena.local` (not this agent). T-013 (revert) prepared. Merges frozen until HD-010.
 
 ## T-002 — Deterministic, timezone-safe deadlines + test harness
 
@@ -164,12 +166,14 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] CORS origin configurable via env (`SALESOS_GRANTS_CORS_ORIGIN`, default unchanged `*` only if HD-007 says so).
   - [ ] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`) enforced when set.
   - [ ] Tests for each status code; README API table updated.
+  - [ ] **Bind address (from BL-011):** `cli.ts server` accepts `--host`; `startServer` default stays `0.0.0.0` only if HD-007 says so, otherwise `127.0.0.1`; `deploy/salesos-grants.service` passes `--host 127.0.0.1`; a test starts the server via the CLI path and asserts `server.address().address === '127.0.0.1'`. Only then may the deploy script (reverted in T-013) be re-landed.
 
 ## T-011 — Docs alignment
 
 - **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Depends on:** T-005, T-006
 - **Acceptance criteria:**
   - [ ] `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md` describe the validator, ops, geography rule and bilingual recommendation exactly as implemented (D-3, D-6).
+  - [ ] README "VS Code" section (added in `19cbd02`) no longer claims the debug server listens on `127.0.0.1:3100` unless T-010 has made that true.
   - [ ] "Framtida utbyggnad" bullets converted to `T-` entries (BLOCKED, no owner) or explicitly dropped.
 
 ## T-012 — Dead-code cleanup
@@ -178,6 +182,20 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Files:** `src/api/server.ts` (unused re-export, unused `options`), `src/engine/deadlines.ts` (`fmt` lang param), `src/engine/match.ts` (`void lang`), `src/cli.ts:73` (dummy company → call `computeUrgency` directly)
 - **Acceptance criteria:**
   - [ ] Listed items removed; public export surface in `src/index.ts` unchanged; build + tests green.
+
+## T-013 — Revert `32acea7` (deploy script) via PR
+
+- **Owner:** Arena (branch prepared) · **State:** REVIEW · **Review/merge:** Human
+- **Why:** BL-011 / HD-010. `scripts/deploy-sidecar.sh` + `deploy/salesos-grants.service` install a systemd unit that the script says binds `127.0.0.1` but which actually binds `0.0.0.0` (verified). It also pins `75ea1c2`, which carries R-1/2/3/6/10. A deploy artefact reached `main` without task, owner, PR or review.
+- **Scope:** pure `git revert 32acea7` — no other change. `19cbd02` (`.vscode/`) is left in place. Prepared in a throwaway worktree from `origin/main@19cbd02`, verified (exact inverse; build+tests green), then cherry-picked onto the Arena session branch — Arena is bound to a single branch, so no separate `task/` branch was pushed.
+- **Files:** `scripts/deploy-sidecar.sh` (deleted), `deploy/salesos-grants.service` (deleted)
+- **Acceptance criteria:**
+  - [x] Revert commit is a clean inverse of `32acea7` (`git diff 75ea1c2 <revert-tip> -- scripts/deploy-sidecar.sh deploy/` is empty).
+  - [x] Build + smoke tests unaffected (the reverted files are not imported anywhere).
+  - [ ] PR opened from `arena/01a06e74-salesos-grants` (this session's only branch; the revert is its tip commit) against `main`, body cites BL-011 evidence. The PR also carries the governance files (T-001).
+  - [ ] Human merges (or declines with a note in HD-010).
+- **Notes:**
+  - 2026-09-05 Arena: prepared; re-landing the script is explicitly part of T-010's AC.
 
 ---
 

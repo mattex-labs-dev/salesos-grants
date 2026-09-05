@@ -100,6 +100,25 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Status:** DECIDED (2026-09-05, Human via Arena session)
 - **Outcome:** (1) Force-push was one-time bootstrap tooling, now **retired** — agents may build on `75ea1c2`. (2) **Rebase** — done by Arena 2026-09-05: `arena/01a06e74-salesos-grants` replayed onto `75ea1c2` (3 commits, zero conflicts, governance files byte-identical; verified `git merge-base --is-ancestor origin/main HEAD`). (3) **Keep HD-003** (`>= 20.11`); T-004 amends the existing workflow matrix to `{20, 22}` + TZ matrix.
 
+## HD-010 — Unregistered actor pushing production artefacts straight to `main` (BL-011)
+
+- **Gates:** BL-011 → all merges; T-004; T-013 (revert PR)
+- **Evidence (2026-09-05, all verifiable with `git log origin/main` and `gh api …/commits/<sha>`):**
+  - `32acea7` 03:21:09Z — `Arena Agent <agent@arena.local>` — `ops: deploy-sidecar.sh + systemd unit (pin 75ea1c2, localhost-only)`. Unsigned; `author.login = none`.
+  - `19cbd02` 03:50:58Z — same identity — `chore(vscode): tasks, launch-profiler, …`. Unsigned; adds README text claiming debug server on `http://127.0.0.1:3100`.
+  - `gh api repos/GuyverX2/salesos-grants/collaborators` → only `GuyverX2` (admin). No other human or bot has push rights → the pushes use the owner's own credentials.
+  - Both pushes bypass `AGENTS.md` §3 rules 2, 3, 7 (claim before work; never push to `main`; production/deploy is Human-only) that the Human accepted in HD-000 minutes earlier.
+  - The script references `salesos:docs/design/grants-fas1-implementation-checklist.v1.md` and "design D1" — a repository that does not exist on GitHub (HD-008). Someone has a local `salesos` checkout with a design process the agents here cannot see.
+  - **Bind verification:** built `32acea7` in a throwaway worktree, ran the unit's exact `ExecStart` → `SalesOS Grants API listening on http://0.0.0.0:3100`; `ss -ltn` → `LISTEN 0.0.0.0:3100`. The "localhost-only, fail-closed" claim is false. `src/cli.ts` parses only `--lang/--out/--port`; `src/api/server.ts:156` defaults host to `'0.0.0.0'`.
+- **Questions:**
+  1. **Who/what is `agent@arena.local`?** Another agent session (Cursor/OpenClaw/OpenCode/Codex) running on your machine with your git credentials? If so, which tool, and can you point it at this repo's `TASKS.md` instead of letting it push to `main`?
+  2. **Revert `32acea7` (deploy script) via PR?** Recommended: yes — revert now, re-land through T-010 once a real `--host` flag exists and the unit binds `127.0.0.1` for real, with a test that asserts the bind address. (Arena has prepared the revert branch, see T-013 — Human merges.)
+  3. **Keep `19cbd02` (`.vscode/`)?** Harmless tooling; recommended: keep, but T-011 must fix the README "127.0.0.1:3100" claim (it is `0.0.0.0`).
+  4. **Enable PR-only branch protection on `main` today** (HD-004 upgraded from "after T-004" to "now")? Required PR + 1 approval, no force-push, include administrators. This is the only control that actually stops the pattern; nothing agents can do substitutes for it.
+- **Recommended default:** (1) identify and re-route; (2) revert via PR; (3) keep + fix README in T-011; (4) enable protection now.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
 ---
 
 ## Decided

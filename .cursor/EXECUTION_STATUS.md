@@ -47,6 +47,7 @@ docs/ai-development/audits/2026-09-05-arena-audit-01.md
 
 ## Handoff
 
+- ⛔ **BL-011 / HD-010 open — merges frozen.** `main` received two direct pushes from `agent@arena.local` (not this agent). Revert PR for the deploy script prepared (T-013). OpenClaw: verify `origin/main` tip + author before any worktree; implement READY tasks on branches but do not merge.
 - T-001 **DONE**. HD-000/001/003/004/009 decided; **T-002, T-003, T-008 are READY**.
 - Branch rebased onto `75ea1c2`; `7141a6e` is orphaned history — branch all tasks from `origin/main`.
 - Next actor: **OpenClaw** — assign OpenCode to T-002 first (`task/T-002-tz-safe-deadlines`); T-008 may run in parallel (`task/T-008-pii-redaction`); T-003 after T-002 merges (shared `package.json`).
