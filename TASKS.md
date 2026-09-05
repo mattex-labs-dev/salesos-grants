@@ -64,6 +64,7 @@ Owners in parentheses are *recommended*, not yet claimed.
   - [ ] Smoke script split into `node:test` files (`test/catalog.test.mjs`, `test/match.test.mjs`, `test/deadlines.test.mjs`, `test/draft.test.mjs`, `test/api.test.mjs`); a single failing assertion no longer hides the rest.
   - [ ] Every assertion that exists today still exists (no coverage loss); the R-10 case has an explicit regression test.
   - [ ] No behaviour change other than TZ-independence (confirm via P-5 ranking unchanged under `TZ=UTC`).
+  - [ ] **Do not lock in D-8:** when porting `smoke.test.mjs:71-74` to `node:test`, mark the Innovativa-Startups `windowOpen` assertion as `todo`/skip with a reference to D-8 (the catalog date is wrong and T-007 fixes it); do not assert the wrong fact in a new test file.
 
 ## T-003 — Node version policy + `prepare` script
 
@@ -128,7 +129,10 @@ Owners in parentheses are *recommended*, not yet claimed.
 - **Depends on:** T-005 · **Blocked by:** HD-005 (Human verifies each fact against the funding body)
 - **Files:** `data/grants/2026.json`
 - **Acceptance criteria:**
-  - [ ] Every grant whose prose mentions a dated deadline has a matching `applicationWindow` (`eurostars` closes `2026-09-10`; `eic-accelerator` next cut-off `2026-11-04`; `affarsutvecklingscheckar` VGR window if HD-005 provides one, else `note` only).
+  - [ ] Every grant whose prose mentions a dated deadline has a matching `applicationWindow` (`eurostars` opens `2026-07-09` closes `2026-09-10`; `eic-accelerator` next cut-off `2026-11-04`; VGR checks are rolling → `note` only).
+  - [ ] **D-8:** `vinnova-innovativa-startups-2026` `opens` → `2026-10-12` (Vinnova postponed); summary/note updated; smoke assertion `windowOpen === true` at `NOW=2026-09-04` replaced by the correct expectation (`windowOpen === false`, "opens in 38 days").
+  - [ ] **D-9:** EIC equity range 1–10 M€. **D-10:** Interreg `fundingRate` 0.6 (+ note 50 % NO). **D-11:** `affarsutvecklingscheckar` split into `vgr-digitaliseringscheck` + `vgr-internationaliseringscheck` (region-scoped, rolling) — Stockholm-specific facts removed from the national entry; Göteborg-area exclusion encoded only if HD-005 Q6 confirms it.
+  - [ ] Innovativa Startups: label "Max 10 anställda"; add company-age rule (≤ 10 years) once T-006 provides a relative-year op or with an explicit `value: 2016` + `checkedOn` caveat.
   - [ ] Eurostars summary tense corrected relative to `checkedOn`.
   - [ ] Labels and operators agree (`is-employees`: label and op both say the same bound; HD-005 confirms whether Vinnova means `< 10` or `≤ 10`).
   - [ ] `checkedOn` updated on every touched entry; `sources` still ≥ 1 per entry.
