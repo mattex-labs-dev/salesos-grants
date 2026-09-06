@@ -29,10 +29,11 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 | T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) — **språkspår**, inte D11-landkataloger |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only. **PR #4** (annan session) — rör inte D11 |
+| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan first, no invented facts | REVIEW | Arena (impl. on explicit Human direction 2026-09-06, «kör nästa») | Human | T-005 ✔, T-007 ✔ | HD-012 gates **encoding**; this task is the investigation plan only |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -323,6 +324,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 - **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
 - **Why:** `LocalizedText` already supports more keys than `sv`/`en`; the i18n string table + catalog content must follow before a third language is real. Converted from an ARCHITECTURE roadmap bullet by T-011.
+- **Avgränsning mot T-020 / D11:** T-016 är **språk** (`da`/`nb`/`fi` som katalognycklar). D11 är **landfiler** med samma sv/en-krav som idag. Att lägga danska bidrag med svensk+engelsk copy är T-020, inte T-016.
 - **Acceptance criteria:** _(to be specified by owner when picked up)_.
 
 ## T-017 — AI autofill of CompanyProfile
@@ -343,6 +345,25 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 - **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
 - **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
 - **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
+- **Notes:** 2026-09-06 — annan Arena-session har [PR #4](https://github.com/GuyverX2/salesos-grants/pull/4) (`arena/01a0744e-salesos-grants`). T-020/D11 rör inte den ytan.
+
+## T-020 — D11 nordic catalog investigation (DK / NO / FI)
+
+- **Owner:** Arena (impl. on explicit Human direction 2026-09-06, «kör nästa») · **State:** REVIEW · **Review:** Human (Arena self-review impossible on the same session — same pattern as T-008)
+- **Why:** SalesOS-design D11 (katalogutredning fler länder) + handoff 2026-09-06: nästa leverans är **utredningsupplägg**, inte kodade poster. SE-katalogen är 14 poster i `data/grants/2026.json`; motorn läser redan `data/grants/*.json` så landfiler kräver ingen motorändring. Tidigare NORSIS-spaning gav noll källfördringar; DK/EU återstod.
+- **Depends on:** T-005 ✔ (validator/schema), T-007 ✔ (data protocol: sources + checkedOn). **Blocked by:** HD-012 for *encoding* (WP6); WP0 (this plan) is not gated.
+- **Files:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0). Later WPs: `docs/design/d11-sources-{dk,no,fi}.md`, then `data/grants/{dk,no,fi}-2026.json` — **not in this PR**.
+- **Acceptance criteria (WP0 only):**
+  - [x] Planen finns under `docs/design/` och säger uttryckligen att inga poster kodas förrän HD-012 + per-rad ✔.
+  - [x] Samma schema: `sources[]` + `checkedOn` + sv/en; filkonvention `data/grants/<land>-<år>.json`; EU-program dupliceras inte.
+  - [x] NORSIS dokumenterad som icke-källa; NO-portaler = Innovasjon Norge / Forskningsrådet / SkatteFUNN.
+  - [x] DK- och FI-kandidatportaler utpekade utan belopp/datum som katalogfakta.
+  - [x] Schema-luckor (currency DKK/NOK, SEK-profilfält, FI-tidszon, test `=== 14`) lyfta som HD-012, inte tyst ändrade.
+  - [x] `data/grants/` orörd. Ingen överlapp med PR #4 / T-019.
+  - [x] T-016 avgränsad (språk ≠ land).
+- **Notes:**
+  - 2026-09-06 Arena session `01a07461`: WP0 levererad. «Kör nästa» efter merge = WP1 källblad DK (se planen §6). Kodning = WP6, efter HD-012.
+  - 2026-09-06 Arena (samma session, Human «Kör nästa automatiskt efter commit and push»): **WP1 levererad** i `docs/design/d11-sources-dk.md`. Innobooster 4. pulje öppen t.o.m. 2026-10-15 kl 12 (primär); hubben sade «lukket» — puljesida vinner. SMV:Digital = lucka (ingen 2026-primärsida). Eurostars dupliceras inte (IFD-tak EUR 300k/partner noterat för ev. `watchFor` på befintlig post). Innofounder stängd + CMS-datumfel «35. august» ej kodat. `data/grants/` orörd. PDF-retningslinjer länkade men inte sidlästa (sandbox-TLS); kodning kräver PDF-pass.
 
 ---
 

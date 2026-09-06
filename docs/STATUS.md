@@ -2,6 +2,32 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-06 (pm) — Arena session `01a07461`: T-020 WP1 källblad DK
+
+| Item | Value |
+|---|---|
+| Branch | `arena/01a07461-salesos-grants` (PR #5, påbyggnad på WP0) |
+| Scope | `docs/design/d11-sources-dk.md`. **Ingen** JSON i `data/grants/` |
+| Innobooster | Primär 4. pulje öppen t.o.m. **2026-10-15 kl 12:00**; hub «lukket» ignoreras. Bindande = PDF maj 2026 (länkad, inte sidläst) |
+| SMV:Digital | Lucka — ingen öppen 2026-primärsida; sekundär (Dansk Erhverv) avvisad |
+| Eurostars | Ingen dubblett. IFD-tak 300 k€/DK-partner → ev. `watchFor` på befintlig post |
+| Next | «Kör nästa» → WP2 källblad NO |
+
+## 2026-09-06 — Arena session `01a07461`: D11 utredningsupplägg (T-020 WP0)
+
+| Item | Value |
+|---|---|
+| Branch / HEAD | `arena/01a07461-salesos-grants`, cut from `origin/main` = **`0278e33`** (merge of PR #3) |
+| Scope | **T-020 WP0** — `docs/design/d11-nordic-catalog-investigation.v1.md`. **Ingen** kod, **inga** rader i `data/grants/` |
+| D11 | Samma schema (sv/en, `sources[]`+`checkedOn`); filer `dk\|no\|fi-2026.json` när HD-012 + källblad tillåter. Motorn läser redan `*.json` |
+| NORSIS | Stängd som källa (NorSIS → NSM 2023, inte SMF-givare). NO-portaler: Innovasjon Norge, Forskningsrådet, SkatteFUNN |
+| DK / FI | Kandidatportaler utpekade (Innovationsfonden / Virksomhedsguiden; Business Finland / elinvoimakeskus). Inga belopp/datum som katalogfakta |
+| HD-012 | OPEN — filnamn, DKK/NOK, SEK-profilfält, FI-tidszon, EU-dedup, första batchstorlek |
+| T-016 | Kvar BLOCKED (språkspår). Avgränsad mot T-020 |
+| PR #4 | Annan session (`arena/01a0744e`, T-019). Ej rörd |
+| Host-repo | `GuyverX2/salesos` 404 med sessionstoken — D11 behöver det inte |
+| Next | WP1 källblad DK — **gjord samma dag** (se raden ovan) |
+
 ## 2026-09-05 (pm) — Arena session `01a071b9`: PR #1 merged; T-006/T-008 binding specs recorded; PR #2 triaged (BL-012/HD-011)
 
 | Item | Value |
