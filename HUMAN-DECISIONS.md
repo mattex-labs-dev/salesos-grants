@@ -30,8 +30,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** T-003 · **Finding:** B-2
 - **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Determines whether a `prepare` script (build on install) or `publishConfig`/release process is needed.
 - **Recommended default:** add `"prepare": "npm run build"` now (works for git installs, harmless otherwise); revisit when a registry exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn")
+- **Outcome:** Approved as recommended: add `"prepare": "npm run build"`; SalesOS consumes the module via git dependency (`npm i github:GuyverX2/salesos-grants`) until a private registry exists. T-003's `prepare` sub-item is thereby unblocked — implementation belongs to T-003's owner (OpenCode), not Arena.
 
 ## HD-003 — Node.js support policy
 
