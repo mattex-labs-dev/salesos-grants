@@ -2,7 +2,7 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
-## 2026-09-06 — Arena session `01a0744e`: inventory complete; prior governance carried forward; T-019 claimed
+## 2026-09-06 — Arena session `01a0744e`: inventory complete; T-019 in PR #4
 
 | Item | State |
 |---|---|
@@ -10,7 +10,10 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Inventory | Mandatory read order completed (`docs/STATUS.md` → `TASKS.md` → `BLOCKERS.md` → `HUMAN-DECISIONS.md`; then `AGENTS.md`). `gh pr list` confirms PR #1/#2/#3 merged; `gh run list` confirms BL-014 still reproduces on `main` and branch pushes. |
 | Local verification | `npm ci --silent && npm test` on `0278e33` + carried-forward governance: **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
 | Register reconciliation | `TASKS.md` now marks PR #3 tasks DONE; active blockers reconciled to **BL-003, BL-007, BL-008, BL-013, BL-014**. HD-005 Q6, HD-006, HD-007, HD-008 remain Human-owned. BL-013 remains only for package shipping of `web/`; main-truth/asBool concerns are closed by PR #3. |
-| Queue decision | BL-014 requires Human Actions/billing/settings/rerun. No VGR Q6 outcome is recorded. HD-006/HD-007 still block T-009/T-010. Therefore Human's queue order selects **T-019 (region scalar-string op)**; claimed IN_PROGRESS before code. |
+| Queue decision | BL-014 requires Human Actions/billing/settings/rerun. No VGR Q6 outcome is recorded. HD-006/HD-007 still block T-009/T-010. Therefore Human's queue order selected **T-019 (region scalar-string op)**. |
+| T-019 result | Implemented in commit `c0fdb01`, pushed on `arena/01a0744e-salesos-grants`, PR #4 opened: https://github.com/GuyverX2/salesos-grants/pull/4. `eq` now accepts strict string operands; VGR vouchers have hard `region === "Västra Götaland"` rules; Göteborg-area exclusion remains unencoded pending HD-005 Q6. |
+| Verification after T-019 | `npm run build` ✅; `npm test --silent` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. GitHub push run `34003981054` and PR run `34003987317` both fail at 0 steps, confirming BL-014 still platform/repo-level. |
+| Customer probe | Private profile restored from history (`b215e70:data/companies/formkok.example.json`) into gitignored `data/companies/private/formkok.json` because `origin/main:data/companies/formkok.example.json` no longer exists after T-008. Probe stays **11 eligible / 2 needs-review / 1 ineligible / 0 conditional** with `interreg-oks` as only ineligible. |
 
 ## 2026-09-06 — PR #3 MERGED (main `0278e33`) + CI-incident BL-014
 

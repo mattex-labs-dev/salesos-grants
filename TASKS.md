@@ -32,7 +32,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | IN_PROGRESS | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (Human prioritised after BL-014; HD-005 Q6 still pending for Göteborg-exclusion only) |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (PR #4; HD-005 Q6 still pending for Göteborg-exclusion only) |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -341,19 +341,20 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-019 — Engine: region conditions (D-12)
 
-- **Owner:** Arena (impl. on explicit Human queue order 2026-09-06) · **State:** IN_PROGRESS · **Review:** Human merge review
-- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) makes VGR/Region-Stockholm-style scopes machine-checkable. HD-005 Q6's Göteborg-area exclusion remains Human-only and is **not** encoded here.
+- **Owner:** Arena (impl. on explicit Human queue order 2026-09-06) · **State:** REVIEW · **Review:** Human merge review · **PR:** #4 https://github.com/GuyverX2/salesos-grants/pull/4
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions were expressed in customer-visible prose only, never as enforceable rules before this task. A small `eq`-for-strings extension (or a dedicated `region` rule type) makes VGR/Region-Stockholm-style scopes machine-checkable. HD-005 Q6's Göteborg-area exclusion remains Human-only and is **not** encoded here.
 - **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts`, `src/catalog.ts`, `data/grants/2026.json`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `README.md`, `test/{match,catalog,smoke}.test.mjs`
 - **Acceptance criteria:**
-  - [ ] `eq` supports string operands in addition to number/boolean with strict equality only: a profile field must be the same primitive type as `rule.value`; mismatched/missing values return `unknown`, never coerced. Existing T-006 invariant preserved (`distributedProfits: 0` → `unknown`, not false).
-  - [ ] `EligibilityRule.value` type + validator contract accept non-empty string values for `eq`; numeric comparisons still require numeric operands and reject strings. Validator has a positive regression test for string `eq`.
-  - [ ] VGR Digitaliseringscheck + Internationaliseringscheck encode the already-sourced `company.region === "Västra Götaland"` hard rule. The customer-visible caveat is updated from "engine checks country only" to "engine checks region, but Göteborg-area exclusion awaits HD-005 Q6". `checkedOn` remains the source verification date; no new funding fact is invented.
-  - [ ] Regression tests cover region `pass` / `fail` / `unknown` for VGR and confirm the Göteborg-area exclusion is still not encoded. A Swedish company outside Västra Götaland becomes `ineligible` for both VGR vouchers; missing `region` becomes `needs-review`.
-  - [ ] Existing binding probes remain true, including the T-006 no-coercion boolean test and the five synthetic `example-sme` status assertions.
-  - [ ] README + DATA-MODEL + ARCHITECTURE describe strict string `eq`, region rules, and the HD-005 Q6 boundary.
-  - [ ] Verification: `npm run build && npm test` = 50/50 + legacy-smoke; 5-TZ matrix (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) green.
+  - [x] `eq` supports string operands in addition to number/boolean with strict equality only: a profile field must be the same primitive type as `rule.value`; mismatched/missing values return `unknown`, never coerced. Existing T-006 invariant preserved (`distributedProfits: 0` → `unknown`, not false). Evidence: `src/engine/match.ts`; `test/match.test.mjs` P-1 + P-2/T-019.
+  - [x] `EligibilityRule.value` type + validator contract accept non-empty string values for `eq`; numeric comparisons still require numeric operands and reject strings. Evidence: `src/types.ts`, `src/catalog.ts`, `test/catalog.test.mjs` subtest “validator accepts set ops + strict eq values (boolean/string); numeric ops reject strings”.
+  - [x] VGR Digitaliseringscheck + Internationaliseringscheck encode the already-sourced `company.region === "Västra Götaland"` hard rule. The customer-visible caveat is updated from "engine checks country only" to "engine checks region, but Göteborg-area exclusion awaits HD-005 Q6". `checkedOn` remains the source verification date; no new funding fact is invented. Evidence: `data/grants/2026.json` (`vgdc-region`, `vgic-region`, watchFor text).
+  - [x] Regression tests cover region `pass` / `fail` / `unknown` for VGR and confirm the Göteborg-area exclusion is still not encoded. A Swedish company outside Västra Götaland becomes `ineligible` for both VGR vouchers; missing `region` becomes `needs-review`. Evidence: `test/match.test.mjs` P-2/T-019 and `test/smoke.test.mjs` (Nordic Spark Stockholm → VGR ineligible; sparse profile → VGR needs-review).
+  - [x] Existing binding probes remain true, including the T-006 no-coercion boolean test and the five synthetic `example-sme` status assertions. Evidence: `npm test --silent` 50/50; Formkök private probe remains 11/2/1/0 because region is `Västra Götaland` and Göteborg-exclusion is not encoded.
+  - [x] README + DATA-MODEL + ARCHITECTURE describe strict string `eq`, region rules, and the HD-005 Q6 boundary. Evidence: `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`.
+  - [x] Verification: `npm run build && npm test` = 50/50 + legacy-smoke; 5-TZ matrix (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) green. Evidence commands run 2026-09-06: `npm run build`, `npm test --silent`, and the five `TZ=… npm test --silent` runs all pass 50/0/0. GitHub Actions still fails at 0 steps due BL-014, not content.
 - **Notes:**
   - 2026-09-06 OpenClaw/Arena: BL-014 is Human-only (Actions settings/billing/rerun). HD-006/HD-007 still block T-009/T-010. Human's queue order therefore prioritises T-019; claimed on fixed Arena branch `arena/01a0744e-salesos-grants` before code.
+  - 2026-09-06 Arena: implementation commit `c0fdb01` pushed; PR #4 opened. Push run `34003981054` and PR run `34003987317` both reproduce BL-014 (all six `build-test` jobs fail in ~2–4 s with zero steps); GitGuardian passes; PR is mergeable according to GitHub metadata pending checks/Human review.
 
 ---
 

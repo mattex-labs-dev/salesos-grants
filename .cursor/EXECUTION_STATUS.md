@@ -12,7 +12,7 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 | Task | T-019 — Engine: region conditions (scalar-string `eq` / region matching) |
 | Branch | `arena/01a0744e-salesos-grants` |
 | Baseline | `origin/main` = `0278e33` (PR #3 merged) |
-| Mode | Human queue order: BL-014 is Human-owned; no VGR Q6 answer; HD-006/HD-007 still block T-009/T-010 → claim T-019 before code |
+| Mode | T-019 implemented and pushed; PR #4 open for Human merge review. BL-014 still breaks GitHub Actions at 0 steps. |
 
 ## Inventory evidence
 
@@ -25,12 +25,12 @@ npm ci --silent && npm test -> node-test 50/50 pass, 0 fail, 0 todo + legacy smo
 
 ## T-019 acceptance criteria (working copy)
 
-- [ ] Strict `eq` supports string operands alongside number/boolean; no type coercion.
-- [ ] `EligibilityRule.value` + validator accept non-empty string values for `eq`; numeric ops still reject strings.
-- [ ] VGR Digitaliseringscheck + Internationaliseringscheck encode hard `region === "Västra Götaland"`; Göteborg-area exclusion remains pending HD-005 Q6 and is not encoded.
-- [ ] Tests cover VGR region pass/fail/unknown and preserve T-006/T-008 binding probes.
-- [ ] README, DATA-MODEL, ARCHITECTURE updated for strict string `eq` + region rules + HD-005 Q6 boundary.
-- [ ] `npm run build && npm test` + 5-TZ matrix green.
+- [x] Strict `eq` supports string operands alongside number/boolean; no type coercion.
+- [x] `EligibilityRule.value` + validator accept non-empty string values for `eq`; numeric ops still reject strings.
+- [x] VGR Digitaliseringscheck + Internationaliseringscheck encode hard `region === "Västra Götaland"`; Göteborg-area exclusion remains pending HD-005 Q6 and is not encoded.
+- [x] Tests cover VGR region pass/fail/unknown and preserve T-006/T-008 binding probes.
+- [x] README, DATA-MODEL, ARCHITECTURE updated for strict string `eq` + region rules + HD-005 Q6 boundary.
+- [x] `npm run build && npm test` + 5-TZ matrix green locally; GitHub Actions remains BL-014 zero-step failure.
 
 ## Files expected
 
@@ -50,3 +50,11 @@ BLOCKERS.md
 docs/STATUS.md
 .cursor/EXECUTION_STATUS.md
 ```
+
+## Result
+
+- Code commit: `c0fdb01` (`T-019: enforce region rules with strict string eq`).
+- PR: #4 https://github.com/GuyverX2/salesos-grants/pull/4.
+- Local verification: `npm run build`; `npm test --silent` → 50 pass / 0 fail / 0 todo + smoke; TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney all 50/0/0 + smoke.
+- GitHub verification: push run `34003981054` and PR run `34003987317` fail with zero steps in every build-test job (BL-014 reproduced); GitGuardian passes.
+- Private Formkök probe: restored from history to gitignored `data/companies/private/formkok.json`; result remains 11/2/1/0.
