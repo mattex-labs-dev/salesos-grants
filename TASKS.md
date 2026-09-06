@@ -15,26 +15,28 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | ID | Title | State | Owner | Review | Depends on | Blocked by |
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
-| T-002 | Deterministic, timezone-safe deadlines + test harness | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (→ Human merge review) | T-001 ✅ | — (built on T-008's `example-sme.json`) |
-| T-003 | Node version policy + `prepare` script | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-001 ✅ | HD-002 — prepare sub-item implemented per its recommended default (default was pre-authorized: "implement it unless HD-002 says otherwise") |
-| T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
-| T-005 | Catalog validator = `Grant` type = README | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002 (content complete på grenen; se T-005 Notes) | — |
-| T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | REVIEW | Arena | Arena | T-005 ✔ | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 (**endast** Göteborg-exklusionens kodning kvar — beroende på Humans VGR-svar) |
-| T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
+| T-002 | Deterministic, timezone-safe deadlines + test harness | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-001 ✅ | — |
+| T-003 | Node version policy + `prepare` script | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-001 ✅ | HD-002 remains open for distribution model; implemented default `prepare` landed |
+| T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-002 ✅, T-003 ✅ | HD-004 required checks pending after BL-014 |
+| T-005 | Catalog validator = `Grant` type = README | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-002 ✅ | — |
+| T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅ | — (HD-005 rows 1–5 ✔; row 6 n/a here) |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅ | HD-005 Q6 remains for a future Göteborg-exclusion follow-up, not for the merged D-11 split |
+| T-008 | Customer data & PII handling | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
-| T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | REVIEW | Arena | Arena | T-005 ✔, T-006 ✔ | D-3/D-6 stängda; roadmap → T-014…T-019 |
-| T-012 | Dead-code cleanup | REVIEW | Arena | Arena | T-006 ✔ | fyra poster borttagna, exportsurface orörd, svit grön |
+| T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅, T-006 ✅ | D-3/D-6 stängda; roadmap → T-014…T-019 |
+| T-012 | Dead-code cleanup | DONE | Arena (PR #3 merged) | Human merge review | T-006 ✅ | fyra poster borttagna, exportsurface orörd, svit grön |
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 | T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | IN_PROGRESS | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (Human prioritised after BL-014; HD-005 Q6 still pending for Göteborg-exclusion only) |
 
 Owners in parentheses are *recommended*, not yet claimed.
+
+**Post-merge closure (2026-09-06, OpenClaw):** PR #3 merge verified on `main` at `0278e33`; T-002/T-003/T-004/T-005/T-006/T-007/T-008/T-011/T-012 are therefore DONE. Local verification on this branch: `npm ci --silent && npm test` → node-test 50/50 pass + legacy smoke green.
 
 ---
 
@@ -59,7 +61,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-002 — Deterministic, timezone-safe deadlines + test harness
 
-- **Owner:** — (recommended OpenCode) · **State:** READY · **Review:** Arena
+- **Owner:** Arena (impl. on explicit Human direction; PR #3 merged 2026-09-06) · **State:** DONE · **Review:** Human merge review
 - **Why:** R-10 / P-7: `TZ=Pacific/Auckland node test/smoke.test.mjs` fails (`daysToClose` 7 vs 8) because `closes` is parsed as local `T23:59:59` while `opens` and `now` are UTC. Customers on differently-configured servers see different day counts. Also R-9 (non-injectable `new Date()` in `generateDraft`).
 - **Depends on:** T-001 ✅ · **Blocked by:** — (HD-003 decided: Node ≥ 20.11, `node:test` allowed)
 - **Files:** `src/engine/deadlines.ts`, `src/application/draft.ts` (add optional `now` param, default `new Date()`), `test/**`, `package.json` (`test` script)
@@ -77,7 +79,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-003 — Node version policy + `prepare` script
 
-- **Owner:** — (recommended OpenCode) · **State:** READY (HD-009 confirmed HD-003: Node `>= 20.11`)
+- **Owner:** Arena (impl. on explicit Human direction; PR #3 merged 2026-09-06) · **State:** DONE (HD-009 confirmed HD-003: Node `>= 20.11`)
 - **Why:** B-1 (`engines >=18` vs `import.meta.dirname` needs 20.11), B-2 (`main: lib/index.js` git-ignored, no `prepare`).
 - **Note (post-rebase):** `main` @ `75ea1c2` already replaced `import.meta.dirname` with `fileURLToPath`, so the *test* no longer forces ≥ 20.11 — the policy is now purely HD-003/HD-009 (Node 18 EOL). Do not re-introduce `import.meta.dirname`; just set `engines`, `.nvmrc`, README.
 - **Depends on:** T-001 ✅ · **Blocked by:** HD-002 for the `prepare`/`publishConfig` sub-item only; the `engines`/`.nvmrc`/README items are unblocked (HD-003: `>= 20.11`, `.nvmrc` = `22`). Recommended default for the sub-item (add `prepare`) is harmless — implement it unless HD-002 says otherwise before the PR.
@@ -92,7 +94,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-004 — Amend CI workflow
 
-- **Owner:** — (recommended OpenCode) · **State:** REVIEW (Arena impl. on explicit Human direction 2026-09-05 — started despite `depends_on` being REVIEW-not-DONE: (a) Human directive, (b) deps' content complete on the branch, (c) the existing CI was actively failing PR #3 on the deleted smoke script, so amending it was required to give the Human a mergeable signal)
+- **Owner:** Arena (impl. on explicit Human direction; PR #3 merged 2026-09-06) · **State:** DONE (started despite `depends_on` being REVIEW-not-DONE: (a) Human directive, (b) deps' content complete on the branch, (c) the existing CI was actively failing PR #3 on the deleted smoke script, so amending it was required to give the Human a mergeable signal)
 - **Why:** Audit found no CI at `7141a6e`; the rewritten `main` (`75ea1c2`, see HD-009) added `.github/workflows/ci.yml` with matrix Node `[18, 20]`, triggers `push: [main]` / `pull_request: [main]`, steps `npm ci` / `npm run build` / `node test/smoke.test.mjs`, **no TZ matrix** → it is green while BL-002 (TZ failure) is still real. Task is now *amend*, not *create*.
 - **Depends on:** T-002, T-003 · **Blocked by:** — (HD-004 decided: Human enables protection *after* this lands; HD-009 closed)
 - **Files:** `.github/workflows/ci.yml`
@@ -105,7 +107,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-005 — Catalog validator = `Grant` type = README
 
-- **Owner:** — (recommended OpenCode) · **State:** REVIEW (Arena impl. on explicit Human direction 2026-09-05 — same logged dep-exception as T-004: Human directive + T-002's content complete on the branch) · **Review:** Arena → Human merge review
+- **Owner:** Arena (impl. on explicit Human direction; PR #3 merged 2026-09-06) · **State:** DONE (same logged dep-exception as T-004: Human directive + T-002's content complete on the branch) · **Review:** Human merge review
 - **Why:** B-4 / D-3 / P-6: README says `sources` is required and "validation on load"; `validateGrant` checks five fields and accepts `op: 'bogus-op'`.
 - **Depends on:** T-002 (test harness)
 - **Files:** `src/catalog.ts`, `src/types.ts` (`RULE_OPS` const added here, as the task allows), `test/catalog.test.mjs`, `test/fixtures/invalid/*.json` (11 fixtures), `docs/DATA-MODEL.md`, `README.md`. **Also:** `src/engine/match.ts` — outside the original list, **only** a type-narrowing compile fix forced by `value: number | boolean` (runtime identical, evidenced below); logged per workflow §6.
@@ -122,7 +124,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-006 — Engine correctness
 
-- **Owner:** Arena · **State:** REVIEW · **Review:** Arena (mandatory)
+- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06) · **Review:** Human merge review
 - **Why:** R-1, R-2, R-3, R-5 produce wrong eligibility statements to customers. Touches rule DSL semantics, data re-encoding and status logic at once — escalation-tier.
 - **Depends on:** T-005 ✔ · **Blocked by:** — (HD-005 **rows 1–5 confirmed by Human 2026-09-05** — the rule semantics referred to here; row 6 concerns VGR and does not gate T-006). Implementerad på toppen av omergade PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt"; depningens innehåll komplett på branchen — loggat här som tidigare vid T-004/T-005).
 - **Files:** `src/engine/match.ts`, `src/types.ts`, `data/grants/2026.json` (rule re-encoding only — no new facts), `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `test/match.test.mjs`
@@ -165,7 +167,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-007 — Catalog data correction
 
-- **Owner:** Arena · **State:** REVIEW (Q6-delposten fortsatt öppen — Göteborg-exklusionen är medvetet **inte** kodad) · **Review:** Arena
+- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06; Q6-delposten fortsatt öppen — Göteborg-exklusionen är medvetet **inte** kodad) · **Review:** Human merge review
 - **Why:** D-1 (Eurostars call 11 in past tense, no window), D-2 (EIC/affärsutvecklingscheck deadlines only in prose), R-7 (label "< 10" vs `lte 10`).
 - **Depends on:** T-005 ✔ · **Blocked by:** HD-005 **Q6 only** (VGR Göteborg-area exclusion — Human e-mails VGR; every other fact in this task was confirmed 2026-09-05 ✔). Implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt"; T-005/T-006-innehåll komplett på branchen).
 - **Files:** `data/grants/2026.json`
@@ -184,7 +186,7 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-008 — Customer data & PII handling
 
-- **Owner:** — (recommended OpenCode) · **State:** READY · **Review:** Arena
+- **Owner:** Arena (impl. on explicit Human direction; PR #3 merged 2026-09-06) · **State:** DONE · **Review:** Human merge review
 - **Why:** D-5: `package.json.files` ships `docs/` incl. a background document naming a private individual, an e-mail thread, customer financials and partner companies; `data/companies/formkok.example.json` is real customer data.
 - **Blocked by:** — (HD-001 DECIDED: redact + synthetic fixture)
 - **Files:** per HD-001 outcome — `package.json` (`files`), `docs/background/**`, `data/companies/**`, `test/**` (fixtures), `.gitignore`
@@ -269,7 +271,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-011 — Docs alignment
 
-- **Owner:** Arena · **State:** REVIEW · **Depends on:** T-005 ✔, T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt").
+- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06) · **Depends on:** T-005 ✔, T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt").
 - **Acceptance criteria:**
   - [x] README/DATA-MODEL/ARCHITECTURE beskriver exakt vad som är implementerat: validatorns kontrakt (README "Lägg till ett nytt bidrag" listar obligatoriska fält + op-krav inkl. `countIn` min ≥ 1 — verifierat mot `validateGrant` i `catalog.ts` rad för rad, D-3 stängd); ops med strikt `eq` + närvaro-bara `exists` (D-6, T-005-pass); implicit geografiregel + geo.ts-mängder; `unknownSoftRules`; rekommendation per språk (T-006-pass); katalogräkning 14 (T-007-pass). README "Hur matchningen fungerar"-avsnittet omskrivet till faktiskt beteende.
   - [x] README "VS Code": påstod `http://127.0.0.1:3100` — korrigerat till `http://0.0.0.0:3100` (vad CLI:n faktiskt skriver ut; `startServer` binder 0.0.0.0). T-010 är inte gjort, så anspråket fick följa verkligheten, inte tvärtom.
@@ -279,7 +281,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-012 — Dead-code cleanup
 
-- **Owner:** Arena · **State:** REVIEW · **Depends on:** T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster.
+- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06) · **Depends on:** T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster.
 - **Files:** `src/api/server.ts` (unused re-export, unused `options`), `src/engine/deadlines.ts` (`fmt` lang param), `src/engine/match.ts` (`void lang`), `src/cli.ts:73` (dummy company → call `computeUrgency` directly)
 - **Acceptance criteria:**
   - [x] Alla fyra poster borttagna: `server.ts` — död re-export `export { matchGrant }` bort + oanvänt `options`-argument i `createServer()` (`startServer` anroper `createServer()`, `ServerOptions` finns kvar för `startServer`); `deadlines.ts` — `fmt(dateIso)` (lang-parameter var död, kommentaren säger själv att ISO är entydigt), 8 anropssajter städade; `match.ts` — `followUpQuestions(matches)` utan `lang` + `void lang;` bort; `cli.ts` — `show` anropar `computeUrgency(g, lang)` direkt i stället för en dummy-`matchGrant`.
@@ -290,7 +292,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-013 — Revert `32acea7` (deploy script) via PR
 
-- **Owner:** Arena (branch prepared) · **State:** REVIEW · **Review/merge:** Human
+- **Owner:** Arena (branch prepared) · **State:** DONE · **Review/merge:** Human (PR #1 merged 2026-09-05)
 - **Why:** BL-011 / HD-010. `scripts/deploy-sidecar.sh` + `deploy/salesos-grants.service` install a systemd unit that the script says binds `127.0.0.1` but which actually binds `0.0.0.0` (verified). It also pins `75ea1c2`, which carries R-1/2/3/6/10. A deploy artefact reached `main` without task, owner, PR or review.
 - **Scope:** pure `git revert 32acea7` — no other change. `19cbd02` (`.vscode/`) is left in place. Prepared in a throwaway worktree from `origin/main@19cbd02`, verified (exact inverse; build+tests green), then cherry-picked onto the Arena session branch — Arena is bound to a single branch, so no separate `task/` branch was pushed.
 - **Files:** `scripts/deploy-sidecar.sh` (deleted), `deploy/salesos-grants.service` (deleted)
@@ -339,10 +341,19 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-019 — Engine: region conditions (D-12)
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
-- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
-- **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
+- **Owner:** Arena (impl. on explicit Human queue order 2026-09-06) · **State:** IN_PROGRESS · **Review:** Human merge review
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) makes VGR/Region-Stockholm-style scopes machine-checkable. HD-005 Q6's Göteborg-area exclusion remains Human-only and is **not** encoded here.
+- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts`, `src/catalog.ts`, `data/grants/2026.json`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `README.md`, `test/{match,catalog,smoke}.test.mjs`
+- **Acceptance criteria:**
+  - [ ] `eq` supports string operands in addition to number/boolean with strict equality only: a profile field must be the same primitive type as `rule.value`; mismatched/missing values return `unknown`, never coerced. Existing T-006 invariant preserved (`distributedProfits: 0` → `unknown`, not false).
+  - [ ] `EligibilityRule.value` type + validator contract accept non-empty string values for `eq`; numeric comparisons still require numeric operands and reject strings. Validator has a positive regression test for string `eq`.
+  - [ ] VGR Digitaliseringscheck + Internationaliseringscheck encode the already-sourced `company.region === "Västra Götaland"` hard rule. The customer-visible caveat is updated from "engine checks country only" to "engine checks region, but Göteborg-area exclusion awaits HD-005 Q6". `checkedOn` remains the source verification date; no new funding fact is invented.
+  - [ ] Regression tests cover region `pass` / `fail` / `unknown` for VGR and confirm the Göteborg-area exclusion is still not encoded. A Swedish company outside Västra Götaland becomes `ineligible` for both VGR vouchers; missing `region` becomes `needs-review`.
+  - [ ] Existing binding probes remain true, including the T-006 no-coercion boolean test and the five synthetic `example-sme` status assertions.
+  - [ ] README + DATA-MODEL + ARCHITECTURE describe strict string `eq`, region rules, and the HD-005 Q6 boundary.
+  - [ ] Verification: `npm run build && npm test` = 50/50 + legacy-smoke; 5-TZ matrix (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) green.
+- **Notes:**
+  - 2026-09-06 OpenClaw/Arena: BL-014 is Human-only (Actions settings/billing/rerun). HD-006/HD-007 still block T-009/T-010. Human's queue order therefore prioritises T-019; claimed on fixed Arena branch `arena/01a0744e-salesos-grants` before code.
 
 ---
 

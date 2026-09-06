@@ -2,6 +2,16 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-06 — Arena session `01a0744e`: inventory complete; prior governance carried forward; T-019 claimed
+
+| Item | State |
+|---|---|
+| Branch / base | Fixed branch `arena/01a0744e-salesos-grants`, cut from `origin/main` = `0278e33` (PR #3 merge). Prior-session post-merge governance facts from `arena/01a071b9-salesos-grants` (`bb9f084`, `0f83571`) were cherry-picked here because they were not on this session branch. The user-mentioned local `b158a79` is not present in this clone/object DB; remote prior branch tip is `0f83571`. |
+| Inventory | Mandatory read order completed (`docs/STATUS.md` → `TASKS.md` → `BLOCKERS.md` → `HUMAN-DECISIONS.md`; then `AGENTS.md`). `gh pr list` confirms PR #1/#2/#3 merged; `gh run list` confirms BL-014 still reproduces on `main` and branch pushes. |
+| Local verification | `npm ci --silent && npm test` on `0278e33` + carried-forward governance: **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
+| Register reconciliation | `TASKS.md` now marks PR #3 tasks DONE; active blockers reconciled to **BL-003, BL-007, BL-008, BL-013, BL-014**. HD-005 Q6, HD-006, HD-007, HD-008 remain Human-owned. BL-013 remains only for package shipping of `web/`; main-truth/asBool concerns are closed by PR #3. |
+| Queue decision | BL-014 requires Human Actions/billing/settings/rerun. No VGR Q6 outcome is recorded. HD-006/HD-007 still block T-009/T-010. Therefore Human's queue order selects **T-019 (region scalar-string op)**; claimed IN_PROGRESS before code. |
+
 ## 2026-09-06 — PR #3 MERGED (main `0278e33`) + CI-incident BL-014
 
 | Item | State |

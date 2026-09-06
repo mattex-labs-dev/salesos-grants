@@ -7,49 +7,46 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 
 | Field | Value |
 |---|---|
-| Date | 2026-09-05 |
-| Agent | Arena |
-| Task | T-001 — Governance bootstrap |
-| Branch | `arena/01a06e74-salesos-grants` |
-| Baseline | audited `7141a6e`; branch now rebased onto `main` = `75ea1c2` (HD-009) |
-| Mode | governance files only; **no code / test / data changes** |
+| Date | 2026-09-06 |
+| Agent | Arena/OpenClaw (Arena.ai Agent Mode) |
+| Task | T-019 — Engine: region conditions (scalar-string `eq` / region matching) |
+| Branch | `arena/01a0744e-salesos-grants` |
+| Baseline | `origin/main` = `0278e33` (PR #3 merged) |
+| Mode | Human queue order: BL-014 is Human-owned; no VGR Q6 answer; HD-006/HD-007 still block T-009/T-010 → claim T-019 before code |
 
-## Acceptance criteria (copied from TASKS.md → T-001)
-
-- [x] All seven governance files exist and are tracked.
-- [x] Every task has ID, state, owner slot, review requirement, dependencies, files, acceptance criteria.
-- [x] Every blocking decision from the audit is an `HD-` entry with status `OPEN` and a recommended default.
-- [x] Audit record committed verbatim with reproducible probes.
-- [x] Human acknowledges (HD-000) and answers at least HD-001, HD-003, HD-004. (decided 2026-09-05)
-
-## Pre-flight on baseline (evidence)
+## Inventory evidence
 
 ```
-npm ci && npm run build                       -> OK (Node 22.22.3)
-TZ=UTC              node test/smoke.test.mjs  -> ✔ All smoke tests passed
-TZ=Europe/Stockholm node test/smoke.test.mjs  -> ✔ All smoke tests passed
-TZ=Pacific/Auckland node test/smoke.test.mjs  -> ✖ smoke.test.mjs:80 actual 7 expected 8   (BL-002, tracked)
-git status --short                            -> only governance files (see below)
+Mandatory read order completed: docs/STATUS.md → TASKS.md → BLOCKERS.md → HUMAN-DECISIONS.md; then AGENTS.md.
+gh pr list: PR #1/#2/#3 all MERGED; PR #3 merge commit 0278e33303c80b8c5ab4928a2235a4cc1fd42282.
+gh run list: main run 34001680508 and subsequent branch runs fail at Actions launch (~2 s / zero steps) = BL-014.
+npm ci --silent && npm test -> node-test 50/50 pass, 0 fail, 0 todo + legacy smoke green.
 ```
 
-## Files touched this session
+## T-019 acceptance criteria (working copy)
+
+- [ ] Strict `eq` supports string operands alongside number/boolean; no type coercion.
+- [ ] `EligibilityRule.value` + validator accept non-empty string values for `eq`; numeric ops still reject strings.
+- [ ] VGR Digitaliseringscheck + Internationaliseringscheck encode hard `region === "Västra Götaland"`; Göteborg-area exclusion remains pending HD-005 Q6 and is not encoded.
+- [ ] Tests cover VGR region pass/fail/unknown and preserve T-006/T-008 binding probes.
+- [ ] README, DATA-MODEL, ARCHITECTURE updated for strict string `eq` + region rules + HD-005 Q6 boundary.
+- [ ] `npm run build && npm test` + 5-TZ matrix green.
+
+## Files expected
 
 ```
-AGENTS.md
+src/types.ts
+src/catalog.ts
+src/engine/match.ts
+data/grants/2026.json
+test/catalog.test.mjs
+test/match.test.mjs
+test/smoke.test.mjs
+README.md
+docs/DATA-MODEL.md
+docs/ARCHITECTURE.md
 TASKS.md
 BLOCKERS.md
-HUMAN-DECISIONS.md
 docs/STATUS.md
-docs/ai-development/MULTI_AGENT_WORKFLOW.md
-docs/ai-development/audits/2026-09-05-arena-audit-01.md
 .cursor/EXECUTION_STATUS.md
 ```
-
-## Handoff
-
-- ⛔ **BL-011 / HD-010 open — merges frozen.** `main` received two direct pushes from `agent@arena.local` (not this agent). Revert PR for the deploy script prepared (T-013). OpenClaw: verify `origin/main` tip + author before any worktree; implement READY tasks on branches but do not merge.
-- T-001 **DONE**. HD-000/001/003/004/009 decided; **T-002, T-003, T-008 are READY**.
-- Branch rebased onto `75ea1c2`; `7141a6e` is orphaned history — branch all tasks from `origin/main`.
-- Next actor: **OpenClaw** — assign OpenCode to T-002 first (`task/T-002-tz-safe-deadlines`); T-008 may run in parallel (`task/T-008-pii-redaction`); T-003 after T-002 merges (shared `package.json`).
-- Still pending Human: HD-002, HD-005, HD-006, HD-007, HD-008 (none gate T-002/T-003/T-008).
-- Do not start T-005 and T-006 concurrently (BL-009).
