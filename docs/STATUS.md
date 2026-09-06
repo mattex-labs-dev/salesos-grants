@@ -2,6 +2,15 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-06 — PR #3 MERGED (main `0278e33`) + CI-incident BL-014
+
+| Item | State |
+|---|---|
+| PR #3 | **MERGED 2026-09-06 00:35 UTC** — 21 commits (governance, T-008, T-002, T-003, T-004, T-005, T-006, T-007, T-011, T-012 + PR #2-integration). Effekten på main: `asBool`-tvingningen borttagen (T-006-spec), strikt validator, geografiregeln, countIn/includesAny, geo.ts, `unknownSoftRules`, tvåspråkiga rekommendationer, T-007-katalog (14 poster), T-011/T-012-städningen — samt PR #2:s konsol/persistens/reminders/strategy/aid/outcomes bevarade. |
+| Efter-verifiering av main-tip | `npm ci` + build rent, **node-test 50/50 pass**, legacy-smoke grön; `matchGrant(foundedYear 2023, distributedProfits 0)` → `is-no-profit` = `unknown` (inte tvingad). |
+| **BL-014 (ny, OPEN)** | CI-run på main (`34001680508`) rött: 6/6 job dör ~2 s utan steg; rerun nekas ("workflow file may be broken"). Gren-run med exakt samma YAML var 6/6 grön minuten tidigare → orsak = authorship/trust, inte innehåll. Åtgärd kräver Human (mergea PR #4 via web UI eller web-redigera ci.yml + rerun); efter grönt: sätt de sex `build-test (node, tz)`:na som required (HD-004). |
+| Tasks | 19 definierade · **9 DONE via PR #3** (T-008, T-002, T-003, T-004, T-005, T-006, T-007 — Q6-underpunkt kvar hos Human, T-011, T-012) · T-001/T-013 DONE sen tidigare · BLOCKED: T-009 (HD-006), T-010 (HD-007), T-014…T-019 (varav 14/15/18 delvis levererade via PR #2) |
+
 ## 2026-09-05 (pm) — Arena session `01a071b9`: PR #1 merged; T-006/T-008 binding specs recorded; PR #2 triaged (BL-012/HD-011)
 
 | Item | Value |
