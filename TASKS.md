@@ -248,7 +248,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 
-- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Human (merge) · **Blocked by:** HD-006 ✅
+- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Human (merge) · **Blocked by:** HD-006 ✅ · **PR:** #6 (this branch → `main`)
 - **Why:** B-3: one-shot bootstrap with hard-coded absolute paths and PAT push; target repo already exists; sibling repo does not.
 - **Acceptance criteria:**
   - [x] Per HD-006: script deleted (`git rm scripts/publish-github.sh` — Human approved deletion via "utveckla färdigt" 2026-09-06).
@@ -258,7 +258,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-010 — API hardening
 
-- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Arena (→ Human merge review) · **Blocked by:** HD-007 ✅
+- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Arena (→ Human merge review) · **Blocked by:** HD-007 ✅ · **PR:** #6 (this branch → `main`)
 - **Why:** R-6: no auth, CORS `*`, unbounded body, 500 on malformed JSON, non-object `company` accepted.
 - **Depends on:** T-005 (reuse the validation approach for `CompanyProfile`)
 - **Acceptance criteria:**
