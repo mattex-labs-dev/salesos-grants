@@ -150,8 +150,10 @@ test('P-2/T-019: geography enforced; VGR region eq pass/fail/unknown', () => {
     assert.equal(missing.ruleOutcomes.find((o) => o.ruleId.endsWith('-region')).status, 'unknown', `${id} region unknown`);
     assert.equal(missing.status, 'needs-review', `${id} region unknown status`);
 
-    // Göteborg-area exclusion is deliberately not encoded pending HD-005 Q6.
+    // HD-005 Q6: exclusion is not a rule; it is a catalog notice only.
     assert.ok(!pass.ruleOutcomes.some((o) => /göteborg|gothenburg/i.test(`${o.ruleId} ${o.label.sv} ${o.label.en}`)));
+    assert.match(grant.watchFor.sv, /Notis \(HD-005 Q6/);
+    assert.match(grant.watchFor.sv, /exkluderar inte Göteborg/);
   }
 });
 

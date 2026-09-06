@@ -54,7 +54,7 @@ inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
   Typfel (t.ex. numeriskt värde mot boolesk/strängregel, eller tvärtom) ger
   `unknown` — **ingen 0/1-tvingning och ingen trim/case-fold** (R-1 / T-019).
   Regionvillkor kodas som `eq` mot `company.region` (VGR-checkarna: `"Västra Götaland"`).
-  Göteborg-exklusionen är medvetet **inte** kodad (HD-005 Q6).
+  Göteborg-exklusionen är **inte** kodad: 2026-sidan nämner den inte (HD-005 Q6, 2026-09-07). Notis ligger i båda VGR-posternas `watchFor`; kan tas om senare.
 - **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
   `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
   `excludeApplicantCountry: true` filtrerar eget land **före** räkning

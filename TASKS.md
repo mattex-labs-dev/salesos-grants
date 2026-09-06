@@ -20,7 +20,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
 | T-005 | Catalog validator = `Grant` type = README | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002 (content complete på grenen; se T-005 Notes) | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | REVIEW | Arena | Arena | T-005 ✔ | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 (**endast** Göteborg-exklusionens kodning kvar — beroende på Humans VGR-svar) |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 ✔ (no Göteborg exclusion; notice in catalog) |
 | T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
 | T-009 | Remove/replace `scripts/publish-github.sh` | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Human (merge) | — | HD-006 ✅ |
 | T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Arena (→ Human merge review) | T-005 ✅ | HD-007 ✅ |
@@ -32,7 +32,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. 2026-09-07; PR #4 also open) | Arena (→ Human merge) | T-006 ✔ | HD-005 Q6 (Göteborg exclusion still not encoded) |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. 2026-09-07; PR #4 also open) | Arena (→ Human merge) | T-006 ✔ | HD-005 Q6 ✔ |
 
 Owners in parentheses are *recommended*, not yet claimed.
 

@@ -74,7 +74,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. Accept 5 (EIC window 4 Nov; equity 1–10 M€; TRL rule 5 → 6?)
   6. **Does the VGR Göteborg-area exclusion still apply in 2026?** (Decides whether affärsutvecklingscheck is a phase-1 recommendation for Göteborg customers at all.)
 - **Recommended default:** accept rows 1–5 as verified against primary sources; row 6 requires a call/e-mail to `foretagsfinansiering@vgregion.se` — agents cannot resolve it.
-- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session 01a071b9) — rows 1–5 ✔; row 6 still OPEN
+- **Status:** DECIDED (rows 1–5 2026-09-05; row 6 2026-09-07, Human: encode 2026 pages, revisit later)
 - **Outcome (rows 1–5, confirmed):**
   1. ✔ Innovativa Startups: opening **2026-10-12**, label ≤ 10 anställda, add ≤ 10-years company-age rule.
   2. ✔ Interreg ÖKS: partner from **another** programme country (SE/DK/NO ∖ applicant), hard; `fundingRate` 0.6 for SE (+ note 50 % NO).
@@ -168,4 +168,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
-| HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
+| HD-005 | 2026-09-05 / 2026-09-07 | Rows 1–5 ✔; row 6: **no Göteborg exclusion encoded** (absent from 2026 pages); notice in catalog; revisit later |
