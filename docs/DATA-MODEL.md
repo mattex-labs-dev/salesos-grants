@@ -38,7 +38,7 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 | `id` | Unik **inom bidraget** (dubbletter avvisas); bidrags-id är dessutom unikt mellan filer (`loadGrants` kastar) |
 | `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
 | `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
-| `value` | Operand för `eq` — **number \| boolean** (T-005, R-1); numerisk kortform för `lt/lte/gt/gte` |
+| `value` | Operand för `eq` — **number \| boolean \| string** (T-005/R-1 + T-019); numerisk kortform för `lt/lte/gt/gte` |
 | `min`/`max` | Numeriska gränser (`between` kräver båda) |
 | `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
 | `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
@@ -48,16 +48,26 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 `exists` är en ren **närvarokontroll** (fältet finns och är inte null); den säger
 inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
 
-### Operatörsemantik (T-006)
+### Operatörsemantik (T-006/T-019)
 
-- **Boolesk `eq`** jämför strict (`===`) mot boolean-fält; numeriskt värde mot
-  boolesk regel (eller tvärtom) ger `unknown` — **ingen 0/1-tvingning** (R-1).
+- **`eq` är strikt (`===`) för number, boolean och string.** En regel med boolean-värde
+  matchar bara boolean-fält, en numerisk regel bara number-fält och en strängregel bara
+  string-fält. Typmismatch eller saknat fält ger `unknown` — **ingen 0/1-tvingning**,
+  trimning, case-folding eller synonymmatchning (R-1/T-019).
 - **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
   `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
   `excludeApplicantCountry: true` filtrerar eget land **före** räkning
   (tyst bortfall — kräver inget nytt profilfält). Regeln räknar **distinkta**
   träffar; `countIn` pass när antal ≥ `min` (default 1), `includesAny` ≥ 1.
   `ANY` är särbehandlad: varje landtoken i listan räknas (icke-tom lista räcker).
+
+### Regionvillkor (T-019)
+
+Regionvillkor kodas som vanliga `EligibilityRule`-poster med `field: "region"`,
+`op: "eq"` och ett exakt strängvärde, t.ex. `"Västra Götaland"`. Regeln kan vara
+`hard`: fel region gör bidraget `ineligible`, saknad region gör det `needs-review`.
+VGR-checkarna använder detta för arbetsställe i Västra Götaland. Göteborgsområdets
+eventuella exklusion (HD-005 Q6) är fortfarande Human-pending och är inte kodad.
 
 ### Implicit geografiregel (T-006)
 
@@ -73,7 +83,8 @@ hård-regel-semantiken — ett geografi-fail överrider missade mjuka krav.
 något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
 `type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
 en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
-brister i op-kraven ovan. Dubbletter av `Grant.id` mellan filer avvisas av
+brister i op-kraven ovan (inkl. att `eq` kräver number/boolean/icke-tom string
+medan numeriska op kräver numeriska gränser). Dubbletter av `Grant.id` mellan filer avvisas av
 `loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
 14 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar).
 

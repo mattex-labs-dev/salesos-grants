@@ -64,6 +64,10 @@ assert.equal(byId['eic-accelerator'].status, 'needs-review');
 // interreg: oks-partners is countIn since T-006 -> missing partner array = hard unknown
 assert.equal(byId['interreg-oks'].status, 'needs-review');
 
+// T-019: VGR vouchers now enforce region; missing region is hard unknown
+assert.equal(byId['vgr-digitaliseringscheck'].status, 'needs-review');
+assert.equal(byId['vgr-digitaliseringscheck'].ruleOutcomes.find((o) => o.ruleId === 'vgdc-region').status, 'unknown');
+
 // status sorting: eligible first, ineligible last
 const statusOrder = { eligible: 0, conditional: 1, 'needs-review': 2, ineligible: 3 };
 const ranks = result.matches.map((m) => statusOrder[m.status]);
@@ -73,13 +77,11 @@ assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b), 'matches must be sorte
 assert.ok(result.followUpQuestions.length >= 2, 'expected follow-up questions');
 
 // --- matching: big company -> hard fails ---
-const bigCo = { ...sparseCo, id: 'big', name: 'BigCo', employees: 500, revenue: 500000000, trlEstimate: 7 };
+const bigCo = { ...sparseCo, id: 'big', name: 'BigCo', region: 'Västra Götaland', employees: 500, revenue: 500000000, trlEstimate: 7 };
 const bigResult = matchGrants(bigCo, grants, 'en', NOW);
 const bigById = Object.fromEntries(bigResult.matches.map((m) => [m.grantId, m]));
 assert.equal(bigById['vinnova-innovativa-startups-2026'].status, 'ineligible');
-// T-007: affarsutvecklingscheckar split into the two VGR vouchers; their caps are soft
-// priorities now (<50 employees prioritised), so a 500-employee profile -> conditional
-// (region condition is prose-only until T-019 / finding D-12)
+// T-019: VGR region passes here; caps are soft priorities, so a 500-employee profile -> conditional
 assert.equal(bigById['vgr-digitaliseringscheck'].status, 'conditional');
 assert.equal(bigById['vgr-internationaliseringscheck'].status, 'conditional');
 // eic: trl 7 passes the hard rule, but 500 employees fails the soft SME rule -> conditional
@@ -120,9 +122,10 @@ assert.ok(profileCompleteness(spark).score >= 90, 'spark should be nearly comple
 const sparkMatch = matchGrants(spark, grants, 'sv', NOW);
 const sparkById = Object.fromEntries(sparkMatch.matches.map((m) => [m.grantId, m]));
 assert.equal(sparkById['vinnova-innovativa-startups-2026'].status, 'eligible', 'complete small startup should be eligible');
-// T-007 split: both VGR vouchers (soft priorities all pass; region is prose-only, D-12)
-assert.equal(sparkById['vgr-digitaliseringscheck'].status, 'eligible');
-assert.equal(sparkById['vgr-internationaliseringscheck'].status, 'eligible');
+// T-019: Nordic Spark is a Stockholm profile, so Västra Götaland vouchers fail the hard region rule.
+assert.equal(sparkById['vgr-digitaliseringscheck'].status, 'ineligible');
+assert.equal(sparkById['vgr-digitaliseringscheck'].ruleOutcomes.find((o) => o.ruleId === 'vgdc-region').status, 'fail');
+assert.equal(sparkById['vgr-internationaliseringscheck'].status, 'ineligible');
 
 const industriMatch = matchGrants(industri, grants, 'en', NOW);
 const industriById = Object.fromEntries(industriMatch.matches.map((m) => [m.grantId, m]));

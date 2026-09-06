@@ -105,9 +105,12 @@ enkelpråkiga där `lang` valts.
   Saknas landet i profilen blir utfallet `unknown`, aldrig ett falskt avslag. Namngivna
   mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`) underhålls
   på ett enda ställe: `src/engine/geo.ts`.
-- Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal),
-  `countIn`/`includesAny` räknar distinkta partnerländer och kan exkludera sökandens
-  eget land (`excludeApplicantCountry`).
+- Regionala villkor kan uttryckas som hård `eq` mot `CompanyProfile.region` (t.ex.
+  `Västra Götaland`). Saknas region blir utfallet `unknown`; fel region blir `ineligible`.
+  Göteborgsområdets eventuella VGR-exklusion är **inte** kodad förrän HD-005 Q6 besvarats.
+- Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal,
+  sträng mot sträng), `countIn`/`includesAny` räknar distinkta partnerländer och kan
+  exkludera sökandens eget land (`excludeApplicantCountry`).
 - Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
   `unknownSoftRules` berättar hur många mjuka krav som är oprövade.
 - Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
@@ -127,7 +130,7 @@ mängder), `eligibility[]`, `bestFor.sv/en`, `watchFor.sv/en`, `fitTags[]`,
 Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
-`value` (number|boolean); `lt/lte/gt/gte` kräver `value` eller `min`/`max`;
+`value` (number|boolean|string); `lt/lte/gt/gte` kräver numeriskt `value` eller `min`/`max`;
 `countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`).
 Se `docs/DATA-MODEL.md` för hela kontraktet.
 

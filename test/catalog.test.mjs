@@ -84,7 +84,7 @@ test('duplicate grant id across files rejected at loadGrants()', () => {
   assert.throws(() => loadGrants(tmp), /Duplicate grant id 'fx-empty-sources'/);
 });
 
-test('validator accepts the T-006 ops (names agreed per BL-009): countIn / includesAny / boolean eq', () => {
+test('validator accepts set ops + strict eq values (boolean/string); numeric ops reject strings', () => {
   const entry = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'fx-empty-sources.json'), 'utf8'));
   entry.id = 'adhoc-new-ops';
   entry.sources = ['https://example.com/call'];
@@ -92,6 +92,16 @@ test('validator accepts the T-006 ops (names agreed per BL-009): countIn / inclu
     { id: 'r1', field: 'partnersCountries', op: 'countIn', values: ['INTERREG_OKS'], min: 1, excludeApplicantCountry: true, severity: 'hard', label: { sv: 'a', en: 'b' } },
     { id: 'r2', field: 'markets', op: 'includesAny', values: ['EU'], severity: 'soft', label: { sv: 'a', en: 'b' } },
     { id: 'r3', field: 'distributedProfits', op: 'eq', value: false, severity: 'soft', label: { sv: 'a', en: 'b' } },
+    { id: 'r4', field: 'region', op: 'eq', value: 'Västra Götaland', severity: 'hard', label: { sv: 'a', en: 'b' } },
   ];
   assert.doesNotThrow(() => validateGrant(entry));
+
+  const badNumeric = {
+    ...entry,
+    id: 'adhoc-string-numeric-op',
+    eligibility: [
+      { id: 'r1', field: 'region', op: 'gte', value: 'Västra Götaland', severity: 'hard', label: { sv: 'a', en: 'b' } },
+    ],
+  };
+  assert.throws(() => validateGrant(badNumeric), /gte requires numeric value/);
 });

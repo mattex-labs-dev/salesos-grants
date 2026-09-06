@@ -164,12 +164,13 @@
       "fundingRate": 0.5,
       "recurring": true,
       "eligibility": [
+        { "id": "vgdc-region", "field": "region", "op": "eq", "value": "Västra Götaland", "severity": "hard", "label": { "sv": "Arbetsställe i Västra Götaland", "en": "Place of business in Västra Götaland" } },
         { "id": "vgdc-prio-size", "field": "employees", "op": "lte", "value": 49, "severity": "soft", "label": { "sv": "Prioriteras: färre än 50 anställda", "en": "Prioritised: fewer than 50 employees" } },
         { "id": "vgdc-staff", "field": "employees", "op": "gte", "value": 1, "severity": "soft", "label": { "sv": "Minst en helårsanställd", "en": "At least one full-year employee" } },
         { "id": "vgdc-revenue", "field": "revenue", "op": "gte", "value": 3000000, "severity": "soft", "label": { "sv": "Nettoomsättning minst 3 Mkr (tumregel)", "en": "Net revenue of at least SEK 3M (rule of thumb)" } }
       ],
       "bestFor": { "sv": "Att köpa in extern digitaliseringskompetens (analys, strategi, genomförande) i ett etablerat bolag i Västra Götaland.", "en": "Buying in external digitalisation expertise (analysis, strategy, implementation) for an established company in Västra Götaland." },
-      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs (regionsvillkoret prövas i handläggningen – matchningen prövar i dagsläget bara land). Bifoga årsredovisningar och revisionsberättelser för de två senaste åren samt offerter. Handläggningspaus 15 jun–15 aug och 15 dec–15 jan; ansökan via Tillväxtverkets portal Min ansökan.", "en": "A place of business in Västra Götaland is required (the region condition is assessed during processing – matching currently checks country only). Attach annual reports and audit reports for the last two years plus quotations. No processing 15 Jun–15 Aug and 15 Dec–15 Jan; apply via Tillväxtverket's portal Min ansökan." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas nu maskinellt när profilen har regionfält. Göteborgsområdets eventuella exklusion är inte kodad; HD-005 Q6 inväntar VGR-svar. Bifoga årsredovisningar och revisionsberättelser för de två senaste åren samt offerter. Handläggningspaus 15 jun–15 aug och 15 dec–15 jan; ansökan via Tillväxtverkets portal Min ansökan.", "en": "A place of business in Västra Götaland is required and is now checked by the engine when the profile has a region field. Any Gothenburg-area exclusion is not encoded; HD-005 Q6 awaits VGR's answer. Attach annual reports and audit reports for the last two years plus quotations. No processing 15 Jun–15 Aug and 15 Dec–15 Jan; apply via Tillväxtverket's portal Min ansökan." },
       "fitTags": ["digitalisering", "ai", "externkompetens", "sme", "vgr"],
       "phase": 1,
       "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/digitaliseringscheck/",
@@ -190,11 +191,12 @@
       "fundingRate": 0.5,
       "recurring": true,
       "eligibility": [
+        { "id": "vgic-region", "field": "region", "op": "eq", "value": "Västra Götaland", "severity": "hard", "label": { "sv": "Arbetsställe i Västra Götaland", "en": "Place of business in Västra Götaland" } },
         { "id": "vgic-prio-size", "field": "employees", "op": "lte", "value": 49, "severity": "soft", "label": { "sv": "Prioriteras: färre än 50 anställda", "en": "Prioritised: fewer than 50 employees" } },
         { "id": "vgic-staff", "field": "employees", "op": "gte", "value": 1, "severity": "soft", "label": { "sv": "Minst en helårsanställd", "en": "At least one full-year employee" } }
       ],
       "bestFor": { "sv": "Marknadsundersökningar och strategiarbete inför etablering på nya exportmarknader (t.ex. Danmark/Norge).", "en": "Market studies and strategy work ahead of entry into new export markets (e.g. Denmark/Norway)." },
-      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs (regionsvillkoret prövas i handläggningen – matchningen prövar i dagsläget bara land). Bifoga årsredovisningar för de två senaste åren samt offert från konsulten. Helhetsbedömning görs; hållbarhetsnytta prioriteras. Löpande ansökan via portalen Min ansökan.", "en": "A place of business in Västra Götaland is required (assessed during processing – matching currently checks country only). Attach the last two annual reports plus the consultant's quotation. Applications are judged as a whole; sustainability benefits are prioritised. Rolling applications via the Min ansökan portal." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas nu maskinellt när profilen har regionfält. Göteborgsområdets eventuella exklusion är inte kodad; HD-005 Q6 inväntar VGR-svar. Bifoga årsredovisningar för de två senaste åren samt offert från konsulten. Helhetsbedömning görs; hållbarhetsnytta prioriteras. Löpande ansökan via portalen Min ansökan.", "en": "A place of business in Västra Götaland is required and is now checked by the engine when the profile has a region field. Any Gothenburg-area exclusion is not encoded; HD-005 Q6 awaits VGR's answer. Attach the last two annual reports plus the consultant's quotation. Applications are judged as a whole; sustainability benefits are prioritised. Rolling applications via the Min ansökan portal." },
       "fitTags": ["internationalisering", "export", "externkompetens", "sme", "vgr"],
       "phase": 1,
       "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/internationaliseringscheck/",

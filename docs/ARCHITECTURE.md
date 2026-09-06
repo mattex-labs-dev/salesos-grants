@@ -36,8 +36,8 @@ src/
     geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
                             HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
-                            implicit geografiregel + countIn/includesAny +
-                            strikt boolesk eq (ingen 0/1-tvingning);
+                            implicit geografiregel + region-eq + countIn/includesAny +
+                            strikt eq för boolean/number/string (ingen 0/1-tvingning);
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar
@@ -73,8 +73,11 @@ CompanyProfile ──┐
 Grant[] ─────────┘     0. implicit geografiregel (hård): grant.geography måste
                           täcka company.country; land saknas → unknown (inte fail)
                        1. utvärdera EligibilityRule[] mot profilfält (dot-path)
-                          - värde saknas  → 'unknown' (äldre fälttyp → unknown,
-                            aldrig 0/1-tvingning mot booleska regler)
+                          - värde saknas eller har fel primitiv typ → 'unknown'
+                            (aldrig 0/1-tvingning mot booleska regler; ingen
+                            strängnormalisering/case-folding för region)
+                          - eq på string används för regionvillkor (T-019), t.ex.
+                            VGR: company.region måste vara exakt "Västra Götaland"
                           - countIn/includesAny: mängder expanderas via geo.ts;
                             excludeApplicantCountry = partner måste sitta i annat land
                           - hard + fail   → ineligible
@@ -116,16 +119,16 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-Levererat i main via PR #2 (merge 2026-09-05) — motsvarande tasks speglas i TASKS.md:
+Infört i kodbasen via PR #2/PR #3 och T-019 — motsvarande tasks speglas i TASKS.md:
 
 - [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
 - [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default) — T-015
 - [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
 - [x] Poängvikter (ScoreWeights-parametrar) — T-018
+- [x] Motorstöd för regionvillkor via strikt sträng-`eq` — T-019 (Göteborg-exklusion väntar fortfarande på HD-005 Q6)
 
 Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
 Human prioriterar dem):
 
 - **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
-- **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)

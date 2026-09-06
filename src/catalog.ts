@@ -72,7 +72,7 @@ function validateRule(rule: unknown, path: string, at: (field: string, problem: 
       if (!hasNumber(r.min) || !hasNumber(r.max)) at(path, 'between requires numeric min and max');
       break;
     case 'eq':
-      if (!hasNumber(r.value) && typeof r.value !== 'boolean') at(path, 'eq requires value (number or boolean)');
+      if (!hasNumber(r.value) && typeof r.value !== 'boolean' && !isNonEmptyString(r.value)) at(path, 'eq requires value (number, boolean or non-empty string)');
       break;
     case 'lt':
     case 'lte':
