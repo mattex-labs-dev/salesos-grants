@@ -195,8 +195,8 @@ Godkänd kodning = Human ✔ på raden **och** inga öppna luckor som rör hard-
 
 | WP | Vad | Blockerad av | Resultat |
 |---|---|---|---|
-| **WP0** | Detta dokument | — | T-020 utredning |
-| WP1 | Källblad DK (`d11-sources-dk.md`) | — | Innobooster + Virksomhedsguiden-index + SMV:Digital 2026-status |
+| **WP0** | Detta dokument | — | T-020 utredning — **klar 2026-09-06** |
+| **WP1** | Källblad DK (`d11-sources-dk.md`) | — | **klar 2026-09-06** — Innobooster 4. pulje primär; SMV:Digital lucka |
 | WP2 | Källblad NO | — | Innovasjon Norge + Forskningsrådet + SkatteFUNN. NORSIS förblir stängd |
 | WP3 | Källblad FI | — | Business Finland call-sida (inte nyheten) + elinvoimakeskus |
 | WP4 | HD-012 besvarad | Human | Q1–Q6 |

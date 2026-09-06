@@ -363,6 +363,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] T-016 avgränsad (språk ≠ land).
 - **Notes:**
   - 2026-09-06 Arena session `01a07461`: WP0 levererad. «Kör nästa» efter merge = WP1 källblad DK (se planen §6). Kodning = WP6, efter HD-012.
+  - 2026-09-06 Arena (samma session, Human «Kör nästa automatiskt efter commit and push»): **WP1 levererad** i `docs/design/d11-sources-dk.md`. Innobooster 4. pulje öppen t.o.m. 2026-10-15 kl 12 (primär); hubben sade «lukket» — puljesida vinner. SMV:Digital = lucka (ingen 2026-primärsida). Eurostars dupliceras inte (IFD-tak EUR 300k/partner noterat för ev. `watchFor` på befintlig post). Innofounder stängd + CMS-datumfel «35. august» ej kodat. `data/grants/` orörd. PDF-retningslinjer länkade men inte sidlästa (sandbox-TLS); kodning kräver PDF-pass.
 
 ---
 
