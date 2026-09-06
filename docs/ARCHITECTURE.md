@@ -14,7 +14,7 @@
 
 ```
 data/                       innehåll (bidragskatalog, företagsprofiler, mallar)
-  ├── grants/<år>.json      katalogposter med behörighetsregler + källor
+  ├── grants/*.json         katalogposter (idag `2026.json`; D11 planerar `<land>-<år>.json`)
   ├── companies/*.json      exempel-/kundprofiler (seed)
   └── runtime/              skrivbar persistens (gitignore: ansökningar, profil-edits)
 
@@ -126,6 +126,7 @@ Levererat i main via PR #2 (merge 2026-09-05) — motsvarande tasks speglas i TA
 Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
 Human prioriterar dem):
 
-- **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
+- **T-016** fler *språk* (`LocalizedText` är redo för fler nycklar än sv/en) — inte samma sak som landkataloger
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
 - **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)
+- **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg i `docs/design/d11-nordic-catalog-investigation.v1.md`; kodning gated av HD-012
