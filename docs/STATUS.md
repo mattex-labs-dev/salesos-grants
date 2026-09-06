@@ -2,6 +2,39 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-05 (pm) — Arena session `01a071b9`: PR #1 merged; T-006/T-008 binding specs recorded; PR #2 triaged (BL-012/HD-011)
+
+| Item | Value |
+|---|---|
+| Branch / HEAD | `arena/01a071b9-salesos-grants`, cut from `origin/main` = **`51596ad`** (merge of PR #1) |
+| Verification (handoff step 1) | **PR #1 MERGED** 2026-09-05 04:03 UTC by Human → **T-013 DONE**, BL-011(b) ✔. Branch protection: API still 403 — cannot verify `protected=true`, treated as enabled per HD-010(4) (BL-011(a) open). `origin/main` tip authored by `GuyverX2` — **no new `agent@arena.local` commits on `main`** |
+| Handoff note | Previous session's `docs/ai-development/NEXT-SESSION-BRIEF.md` (local commit `8b9cc62`) never reached GitHub → its §2/§3 were **recreated and re-verified in this session, now binding in `TASKS.md` under T-006 / T-008** |
+| HD-005 | Rows **1–5 confirmed ✔** by Human → T-006 fact-unblocked (still needs T-005); T-007 gated only on Q6 (Human e-mails `foretagsfinansiering@vgregion.se` re Göteborg exclusion) |
+| T-006 spec | Ops `countIn`/`includesAny` + named sets (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY`), boolean `eq` (no 0/1 coercion), implicit `geography` rule, re-encoding map for all 8 `exists` rules, corrected probes **P-1…P-5** (Formkök delta: only `interreg-oks` → `ineligible`; Eurostars stays `eligible` — PL/LT/LV are Eurostars countries). Op names pre-agreed for T-005 |
+| T-008 fixture | Canonical `data/companies/example-sme.json` spec + **5 stable status assertions** (verified 5/5 × 5 TZ × 2 `now` against engine @ `51596ad`) + must-not-assert list (no urgency, no `affarsutvecklingscheckar`, no follow-up-set asserts, no sv≡en, no scores, `>= 13` grants) |
+| PR #2 | OPEN, untasked (`6792c41`): agent console + pipeline + deadline radar + web/ assets; overlaps T-002/T-006/T-008/T-010 unclaimed → **BL-012 / HD-011 OPEN** (recommend: hold, do not merge). Merging it would *not* re-land the reverted deploy script |
+| Tasks | 19 defined (T-014…T-019 new, from the converted roadmap + D-12) · **9 REVIEW (T-008, T-002, T-003, T-004, T-005, T-006, T-007, T-011, T-012 — Arena impl. on explicit Human direction, all in PR #3)** · 8 BLOCKED (T-009 HD-006, T-010 HD-007, T-014…T-019 — varav T-014/T-015/T-018 delvis levererade i main via PR #2; T-007's Göteborg-exclusion sub-item still awaits HD-005 Q6) · 2 DONE (T-001, T-013) |
+| **PR #2 integrerad** | **2026-09-06: Human merged PR #2 (`2e5e640`) trots HD-011-hold → PR #3 mergelöst med union: T-006-specen vinner (ingen `asBool`, strikt eq bevaras, geografi-regel + countIn + partsFor + unknownSoftRules), PR #2:s funktioner behållna (agents/web/persist/reminders/ics/strategy/aid/outcomes/checklists/static + 2 syntetiska profiler). Svit 50/50 + legacy-smoke grön × 5 TZ; kundprob 11/2/1/0. `main` bär `asBool` tills PR #3 merge:as — se BL-013. Full resolution-logg: TASKS.md §"Integrering av PR #2".** |
+| T-003 evidence | `npm i github:GuyverX2/salesos-grants#<branch>` i scratchprojekt → `require('@salesos/grants')` OK (13 grants; `prepare` byggde `lib/`). Sandbox-anm.: codeload-nedladdning kräver `NODE_EXTRA_CA_CERTS` (e2b-proxy-CA); git+file:// bevisade samma mekanism offline |
+| T-002 evidence | TZ loop `UTC · Europe/Stockholm · Pacific/Auckland · Etc/GMT-14 · Etc/GMT+12` → **26/26 green each**; P-5 ranking byte-identical (TZ=UTC); draft byte-identical for fixed `now`; D-8 assertion todo-marked, not locked in; **BL-002 CLOSED** |
+| Pending Human | **Merge PR #3**, **HD-011** (PR #2), **HD-005 row 6** (VGR e-mail), HD-002, HD-006, HD-007, HD-008 |
+
+### Routing for OpenClaw (next session) — from the handoff, confirmed
+
+| Order | Task | Owner | Branch | Notes |
+|---|---|---|---|---|
+| **1** | **T-008** PII redaction + synthetic fixture | ~~OpenCode~~ **Arena impl.** (Human direction) | `arena/01a071b9-salesos-grants` (branch-locked, T-013 pattern) | **→ REVIEW in PR #3** (carries governance commit + T-008 commit); AC ticked with evidence in TASKS.md; Human review substitutes for Arena review |
+| **2** | ~~**T-002**~~ → **REVIEW** | Arena impl. (Human direction) | `arena/01a071b9-salesos-grants` | in PR #3; AC evidence in TASKS.md |
+| 3 | ~~T-003~~ → **REVIEW** | Arena impl. | `arena/01a071b9-salesos-grants` | i PR #3 (`cacd1d5`); git-install verifierad |
+| 4 | ~~T-004~~ → **REVIEW** | Arena impl. (Human direction; se dep-undantaget i TASKS.md) | `arena/01a071b9-salesos-grants` | i PR #3 (`fc7b1cf`); push-run `33972942792` + PR-run `33972944685`: **6/6 gröna** + GitGuardian ✔. Kvar: Human markerar `build-test` required på `main` efter merge (HD-004) |
+| 5 | ~~T-005~~ → **REVIEW** | Arena impl. (Human direction, dep-undantag loggat) | `arena/01a071b9-salesos-grants` | strikt validator + 11 negativa fixturer + dubblett-avvisning + T-006-ops accepterade; katalogen orörd (13/13); P-5 identisk mot `origin/main`; TZ-loop 42/42 × 5 |
+| 6 | ~~T-006~~ → **REVIEW** | Arena impl. (Human direction, dep-undantag loggat) | `arena/01a071b9-salesos-grants` | geo.ts (EU/EEA/INTERREG_OKS/EUROSTARS-37/HE_ASSOCIATED-23/ANY), boolesk eq, countIn/includesAny, implicit geo-regel, unknownSoftRules, tvåspråkig recommendation; P-1..P-5 gröna; Formkök-probe = 9/3/1/0 exakt som korrigerad spec; TZ × 5 grön |
+| 7 | ~~T-007~~ → **REVIEW** (Q6-underpunkt öppen) | Arena impl. (Human direction, dep-undantag loggat) | `arena/01a071b9-salesos-grants` | D-8 fixad (opens 2026-10-12, TODO-test ersatt med riktiga assertioner), D-9 (1–10 M€), D-10 (fundingRate 0.6 + NO-not), D-11-split (affarsutvecklingscheckar → vgr-digitaliseringscheck + vgr-internationaliseringscheck, 13→14, Stockholm-fakta borta, **ingen Göteborg-exklusion kodad** — Q6 öppen), 1b-label "Max 10", 1c-åldersregel (gte 2016 + caveat), TRL 5→6 lämnat som Human-val; nytt fynd D-12 (region ej maskinellt prövbart); svit 49/0/0 × 5 TZ; Formkök = 11/2/1/0 |
+| 8 | ~~T-012~~ → **REVIEW** | Arena impl. (Human direction, dep-undantag loggat) | `arena/01a071b9-salesos-grants` | 4 döda poster borta (serverts re-export + options, fmt lang-param, void lang, cli dummy company → computeUrgency direkt); index.ts-exportyta orörd; svit 49/0/0 |
+| 9 | ~~T-011~~ → **REVIEW** | Arena impl. (Human direction, dep-undantag loggat) | `arena/01a071b9-salesos-grants` | D-3/D-6 stängda (README-kontrakt = validator = DATA-MODEL); VS Code-påstående 127.0.0.1:3100 → 0.0.0.0:3100 (verkligheten); roadmap-bullets → T-014…T-019 |
+| 6 | T-006 (Codex) / T-007 | Codex / OpenCode | — | T-006 startbar efter PR #3-merge: bindande spec klar, validator tar de nya op:en. T-007 väntar även på HD-005 Q6 |
+| 6 | T-006 (Codex) / T-007 | Codex / OpenCode | — | binding specs in TASKS.md; never concurrent with T-005; T-007 waits on HD-005 Q6 only for the exclusion encoding |
+
 ## 2026-09-05 (incident) — Arena: unreviewed pushes to `main` by an unregistered actor (BL-011 / HD-010)
 
 | Item | Value |

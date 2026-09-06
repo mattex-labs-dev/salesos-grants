@@ -1,8 +1,10 @@
 name: CI
 
+# T-004: run on every branch push (task branches get signal too) + PRs to main.
+# Matrix: Node {20, 22} (policy HD-003/HD-009; 18 is EOL) x TZ —
+# the suite must be identical under any process timezone (T-002 / R-10).
 on:
   push:
-    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,8 +13,12 @@ jobs:
   build-test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [18, 20]
+        node-version: [20, 22]
+        tz: [UTC, Europe/Stockholm, Pacific/Auckland]
+    env:
+      TZ: ${{ matrix.tz }}
     steps:
       - uses: actions/checkout@v4
       - name: Use Node.js ${{ matrix.node-version }}
@@ -23,5 +29,9 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
-      - name: Smoke tests
-        run: node test/smoke.test.mjs
+      - name: Test (node --test; TZ=${{ matrix.tz }})
+        run: npm test
+      - name: CLI smoke
+        run: |
+          node lib/cli.js list >/dev/null
+          node lib/cli.js match data/companies/example-sme.json --lang sv >/dev/null

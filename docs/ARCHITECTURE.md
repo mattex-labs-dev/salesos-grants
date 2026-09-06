@@ -31,8 +31,14 @@ src/
   persist.ts                JSON-lager för företag, pipeline, webhooks
   agents.ts                 orkestrering av sex specialistagenter
   engine/
-    deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar)
-    match.ts                regelutvärdering (hard/soft/unknown, även boolean) → status + poäng
+    deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar);
+                            kalenderdatum i Europe/Stockholm (se DATA-MODEL.md)
+    geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
+                            HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
+    match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
+                            implicit geografiregel + countIn/includesAny +
+                            strikt boolesk eq (ingen 0/1-tvingning);
+                            valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar
     briefing.ts             talbar/skrivbar lägesbild
@@ -64,8 +70,13 @@ Sex samverkande agenter, samma kärna som biblioteket:
 ```
 CompanyProfile ──┐
                  ├─► matchGrants() ─► per bidrag:
-Grant[] ─────────┘     1. utvärdera EligibilityRule[] mot profilfält (dot-path)
-                          - värde saknas  → 'unknown'
+Grant[] ─────────┘     0. implicit geografiregel (hård): grant.geography måste
+                          täcka company.country; land saknas → unknown (inte fail)
+                       1. utvärdera EligibilityRule[] mot profilfält (dot-path)
+                          - värde saknas  → 'unknown' (äldre fälttyp → unknown,
+                            aldrig 0/1-tvingning mot booleska regler)
+                          - countIn/includesAny: mängder expanderas via geo.ts;
+                            excludeApplicantCountry = partner måste sitta i annat land
                           - hard + fail   → ineligible
                           - hard + unknown→ needs-review
                           - soft + fail   → conditional
@@ -74,7 +85,21 @@ Grant[] ─────────┘     1. utvärdera EligibilityRule[] mot p
                     ─► sorterat MatchResult + följdfrågor (unknown-regler)
 ```
 
-### Designbeslut: okänt ≠ godkänt
+### Designbeslut: okänt ≠ godkänt (och R-4:s räknare)
+
+Om ett krav inte kan utvärderas (värde saknas i profilen) statusas matchningen som
+`needs-review` (hård regel) eller lämnas orörd (mjuk regel) och kravet lyfts som
+**följdfråga**. `GrantMatch.unknownSoftRules` (T-006/R-4) räknar de *mjuka* okända
+kraven så att en yta kan visa "behörig med reservation" utan att tolka
+`ruleOutcomes`. **Status ändras medvetet inte** av den: att låta mjuka okända
+räknas in i status skulle tyst ändra kundbesked i varje profil med luckor, och
+skulle kollidera med de TI-oberoende fix-punkterna i testsviten — osäkerheten är
+redan synlig via följdfrågorna.
+
+### Tvåspråkiga rekommendationer (R-5)
+
+`recommendation.sv` och `.en` byggs var för sig i respektive språk (regel-etiketter
+och rek-strängar väljs per språk) — aldrig samma sträng i båda fälten.
 
 Om ett krav inte kan utvärderas (värde saknas i profilen) statusas matchningen som
 `needs-review` och kravet lyfts som **följdfråga** i resultatet. Det gör modulen
@@ -91,10 +116,16 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-- [x] Persistens: ansökningar och status per företag (`data/runtime`)
-- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default)
-- [x] Agentkonsol + Strategen (fas 1–3)
-- [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
-- [x] Utvärdering: poängvikter från beviljad/avslag
-- [ ] Fler länder/språk: LocalizedText är redo för fler nycklar än sv/en
-- [ ] AI-stöd: auto-fyllnad av `CompanyProfile` från bolagsdata (t.ex. Bolagsverket/UC)
+Levererat i main via PR #2 (merge 2026-09-05) — motsvarande tasks speglas i TASKS.md:
+
+- [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
+- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default) — T-015
+- [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
+- [x] Poängvikter (ScoreWeights-parametrar) — T-018
+
+Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
+Human prioriterar dem):
+
+- **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
+- **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
+- **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)

@@ -15,7 +15,7 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `amount` | objekt | `{ min?, max?, currency, note? }` |
 | `fundingRate` | 0–1 | Finansieringsgrad när den är fast (t.ex. 0.5) |
 | `durationMonths` | objekt | `{ min?, max? }` |
-| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum) |
+| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum — se datumsemantik nedan) |
 | `recurring` | bool | Återkommer omgången? Påverkar meddelande när stängd |
 | `eligibility` | EligibilityRule[] | Behörighetsregler (se nedan) |
 | `bestFor`, `watchFor` | LocalizedText | När det passar / vad man ska kolla på |
@@ -23,16 +23,59 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `phase` | 1\|2\|3 | Redaktionell rekommendation: nu / i vinter / långsiktigt |
 | `url`, `sources`, `checkedOn` | — | Officiell länk, källor och senaste kontroll datum |
 
+#### Datumsemantik för `applicationWindow` (beslut 2026-09-05, T-002 / R-10)
+
+`opens` och `closes` är **kalenderdatum i Europe/Stockholm** (bidragsgivarnas
+tidszon): `opens` gäller från 00:00:00 Stockholm, `closes` till 23:59:59
+Stockholm samma dag (svensk standard: "senast 23:59"). Motorn (`engine/deadlines.ts`)
+räknar alltid i den zonen oavsett serverns process-`TZ` — samma `daysToClose` i
+alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
+
 ### EligibilityRule
 
 | Fält | Beskrivning |
 |---|---|
-| `id` | Unik inom bidraget |
-| `field` | Dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
-| `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` |
-| `value`/`min`/`max` | Tröskelvärden (belopp i SEK om ej annat anges) |
+| `id` | Unik **inom bidraget** (dubbletter avvisas); bidrags-id är dessutom unikt mellan filer (`loadGrants` kastar) |
+| `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
+| `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
+| `value` | Operand för `eq` — **number \| boolean** (T-005, R-1); numerisk kortform för `lt/lte/gt/gte` |
+| `min`/`max` | Numeriska gränser (`between` kräver båda) |
+| `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
+| `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
 | `severity` | `hard` (avgör behörighet) \| `soft` (nedgraderar till conditional) |
-| `label` | Lokaliserad beskrivning av kravet — visas i UI/utkast |
+| `label` | Lokaliserad beskrivning av kravet (`sv`+`en` krävs) — visas i UI/utkast |
+
+`exists` är en ren **närvarokontroll** (fältet finns och är inte null); den säger
+inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
+
+### Operatörsemantik (T-006)
+
+- **Boolesk `eq`** jämför strict (`===`) mot boolean-fält; numeriskt värde mot
+  boolesk regel (eller tvärtom) ger `unknown` — **ingen 0/1-tvingning** (R-1).
+- **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
+  `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
+  `excludeApplicantCountry: true` filtrerar eget land **före** räkning
+  (tyst bortfall — kräver inget nytt profilfält). Regeln räknar **distinkta**
+  träffar; `countIn` pass när antal ≥ `min` (default 1), `includesAny` ≥ 1.
+  `ANY` är särbehandlad: varje landtoken i listan räknas (icke-tom lista räcker).
+
+### Implicit geografiregel (T-006)
+
+Varje bidrag får en syntetisk **hård** regel med id `geography`:
+`grant.geography` måste täcka `company.country` (samma mängdexpansion som ovan).
+Saknas `company.country` blir utfallet `unknown` (→ följdfråga — aldrig ett
+falskt avslag, R-2). Regeln syns i `ruleOutcomes` och driver status enligt
+hård-regel-semantiken — ett geografi-fail överrider missade mjuka krav.
+
+### Validatorkontrakt (T-005: validator = typ = README)
+
+`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när:
+något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
+`type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
+en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
+brister i op-kraven ovan. Dubbletter av `Grant.id` mellan filer avvisas av
+`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
+14 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar).
 
 ## CompanyProfile (företagsprofil)
 
@@ -53,7 +96,8 @@ Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatem
 ```
 {
   companyId, companyName, lang,
-  matches: [ { grantId, status, score, urgency, ruleOutcomes[], recommendation, phase, grant } ],
+  matches: [ { grantId, status, score, urgency, ruleOutcomes[], recommendation,
+               phase, unknownSoftRules, grant } ],
   followUpQuestions: [ { sv, en } ]
 }
 ```
@@ -61,6 +105,27 @@ Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatem
 Status: `eligible` (sök nu) · `conditional` (sök efter justering) ·
 `needs-review` (kontrollera behörighet) · `ineligible` (passar ej).
 Sortering: statusrank → phase → score.
+
+`unknownSoftRules` (T-006/R-4): antal mjuka regler med utfall `unknown` — en yta
+kan visa "behörig med reservation" utan att tolka `ruleOutcomes`. Status påverkas
+medvetet inte av räknaren (osäkerheten syns redan via följdfrågorna);
+motiveringen står i `docs/ARCHITECTURE.md`. `recommendation` byggs per språk i
+respektive språk (R-5) — `sv` och `en` är aldrig samma sträng.
+
+### Namngivna landsmängder (`src/engine/geo.ts`)
+
+| Mängd | Innehåll | Källa (hämtad) |
+|---|---|---|
+| `EU` | 27 medlemsstater | europa.eu |
+| `EEA` | EU + IS/LI/NO | EES-avtalet |
+| `INTERREG_OKS` | SE, DK, NO | interreg-oks.eu programområde (SE) |
+| `EUROSTARS` | 37 deltagarländer | eurekanetwork.org, Call 11 (2026-09-05) |
+| `HE_ASSOCIATED` | 23 associerade länder; CA/NZ/KR/JP endast pelare II-tyckning — se kommentarerna i geo.ts | Horizon Europe F&T Portal (2026-09-05) |
+| `ANY` | matchar varje landtoken (implicerar icke-tom lista) | — |
+
+Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den enda
+källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
+i T-006:s probes bryter om en mängd krymper under de använda koderna).
 
 ## ApplicationRecord (pipeline)
 

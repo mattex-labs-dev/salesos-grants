@@ -11,14 +11,14 @@
   },
   "files": [
     "lib",
-    "data",
-    "web",
-    "docs",
-    "README.md"
+    "data/grants",
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node test/smoke.test.mjs",
+    "prepare": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs && node test/smoke.test.mjs",
     "start": "node lib/cli.js server",
     "cli": "node lib/cli.js"
   },
@@ -36,6 +36,6 @@
     "typescript": "^5.5.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">= 20.11"
   }
 }
