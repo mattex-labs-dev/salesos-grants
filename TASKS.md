@@ -354,7 +354,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] Verification: `npm run build && npm test` = 50/50 + legacy-smoke; 5-TZ matrix (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) green. Evidence commands run 2026-09-06: `npm run build`, `npm test --silent`, and the five `TZ=… npm test --silent` runs all pass 50/0/0. GitHub Actions still fails at 0 steps due BL-014, not content.
 - **Notes:**
   - 2026-09-06 OpenClaw/Arena: BL-014 is Human-only (Actions settings/billing/rerun). HD-006/HD-007 still block T-009/T-010. Human's queue order therefore prioritises T-019; claimed on fixed Arena branch `arena/01a0744e-salesos-grants` before code.
-  - 2026-09-06 Arena: implementation commit `c0fdb01` pushed; PR #4 opened. Push run `34003981054` and PR run `34003987317` both reproduce BL-014 (all six `build-test` jobs fail in ~2–4 s with zero steps); GitGuardian passes; PR is mergeable according to GitHub metadata pending checks/Human review.
+  - 2026-09-06 Arena: implementation commit `c0fdb01` pushed; PR #4 opened. Push run `34003981054` and PR run `34003987317` both reproduce BL-014 (all six `build-test` jobs fail in ~2–4 s with zero steps); GitGuardian passes; PR is mergeable according to GitHub metadata pending checks/Human review. Follow-up governance head `4382df7` also reproduces BL-014: push run `34004531777`, PR run `34004534379` (6/6 zero-step failures). API diagnostics: workflow is active, failed check-runs expose no output summary, Actions permissions endpoint is 403.
 
 ---
 

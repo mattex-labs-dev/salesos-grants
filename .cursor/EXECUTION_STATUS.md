@@ -65,3 +65,9 @@ docs/STATUS.md
 - PR #4 still OPEN/MERGEABLE, blocked by BL-014 zero-step `build-test` failures.
 - No next code task can be claimed without violating blockers: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→host/security/product decisions, T-016/T-017→Human prioritisation.
 - Governance action taken: HD-002 expanded to explicitly include BL-013(3), the `web/` npm packaging decision, with recommended default to keep `package.json.files[]` tight.
+
+## Follow-up after user `kör nästa`
+
+- Remotes checked again: `origin/main` remains `0278e33`; PR #4 remains OPEN/MERGEABLE.
+- No READY code task exists without a Human decision/BL-014 resolution.
+- BL-014 diagnostics added: `CI` workflow active; Actions permissions endpoint 403; check-run outputs null; `4382df7` push/PR runs `34004531777`/`34004534379` are six zero-step failures.
