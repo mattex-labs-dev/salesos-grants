@@ -2,6 +2,15 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
+
+| Item | Value |
+|---|---|
+| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 |
+| T-015 local | `fireDispatch` retries 429/5xx (3 attempts); other 4xx not retried |
+| Verification | `tsc` clean; `npm test` **62/62** + smoke |
+| Still Human | Merge PR #6 (and close/merge PR #4); BL-014 Actions; HD-005 Q6; T-014 host channel; T-016/T-017/T-018 outcomes |
+
 ## 2026-09-06 — Arena session `01a073a4`: T-009 + T-010 implemented (REVIEW); HD-002/006/007/008 recorded; tree-synced to `main` = `0278e33`
 
 | Item | Value |

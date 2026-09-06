@@ -135,7 +135,7 @@ mängder), `eligibility[]`, `bestFor.sv/en`, `watchFor.sv/en`, `fitTags[]`,
 Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
-`value` (number|boolean); `lt/lte/gt/gte` kräver `value` eller `min`/`max`;
+`value` (number|boolean|string); `lt/lte/gt/gte` kräver `value` eller `min`/`max`;
 `countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`).
 Se `docs/DATA-MODEL.md` för hela kontraktet.
 

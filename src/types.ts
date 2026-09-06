@@ -25,10 +25,10 @@ export type RuleSeverity = 'hard' | 'soft';
 
 /**
  * All supported rule operators. Single source of truth for the validator
- * (T-005) and the engine (T-006).
+ * (T-005) and the engine (T-006/T-019).
  *
  * - `exists`: presence check (non-null / non-undefined).
- * - `eq`: strict equality; `value` may be number or boolean (R-1).
+ * - `eq`: strict equality; `value` may be number, boolean or string (R-1/T-019).
  * - `between`/`lt`/`lte`/`gt`/`gte`: numeric bounds via `value` or `min`/`max`.
  * - `countIn`: at least `min` distinct values of the array field ∈ `values`
  *   (T-006; `values` entries may be ISO country codes or named sets —
@@ -47,8 +47,8 @@ export interface EligibilityRule {
   id: string;
   field: string;
   op: RuleOp;
-  /** Operand for `eq` (number or boolean), or short bound for lt/lte/gt/gte. */
-  value?: number | boolean;
+  /** Operand for `eq` (number, boolean or string), or numeric short bound for lt/lte/gt/gte. */
+  value?: number | boolean | string;
   min?: number;
   max?: number;
   /** Set members for `countIn`/`includesAny`: ISO codes and/or named sets (see RULE_OPS docs). */

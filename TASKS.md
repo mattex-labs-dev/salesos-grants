@@ -28,11 +28,11 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-012 | Dead-code cleanup | REVIEW | Arena | Arena | T-006 ✔ | fyra poster borttagna, exportsurface orörd, svit grön |
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 | T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | REVIEW | Arena (local retry 2026-09-07) | Arena (→ Human merge) | — | HD-007 ✅ (live send still Human for host) |
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. 2026-09-07; PR #4 also open) | Arena (→ Human merge) | T-006 ✔ | HD-005 Q6 (Göteborg exclusion still not encoded) |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -318,10 +318,14 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-015 — Deadline reminders (webhook)
 
-- **Owner:** — · **State:** BLOCKED (delvis löst i main via PR #2: `reminders.ts` + `ics.ts` + `dispatch.ts` dryRun + `/v1/reminders` + `/v1/calendar.ics`) · **Review:** Arena
+- **Owner:** Arena · **State:** REVIEW (local remainder) · **Review:** Arena (→ Human merge) · **PR:** #6
 - **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered the preview/dryRun machinery (2026-09-06).
-- **Återstående omfang:** skarp dispatch-policy (icke-dryRun, 429/retry, säkerhetsytor) — direkt kopplad till HD-007:s exponeringsbeslut.
-- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+- **Återstående omfang (host):** skarp host-kanal / auth mot SalesOS — HD-008. Lokalt: 429/5xx-retry är gjort.
+- **Acceptance criteria:**
+  - [x] Preview + ICS + `/v1/reminders` (PR #2).
+  - [x] `fireDispatch` retries 429/500/502/503/504 up to 3 attempts with backoff; other 4xx not retried; empty reminder list → 204 without fetch (`test/dispatch.test.mjs`).
+- **Notes:**
+  - 2026-09-07 Arena: remaining *local* dispatch policy implemented. Live posting to a real SalesOS webhook still needs a host URL (HD-008).
 
 ## T-016 — More countries and languages
 
@@ -343,12 +347,17 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-019 — Engine: region conditions (D-12)
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
-- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
-- **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
+- **Owner:** Arena · **State:** REVIEW · **Review:** Arena (→ Human merge) · **PR:** #6 (this branch; PR #4 remains the other session's copy)
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions were expressed in customer-visible prose only.
+- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts`, `src/catalog.ts`, `data/grants/2026.json`, `docs/DATA-MODEL.md`, `test/match.test.mjs`
+- **Acceptance criteria:**
+  - [x] Strict `eq` supports string operands; no type coercion/trim/case-fold.
+  - [x] Validator accepts non-empty string `eq` values; numeric ops still reject strings.
+  - [x] VGR Digitaliseringscheck + Internationaliseringscheck encode hard `region === "Västra Götaland"`; Göteborg-area exclusion remains pending HD-005 Q6 and is **not** encoded.
+  - [x] Tests cover VGR region pass/fail/unknown and preserve T-006/T-008 binding probes.
+  - [x] README, DATA-MODEL, ARCHITECTURE updated.
 - **Notes:**
-  - 2026-09-06 Arena (this session, read-only review — not reimplemented here, one owner per task): implemented on `arena/01a0744e-salesos-grants` as open PR #4 (other session). Its GitHub CI is red on every `build-test` job, but that is BL-014 infrastructure (zero-step failures, identical on `main`), not code: verified green locally in a detached worktree (`npm test` 50/50 + legacy smoke, `test/smoke.test.mjs` 14 grants). Awaiting Human merge of PR #4; this branch does not duplicate the work.
+  - 2026-09-07 Arena: implemented on this session branch so "färdigställ" is not blocked on merging PR #4. Same semantics as PR #4; Human can merge either and close the other.
 
 ---
 

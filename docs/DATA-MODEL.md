@@ -38,7 +38,7 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 | `id` | Unik **inom bidraget** (dubbletter avvisas); bidrags-id är dessutom unikt mellan filer (`loadGrants` kastar) |
 | `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
 | `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
-| `value` | Operand för `eq` — **number \| boolean** (T-005, R-1); numerisk kortform för `lt/lte/gt/gte` |
+| `value` | Operand för `eq` — **number \| boolean \| string** (T-005/R-1/T-019); numerisk kortform för `lt/lte/gt/gte` |
 | `min`/`max` | Numeriska gränser (`between` kräver båda) |
 | `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
 | `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
@@ -50,8 +50,11 @@ inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
 
 ### Operatörsemantik (T-006)
 
-- **Boolesk `eq`** jämför strict (`===`) mot boolean-fält; numeriskt värde mot
-  boolesk regel (eller tvärtom) ger `unknown` — **ingen 0/1-tvingning** (R-1).
+- **`eq`** jämför strict (`===`) mot number-, boolean- eller string-fält.
+  Typfel (t.ex. numeriskt värde mot boolesk/strängregel, eller tvärtom) ger
+  `unknown` — **ingen 0/1-tvingning och ingen trim/case-fold** (R-1 / T-019).
+  Regionvillkor kodas som `eq` mot `company.region` (VGR-checkarna: `"Västra Götaland"`).
+  Göteborg-exklusionen är medvetet **inte** kodad (HD-005 Q6).
 - **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
   `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
   `excludeApplicantCountry: true` filtrerar eget land **före** räkning
