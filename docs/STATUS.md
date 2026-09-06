@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+
+## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-020 prepared
+
+| Item | State |
+|---|---|
+| Branch / base | Fixed branch `arena/01a0744e-salesos-grants`; reset to remote head `9e9d383e2011` at start of work leg. `origin/main` remains `0278e33303c8` after fetch. |
+| Mandatory verification | First command for the leg completed: `git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test` → **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
+| PR #4 / BL-014 | PR #4 remains OPEN/MERGEABLE at head `9e9d383e2011`, but all six GitHub Actions matrix jobs still fail at zero steps; GitGuardian passes. `gh pr view` confirms the latest head runs `34005224356` (push) and `34005226659` (pull_request) are failures. This is still BL-014 / Human-side Actions settings or quota, not local content. |
+| Queue result | No existing code task became claimable: T-019 is in REVIEW; T-009 waits HD-006; T-010 waits HD-007; T-014/T-015/T-018 need product/security/host decisions; T-016/T-017 need explicit prioritisation. |
+| New planning work | September 2026 catalog reconnaissance from official sources was turned into **T-020** (catalog expansion) plus **HD-012** and **BL-015**. No grant data was changed: AGENTS.md requires Human confirmation before encoding new amounts, deadlines, thresholds or eligibility rules. Recommended default in HD-012 is to approve only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026 for implementation; leave LIFE/I3/Klimatklivet/Innovation Fund IF26 as watch/research backlog unless the Human says otherwise. |
+| Next step | Human can answer HD-012 to unlock T-020, or answer HD-006/HD-007, or fix BL-014 in GitHub Actions and rerun PR #4. Until one of those changes, autonomous code development is blocked. |
+
 ## 2026-09-06 — Arena session `01a0744e`: inventory complete; T-019 in PR #4
 
 | Item | State |

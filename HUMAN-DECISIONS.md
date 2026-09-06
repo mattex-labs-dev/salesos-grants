@@ -159,6 +159,27 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
+## HD-012 — Confirm September 2026 catalog expansion facts (T-020)
+
+- **Gates:** BL-015 → T-020
+- **Question:** Which of the researched opportunities may agents encode in `data/grants/2026.json`? A ✔/✘ per candidate is enough. Agents will not change grant data until this has an explicit outcome.
+- **Evidence (official sources fetched 2026-09-07; no data changed):**
+
+| # | Candidate | Official-source facts found | Proposed catalog treatment | Needs Human confirmation |
+|---|---|---|---|---|
+| 1 | Vinnova — Test och demo för SMF 2026 | Vinnova page: closes **8 sep 2026 kl 14:00**; SMEs can apply as sole project party; must buy external test/demo or innovation-support services; max **1 Mkr** and up to **70 %** of eligible costs; decision 3 nov 2026; project start 10–24 nov 2026; project end latest 15 dec 2027. Source: `https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026` | Add active Phase-1 national entry `vinnova-test-demo-smf-2026` with `applicationWindow` 2026-06-02 → 2026-09-08, amount max 1 Mkr, `fundingRate: 0.7`, hard obvious-SME gate (`employees <= 250`), soft readiness gate (`hasPrototype === true`) and watchFor caveats for external services, solo applicant and the Article 28 / 220 k€ innovation-support cap. | Confirm this encoding is acceptable despite the engine not modelling full EU SME turnover/balance thresholds or the Art. 28 cap. |
+| 2 | Energimyndigheten — Clean Energy Transition Partnership 2026 | Energimyndigheten page: step-1 deadline **8 okt 2026 kl 14:00 CEST**, step-2 deadline **11 mar 2027 kl 14:00 CEST** by invitation; Swedish budget envelope **100 Mkr / 10 M€**; companies, universities/research institutes, public actors and NGOs with legal persons active in Sweden may apply; consortium with partners from at least two other countries; historically Swedish grants often 3–9 Mkr. Source: `https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/` | Add Phase-3 EU/international energy R&I entry `energimyndigheten-cetpartnership-2026` with hard partner-country rule `countIn(partnersCountries, [ANY], min: 2, excludeApplicantCountry: true)`, energy/climate fitTags and watchFor module restrictions. | Confirm it belongs in this SME-oriented catalog and that the simplified partner rule is acceptable. |
+| 3 | LIFE — LIFE-2026-CET-INDUSTRY | CINEA page: status open; deadline **16 sep 2026 17:00 CEST**; LIFE 2026 calls have >€600m across areas; topic supports clean-energy transition of European industry and businesses. Source: `https://cinea.ec.europa.eu/funding-opportunities/calls-proposals/supporting-clean-energy-transition-european-industry-and-businesses-0_en` | Do **not** add as an active entry until the full topic text/eligibility is reviewed; possible watch/advisory entry only. | Decide whether agents should research and encode this now or leave it out. |
+| 4 | I3 Instrument 2026 — INV1/INV2a | EISMEA pages: `I3-2026-INV1` open until **12 nov 2026 17:00 CET**, budget **€28.2m**; business investment cases start at **TRL 6**, SMEs should have clear deployment/scale-up role, FSTP threshold up to **€100k**. `INV2a` search result indicates similar SME/FSTP logic with budget **€30.2m**. Source: `https://eismea.ec.europa.eu/funding-opportunities/calls-proposals/interregional-innovation-investments-strand-1-i3-2026-inv1_en` | Do **not** add as a direct SME grant without deeper call-text review; candidate watch/advisory entry for regional-ecosystem consortia. | Decide whether this is in product scope. |
+| 5 | Klimatklivet 2026/2027 | Naturvårdsverket page: 2026 open round 2 closed 4 sep 2026; remaining 2026 round is public charging infrastructure 19 okt–6 nov; 2027 dates are preliminary. Source: `https://www.naturvardsverket.se/amnesomraden/klimatomstallningen/klimatklivet/klimatklivets-ansokningsomgangar/` | No generic active entry right now; possible recurring climate-investment watch item if product wants non-digital climate CAPEX grants. | Decide whether to include beyond the current digital/innovation SME focus. |
+| 6 | Innovation Fund IF26 / IF25 | CINEA/DG CLIMA: IF25 NZT is **closed** (deadline 23 apr 2026); IF26 stakeholder materials say IF26 NZT/Maritime/SME calls are planned for publication in **Dec 2026**, SME cut-offs expected around Mar/Sep 2027, but no official call is published yet. Sources: `https://cinea.ec.europa.eu/funding-opportunities/calls-proposals/innovation-fund-2025-net-zero-technologies-call_en`, `https://climate.ec.europa.eu/citizens-stakeholders/events/innovation-fund-stakeholder-consultation-event-if26-calls-proposals-2026-06-19_en` | Do **not** add IF25 as active. IF26 can only be a watch item with “planned, not published” wording. | Confirm whether a watch item is useful or whether to wait for the actual call page. |
+
+- **Recommended default:** approve candidates **1–2 only** for T-020 implementation; leave 3–6 as watch/research backlog until full call text or product-scope decisions exist.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
 ## Decided
 
 | ID | Date | Outcome (short) |
