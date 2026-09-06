@@ -71,3 +71,8 @@ docs/STATUS.md
 - Remotes checked again: `origin/main` remains `0278e33`; PR #4 remains OPEN/MERGEABLE.
 - No READY code task exists without a Human decision/BL-014 resolution.
 - BL-014 diagnostics added: `CI` workflow active; Actions permissions endpoint 403; check-run outputs null; `4382df7` push/PR runs `34004531777`/`34004534379` are six zero-step failures.
+
+## Follow-up after user `nästa steg`
+
+- Safe rerun probe: `gh run rerun 34004770738 --failed` → refused with “run 34004770738 cannot be rerun; its workflow file may be broken”.
+- BL-014 remains Human-side; no task state changes.
