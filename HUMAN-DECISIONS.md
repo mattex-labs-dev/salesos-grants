@@ -25,11 +25,12 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Status:** DECIDED (2026-09-05, Human via Arena session)
 - **Outcome:** Redact + synthetic fixture: remove `docs/background` (and `data/companies` real profiles) from the published `files` list; replace `formkok.example.json` in README/CLI examples/tests with a synthetic SME; keep the real profile only under git-ignored `data/companies/private/`. Whether the background doc stays in the repo at all: keep for now, not published (revisit if customer consent is not on file).
 
-## HD-002 — Distribution model
+## HD-002 — Distribution model + package contents
 
-- **Gates:** T-003 · **Finding:** B-2
-- **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Determines whether a `prepare` script (build on install) or `publishConfig`/release process is needed.
-- **Recommended default:** add `"prepare": "npm run build"` now (works for git installs, harmless otherwise); revisit when a registry exists.
+- **Gates:** T-003 (wider distribution model), BL-013(3) (`web/` package shipping) · **Finding:** B-2 / BL-013
+- **Evidence:** T-003's safe default has already landed (`"prepare": "npm run build"`) and works for git installs. PR #2 later added the agent console under `web/` including ~2.9 MB of media; T-008's tightened `package.json.files[]` still publishes only `lib`, `data/grants`, `README.md`, `LICENSE`, so `web/`, `docs/`, runtime data and company profiles are currently **not** included in npm/git-install tarballs unless a consumer installs from the full repository checkout.
+- **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Should the browser agent console assets in `web/` be shipped in the npm package, or remain repo/runtime-only until a host packaging story exists?
+- **Recommended default:** keep `prepare`; keep `package.json.files[]` tight (do **not** ship `web/` or `docs/` in npm yet); revisit when a registry/host exists and web asset delivery is specified.
 - **Status:** OPEN
 - **Outcome:** _(pending)_
 

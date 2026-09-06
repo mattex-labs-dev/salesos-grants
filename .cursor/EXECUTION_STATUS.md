@@ -58,3 +58,10 @@ docs/STATUS.md
 - Local verification: `npm run build`; `npm test --silent` → 50 pass / 0 fail / 0 todo + smoke; TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney all 50/0/0 + smoke.
 - GitHub verification: push run `34003981054` and PR run `34003987317` fail with zero steps in every build-test job (BL-014 reproduced); GitGuardian passes.
 - Private Formkök probe: restored from history to gitignored `data/companies/private/formkok.json`; result remains 11/2/1/0.
+
+## Follow-up after user `fortsätt`
+
+- Re-fetched remotes: `origin/main` still `0278e33`, session remote and local both `958e901`.
+- PR #4 still OPEN/MERGEABLE, blocked by BL-014 zero-step `build-test` failures.
+- No next code task can be claimed without violating blockers: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→host/security/product decisions, T-016/T-017→Human prioritisation.
+- Governance action taken: HD-002 expanded to explicitly include BL-013(3), the `web/` npm packaging decision, with recommended default to keep `package.json.files[]` tight.
