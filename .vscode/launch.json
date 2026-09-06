@@ -16,7 +16,7 @@
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/lib/cli.js",
-      "args": ["match", "data/companies/formkok.example.json", "--lang", "sv"],
+      "args": ["match", "data/companies/example-sme.json", "--lang", "sv"],
       "preLaunchTask": "build",
       "console": "integratedTerminal"
     },
@@ -25,7 +25,7 @@
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/lib/cli.js",
-      "args": ["draft", "data/companies/formkok.example.json", "vinnova-innovativa-startups-2026", "--lang", "en"],
+      "args": ["draft", "data/companies/example-sme.json", "vinnova-innovativa-startups-2026", "--lang", "en"],
       "preLaunchTask": "build",
       "console": "integratedTerminal"
     }

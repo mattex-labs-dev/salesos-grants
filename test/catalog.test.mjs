@@ -1,0 +1,97 @@
+/** Catalog tests (T-002 harness split; T-005 validator contract: B-4 / D-3 / P-6). */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadGrants, getGrant, validateGrant } from '../lib/catalog.js';
+
+const grants = loadGrants();
+
+// -------- T-002 groundwork (kept from the smoke split) --------
+
+test('catalog loads with at least 13 grants', () => {
+  assert.ok(grants.length >= 13, `expected >= 13 grants, got ${grants.length}`);
+});
+
+test('grant ids are unique', () => {
+  const ids = grants.map((g) => g.id);
+  assert.equal(new Set(ids).size, ids.length, 'grant ids must be unique');
+});
+
+test('known grant retrievable by id', () => {
+  assert.ok(getGrant(grants, 'vinnova-innovativa-startups-2026'), 'expected startup grant in catalog');
+});
+
+// -------- T-005: validator = Grant type = README --------
+
+test('T-005 AC: all catalog entries validate unchanged (14 after the T-007 split)', () => {
+  assert.equal(grants.length, 14, 'T-007 split affarsutvecklingscheckar into the two VGR vouchers (13 + 1 net)');
+  for (const g of grants) assert.doesNotThrow(() => validateGrant(g), `catalog entry ${g.id} must pass the validator`);
+});
+
+const fixturesDir = fileURLToPath(new URL('./fixtures/invalid/', import.meta.url));
+const fixtures = fs.readdirSync(fixturesDir).filter((f) => f.endsWith('.json'));
+assert.ok(fixtures.length >= 8, `expected >= 8 negative fixtures, got ${fixtures.length}`);
+
+for (const file of fixtures) {
+  test(`invalid fixture rejected: ${file}`, () => {
+    const entry = JSON.parse(fs.readFileSync(path.join(fixturesDir, file), 'utf8'));
+    assert.throws(
+      () => validateGrant(entry, file),
+      (err) => {
+        assert.ok(err instanceof Error);
+        // the error must name the grant id and at least one offending field
+        assert.match(err.message, new RegExp(entry.id), `error should name the grant id: ${err.message}`);
+        return true;
+      },
+    );
+  });
+}
+
+test('P-6 regression ad-hoc: op "bogus-op" rejected outside fixtures too', () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'fx-bad-op-bogus.json'), 'utf8'));
+  fixture.id = 'adhoc-bad-op';
+  assert.throws(() => validateGrant(fixture), /bogus-op/);
+});
+
+test('P-6 regression: the audit\'s minimal grant {id,name,summary,eligibility,url} is rejected', () => {
+  const minimal = {
+    id: 'adhoc-minimal',
+    name: { sv: 'a', en: 'b' },
+    summary: { sv: 'a', en: 'b' },
+    eligibility: [],
+    url: 'https://example.com',
+  };
+  assert.throws(
+    () => validateGrant(minimal),
+    /provider.*type|type.*provider/i,
+    'missing provider/type/geography/… must be reported',
+  );
+});
+
+test('duplicate grant id across files rejected at loadGrants()', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'sg-catalog-'));
+  const grantsDir = path.join(tmp, 'grants');
+  fs.mkdirSync(grantsDir);
+  const entry = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'fx-empty-sources.json'), 'utf8'));
+  entry.sources = ['https://example.com/call']; // make the entry otherwise valid so ONLY the duplicate triggers
+  // both files define the same id -> loadGrants must throw a duplicate-id error
+  for (const name of ['a.json', 'b.json']) {
+    fs.writeFileSync(path.join(grantsDir, name), JSON.stringify({ grants: [entry] }));
+  }
+  assert.throws(() => loadGrants(tmp), /Duplicate grant id 'fx-empty-sources'/);
+});
+
+test('validator accepts the T-006 ops (names agreed per BL-009): countIn / includesAny / boolean eq', () => {
+  const entry = JSON.parse(fs.readFileSync(path.join(fixturesDir, 'fx-empty-sources.json'), 'utf8'));
+  entry.id = 'adhoc-new-ops';
+  entry.sources = ['https://example.com/call'];
+  entry.eligibility = [
+    { id: 'r1', field: 'partnersCountries', op: 'countIn', values: ['INTERREG_OKS'], min: 1, excludeApplicantCountry: true, severity: 'hard', label: { sv: 'a', en: 'b' } },
+    { id: 'r2', field: 'markets', op: 'includesAny', values: ['EU'], severity: 'soft', label: { sv: 'a', en: 'b' } },
+    { id: 'r3', field: 'distributedProfits', op: 'eq', value: false, severity: 'soft', label: { sv: 'a', en: 'b' } },
+  ];
+  assert.doesNotThrow(() => validateGrant(entry));
+});

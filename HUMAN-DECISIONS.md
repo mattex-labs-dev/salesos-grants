@@ -30,8 +30,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** T-003 · **Finding:** B-2
 - **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Determines whether a `prepare` script (build on install) or `publishConfig`/release process is needed.
 - **Recommended default:** add `"prepare": "npm run build"` now (works for git installs, harmless otherwise); revisit when a registry exists.
-- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn")
-- **Outcome:** Approved as recommended: add `"prepare": "npm run build"`; SalesOS consumes the module via git dependency (`npm i github:GuyverX2/salesos-grants`) until a private registry exists. T-003's `prepare` sub-item is thereby unblocked — implementation belongs to T-003's owner (OpenCode), not Arena.
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: SalesOS consumes the module via git dependency (`npm i github:GuyverX2/salesos-grants`); `prepare` builds `lib/` on install (already on `main` via PR #3/T-003, verified by git-install into a scratch project). Packaging sub-question (from BL-013): `web/` (≈2.9 MB console assets) stays OUT of the npm package — `files[]` unchanged (`lib`, `data/grants`, README, LICENSE); the console remains repo/runtime-only. Revisit on a private registry.
 
 ## HD-003 — Node.js support policy
 
@@ -74,24 +74,31 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. Accept 5 (EIC window 4 Nov; equity 1–10 M€; TRL rule 5 → 6?)
   6. **Does the VGR Göteborg-area exclusion still apply in 2026?** (Decides whether affärsutvecklingscheck is a phase-1 recommendation for Göteborg customers at all.)
 - **Recommended default:** accept rows 1–5 as verified against primary sources; row 6 requires a call/e-mail to `foretagsfinansiering@vgregion.se` — agents cannot resolve it.
-- **Status:** OPEN — fact sheet ready for Human confirmation
-- **Outcome:** _(pending)_
+- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session 01a071b9) — rows 1–5 ✔; row 6 still OPEN
+- **Outcome (rows 1–5, confirmed):**
+  1. ✔ Innovativa Startups: opening **2026-10-12**, label ≤ 10 anställda, add ≤ 10-years company-age rule.
+  2. ✔ Interreg ÖKS: partner from **another** programme country (SE/DK/NO ∖ applicant), hard; `fundingRate` 0.6 for SE (+ note 50 % NO).
+  3. ✔ Eurostars: consortium encoding per 3a; window 2026-07-09 → 2026-09-10.
+  4. ✔ Horizon Europe: 3-country rule (consortiumSize ≥ 3 ∧ ≥ 2 partner countries in EU ∪ HE-associated besides applicant).
+  5. ✔ EIC Accelerator: cut-off 2026-11-04 as window; equity 1–10 M€; TRL rule 5 → 6 is the Human's call in T-007's PR.
+- **Outcome (row 6):** _(pending)_ — **action for the Human:** e-mail `foretagsfinansiering@vgregion.se` asking whether the Göteborg-area exclusion (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö) still applies to VGR's checks in 2026. Until answered, T-007 performs the D-11 split but encodes **no** geographic exclusion.
+- **Gating consequence:** T-006 is no longer gated by facts (rows 1–5 gave it everything it needs; its binding spec is in TASKS.md). T-007 is gated only on Q6, and only for the exclusion encoding sub-item.
 
 ## HD-006 — `scripts/publish-github.sh`
 
 - **Gates:** BL-007 → T-009 · **Finding:** B-3
 - **Question:** Delete the script (its job is done; it hard-codes `/home/user/...` paths and pushes with a PAT), or keep a rewritten token-free version?
 - **Recommended default:** delete; document "how to publish" in README only when HD-002 is decided.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: script deleted (`git rm scripts/publish-github.sh`, T-009). README contains no publish flow (verified 2026-09-06 — nothing to document beyond the HD-002 git-dependency line already in README); AGENTS.md rule 6 updated to past tense.
 
 ## HD-007 — Deployment & API exposure model
 
 - **Gates:** BL-008 → T-010 · **Findings:** R-6, D-4
 - **Question:** Will the HTTP API ever be reachable from outside a trusted network (browser → API directly), or always in-process / behind SalesOS's own backend? Determines CORS default, whether an API key is mandatory, and the priority of T-010.
 - **Recommended default:** treat as internal sidecar: CORS restricted to a configured origin, optional API key, 1 MB body limit, 400/413 error codes. Priority medium until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved as internal sidecar (implemented in T-010): malformed JSON → 400; non-object/incomplete `company` → 400; unknown `lang` → 400 on `/v1/*` (console root keeps sv fallback, documented); body limit 1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES` → 413; CORS origin via `SALESOS_GRANTS_CORS_ORIGIN` (default `*` unchanged for standalone/dev — production must set it); optional shared secret via `SALESOS_GRANTS_API_KEY` (header `x-api-key`, enforced on `/v1/*`, `/` + `/health` exempt); default bind `127.0.0.1` (`--host` flag / `SALESOS_GRANTS_HOST` to override). The deploy script is NOT re-landed (production deployment stays Human-only).
 
 ## HD-008 — Where is SalesOS (the host)?
 
@@ -99,8 +106,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Evidence:** `scripts/publish-github.sh` expects `GuyverX2/salesos`; it does not exist on GitHub, and no `/home/user/salesos` checkout exists.
 - **Question:** Does a SalesOS host codebase exist elsewhere (another org, local only, not yet started)? Is this module still intended to be embedded in it, or is standalone API/CLI the product for now?
 - **Recommended default:** assume standalone for the next 5 tasks; do not build host-integration code until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: standalone API/console/CLI is the product for now; no host-integration code until the host codebase location and a CRM contract (schema, payload example, contract test) exist. New evidence 2026-09-06: the SalesOS host runs on a Hetzner VPS (login incident discussed + resolved same day) — but where its code lives (VPS-only, separate repo, other org) is still unknown. The plugin surface (`src/index.ts`) is kept stable. Follow-up: once the host code location is known, define the CRM contract as a new `T-` task.
 
 ## HD-009 — `main` was force-rewritten; how do we integrate?
 
@@ -140,6 +147,17 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
+## HD-011 — PR #2 (`feat: agent console, pipeline and deadline radar`): adopt, rework, or close?
+
+- **Gates:** BL-012 → any merge of PR #2; board integrity
+- **Evidence (2026-09-05, Arena session 01a071b9):** PR #2 (head `arena/01a06ff0-salesos-grants`, one commit `6792c41`, opened 2026-09-05 12:31 UTC) adds ~2 300 lines across `src/agents.ts`, `src/engine/{briefing,completeness,reminders}.ts`, `src/persist.ts`, a larger `src/api/server.ts` + `src/api/static.ts`, a `web/` console (incl. ~2.9 MB of jpg/png/mp3 assets), two synthetic companies, and a partial boolean-`eq` fix in `src/engine/match.ts`. No `TASKS.md` entry covers this work; it was never claimed per AGENTS.md §3.2. It overlaps **T-002** (deadline radar/reminders), **T-006** (boolean `eq` — partial, and with a coercion choice the T-006 spec now rejects), **T-008** (synthetic companies, but tests/README still use the real `formkok` profile) and **T-010** (API surface). Its engine semantics were not reviewed by Arena; its assets are unreviewed binaries. (3-way-merge note: merging it would *not* re-introduce the T-013-reverted deploy script nor delete governance files — those land from `main`'s side of the merge.)
+- **Questions:** (1) Close PR #2 un-merged? (2) …or keep it open as reference material while the real tasks (T-002/T-006/T-008/T-010) land, then close? (3) Should any of its concepts (web console, pipeline persistence, audio briefing) become new `BLOCKED` tasks?
+- **Recommended default:** (2) — do not merge; salvage nothing directly; create tasks later if the product wants them. The board's sequencing (T-008 → T-002, both from `origin/main`) is unaffected.
+- **Status:** DECIDED (by Human action 2026-09-06 — PR #2 merged 2026-09-05 22:35 UTC)
+- **Outcome:** PR #2 was merged (main `2e5e640`). The Arena-assessed risks were real but localised: the rejected 0/1-coercion (`asBool`) reached main and is present there **until PR #3 merges** (PR #3's merge commit `0950902` removes it again per the T-006 binding spec while keeping PR #2's features: agent console, persistence, reminders/ICS/webhook dry-run, strategy, aid headroom, outcomes/ScoreWeights, checklists, two synthetic profiles, API routes + static web). Merge-resolution policy documented in TASKS.md §"Integrering av PR #2". The unanswered product questions (web console scope, npm shipping of `web/` vs `files[]` tightening from T-008) are gathered under BL-013.
+
+---
+
 ## Decided
 
 | ID | Date | Outcome (short) |
@@ -150,3 +168,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
+| HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |

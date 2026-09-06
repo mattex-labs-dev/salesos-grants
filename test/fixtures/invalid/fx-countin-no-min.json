@@ -1,0 +1,49 @@
+{
+  "id": "fx-countin-no-min",
+  "provider": "Testmyndigheten",
+  "name": {
+    "sv": "Testbidrag",
+    "en": "Test grant"
+  },
+  "summary": {
+    "sv": "Syntetisk fixture för negativa validator-tester.",
+    "en": "Synthetic fixture for negative validator tests."
+  },
+  "type": "national",
+  "geography": [
+    "SE"
+  ],
+  "eligibility": [
+    {
+      "id": "fs-employees",
+      "field": "partnersCountries",
+      "op": "countIn",
+      "severity": "hard",
+      "label": {
+        "sv": "Max 10 anställda",
+        "en": "At most 10 employees"
+      },
+      "values": [
+        "SE",
+        "DK"
+      ]
+    }
+  ],
+  "bestFor": {
+    "sv": "Små företag.",
+    "en": "Small companies."
+  },
+  "watchFor": {
+    "sv": "Kolla datumen.",
+    "en": "Check the dates."
+  },
+  "fitTags": [
+    "sme"
+  ],
+  "phase": 1,
+  "url": "https://example.com/call",
+  "sources": [
+    "https://example.com/call"
+  ],
+  "checkedOn": "2026-09-05"
+}

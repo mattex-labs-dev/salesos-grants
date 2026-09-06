@@ -8,12 +8,14 @@ import {
   MatchResult,
   MatchStatus,
   RuleOutcome,
+  ScoreWeights,
 } from '../types';
 import { joinLabels, t } from '../i18n';
 import { computeUrgency } from './deadlines';
+import { coversCountry, expandCountries } from './geo';
 
 /** Resolve a dot-path field from a company profile, with derived fields. */
-function resolveField(company: CompanyProfile, field: string): number | boolean | string | undefined {
+function resolveField(company: CompanyProfile, field: string): number | boolean | string | unknown[] | undefined {
   if (field === 'derived.revenueOrBalance') {
     const r = company.revenue;
     const b = company.balanceTotal;
@@ -26,7 +28,22 @@ function resolveField(company: CompanyProfile, field: string): number | boolean 
     if (cur === null || cur === undefined) return undefined;
     cur = (cur as Record<string, unknown>)[p];
   }
-  return cur as number | boolean | string | undefined;
+  return cur as number | boolean | string | unknown[] | undefined;
+}
+
+/** countIn/includesAny over array fields with named-set expansion (T-006 spec §1). */
+function evaluateSetRule(rule: EligibilityRule, company: CompanyProfile, v: unknown, unknown: RuleOutcome): RuleOutcome {
+  if (!Array.isArray(v)) return unknown; // missing or mistyped -> unknown, never fail on absence
+  const tokens = rule.values ?? [];
+  const anyCountry = tokens.includes('ANY');
+  const set = new Set(expandCountries(tokens));
+  let members = (v as unknown[]).filter((x): x is string => typeof x === 'string');
+  if (rule.excludeApplicantCountry && company.country) {
+    members = members.filter((x) => x !== company.country);
+  }
+  const hits = new Set(members.filter((x) => anyCountry || set.has(x)));
+  const ok = rule.op === 'countIn' ? hits.size >= (rule.min ?? 1) : hits.size >= 1;
+  return { ruleId: rule.id, status: ok ? 'pass' : 'fail', label: rule.label };
 }
 
 function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutcome {
@@ -35,9 +52,25 @@ function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutco
 
   if (rule.op === 'exists') {
     if (v === undefined || v === null) return unknown;
+    if (Array.isArray(v) && v.length === 0) return unknown;
     return { ruleId: rule.id, status: 'pass', label: rule.label };
   }
+
+  if (rule.op === 'countIn' || rule.op === 'includesAny') {
+    return evaluateSetRule(rule, company, v, unknown);
+  }
+
+  // Boolean fields evaluate only against boolean `eq` operands (R-1) — strict
+  // comparison, no 0/1 coercion (T-006 spec: mistyped profiles -> unknown;
+  // PR #2's asBool(0|1) coercion was explicitly rejected by the binding spec).
+  if (typeof v === 'boolean') {
+    if (rule.op !== 'eq' || typeof rule.value !== 'boolean') return unknown;
+    return { ruleId: rule.id, status: v === rule.value ? 'pass' : 'fail', label: rule.label };
+  }
+
   if (typeof v !== 'number') return unknown;
+  // A boolean-valued rule met by a numeric field is a type mismatch, not a fail.
+  if (typeof rule.value === 'boolean') return unknown;
 
   let ok: boolean;
   switch (rule.op) {
@@ -52,6 +85,23 @@ function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutco
   return { ruleId: rule.id, status: ok ? 'pass' : 'fail', label: rule.label };
 }
 
+/**
+ * Implicit geography rule (T-006 spec §2, R-2): every grant gets a synthetic
+ * hard rule — the programme scope must cover the applicant's country.
+ * Missing country -> unknown (needs-review), never a fail.
+ */
+function evaluateGeography(grant: Grant, company: CompanyProfile): RuleOutcome {
+  const label: LocalizedText = {
+    sv: `Stödet geografiska omfång (${grant.geography.join(', ')})`,
+    en: `Programme geographic scope (${grant.geography.join(', ')})`,
+  };
+  if (typeof company.country !== 'string' || company.country.trim() === '') {
+    return { ruleId: 'geography', status: 'unknown', label };
+  }
+  const ok = coversCountry(grant.geography, company.country);
+  return { ruleId: 'geography', status: ok ? 'pass' : 'fail', label };
+}
+
 const STATUS_RANK: Record<MatchStatus, number> = {
   eligible: 0,
   conditional: 1,
@@ -59,7 +109,12 @@ const STATUS_RANK: Record<MatchStatus, number> = {
   ineligible: 3,
 };
 
-function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfile): number {
+function scoreGrant(
+  grant: Grant,
+  outcomes: RuleOutcome[],
+  company: CompanyProfile,
+  weights?: ScoreWeights,
+): number {
   let score = 60;
   // project tag overlap
   const tags = new Set((company.projectTags ?? []).map((x) => x.toLowerCase()));
@@ -71,6 +126,10 @@ function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfi
     else if (o.status === 'fail') score -= 20;
     // unknown: no change, but affects status
   }
+  if (weights) {
+    score += weights.grantBoost[grant.id] ?? 0;
+    for (const tag of grant.fitTags) score += weights.tagBoost[tag.toLowerCase()] ?? 0;
+  }
   return Math.max(0, Math.min(100, score));
 }
 
@@ -79,11 +138,17 @@ function scoreGrant(grant: Grant, outcomes: RuleOutcome[], company: CompanyProfi
  * severity-aware: hard rules drive eligible/needs-review/ineligible,
  * soft rules downgrade eligible -> conditional.
  */
-export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, now: Date = new Date()): GrantMatch {
-  const outcomes = grant.eligibility.map((r) => evaluateRule(r, company));
+export function matchGrant(
+  grant: Grant,
+  company: CompanyProfile,
+  lang: Lang,
+  now: Date = new Date(),
+  weights?: ScoreWeights,
+): GrantMatch {
+  const outcomes = [...grant.eligibility.map((r) => evaluateRule(r, company)), evaluateGeography(grant, company)];
 
   const severityOf = (ruleId: string): 'hard' | 'soft' =>
-    grant.eligibility.find((r) => r.id === ruleId)?.severity ?? 'soft';
+    ruleId === 'geography' ? 'hard' : grant.eligibility.find((r) => r.id === ruleId)?.severity ?? 'soft';
 
   let status: MatchStatus;
   const hardFail = outcomes.some((o) => o.status === 'fail' && severityOf(o.ruleId) === 'hard');
@@ -96,7 +161,10 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
   else status = 'eligible';
 
   const urgency = computeUrgency(grant, lang, now);
-  const score = scoreGrant(grant, outcomes, company);
+  const score = scoreGrant(grant, outcomes, company, weights);
+
+  // R-4 (minimal): count doubt-bearing soft rules; status semantics unchanged.
+  const unknownSoftRules = outcomes.filter((o) => o.status === 'unknown' && severityOf(o.ruleId) === 'soft').length;
 
   const failingLabels: LocalizedText[] = outcomes
     .filter((o) => o.status === 'fail')
@@ -105,12 +173,16 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
     .filter((o) => o.status === 'unknown')
     .map((o) => o.label);
 
-  const parts: string[] = [];
-  if (status === 'eligible') parts.push(t('rec.actNow', lang));
-  else if (status === 'conditional') parts.push(`${t('rec.conditional', lang)} ${joinLabels(failingLabels, lang)}.`);
-  else if (status === 'needs-review') parts.push(`${t('rec.needsReview', lang)} ${joinLabels(unknownLabels, lang)}.`);
-  else parts.push(`${t('rec.ineligible', lang)} ${joinLabels(failingLabels, lang)}.`);
-  parts.push(urgency.note[lang] ?? urgency.note.sv);
+  // R-5: render the recommendation per language, each in its own strings.
+  const partsFor = (l: Lang): string[] => {
+    const parts: string[] = [];
+    if (status === 'eligible') parts.push(t('rec.actNow', l));
+    else if (status === 'conditional') parts.push(`${t('rec.conditional', l)} ${joinLabels(failingLabels, l)}.`);
+    else if (status === 'needs-review') parts.push(`${t('rec.needsReview', l)} ${joinLabels(unknownLabels, l)}.`);
+    else parts.push(`${t('rec.ineligible', l)} ${joinLabels(failingLabels, l)}.`);
+    parts.push(urgency.note[l] ?? urgency.note.sv);
+    return parts;
+  };
 
   return {
     grantId: grant.id,
@@ -118,14 +190,15 @@ export function matchGrant(grant: Grant, company: CompanyProfile, lang: Lang, no
     score,
     urgency,
     ruleOutcomes: outcomes,
-    recommendation: { sv: parts.join(' '), en: parts.join(' ') },
+    recommendation: { sv: partsFor('sv').join(' '), en: partsFor('en').join(' ') },
+    unknownSoftRules,
     phase: grant.phase,
     grant,
   };
 }
 
-/** Collect follow-up questions from unknown/soft rules across all grants. */
-function followUpQuestions(matches: GrantMatch[], lang: Lang): LocalizedText[] {
+/** Collect follow-up questions from unknown rules across all grants (both languages). */
+function followUpQuestions(matches: GrantMatch[]): LocalizedText[] {
   const seen = new Set<string>();
   const out: LocalizedText[] = [];
   for (const m of matches) {
@@ -140,14 +213,19 @@ function followUpQuestions(matches: GrantMatch[], lang: Lang): LocalizedText[] {
       });
     }
   }
-  void lang;
   return out;
 }
 
 /** Match a company against the whole catalog, sorted by status, phase, score. */
-export function matchGrants(company: CompanyProfile, grants: Grant[], lang: Lang, now: Date = new Date()): MatchResult {
+export function matchGrants(
+  company: CompanyProfile,
+  grants: Grant[],
+  lang: Lang,
+  now: Date = new Date(),
+  weights?: ScoreWeights,
+): MatchResult {
   const matches = grants
-    .map((g) => matchGrant(g, company, lang, now))
+    .map((g) => matchGrant(g, company, lang, now, weights))
     .sort((a, b) =>
       STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
       a.phase - b.phase ||
@@ -158,6 +236,6 @@ export function matchGrants(company: CompanyProfile, grants: Grant[], lang: Lang
     companyName: company.name,
     lang,
     matches,
-    followUpQuestions: followUpQuestions(matches, lang),
+    followUpQuestions: followUpQuestions(matches),
   };
 }
