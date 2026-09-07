@@ -175,8 +175,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | 6 | Innovation Fund IF26 / IF25 | CINEA/DG CLIMA: IF25 NZT is **closed** (deadline 23 apr 2026); IF26 stakeholder materials say IF26 NZT/Maritime/SME calls are planned for publication in **Dec 2026**, SME cut-offs expected around Mar/Sep 2027, but no official call is published yet. Sources: `https://cinea.ec.europa.eu/funding-opportunities/calls-proposals/innovation-fund-2025-net-zero-technologies-call_en`, `https://climate.ec.europa.eu/citizens-stakeholders/events/innovation-fund-stakeholder-consultation-event-if26-calls-proposals-2026-06-19_en` | Do **not** add IF25 as active. IF26 can only be a watch item with “planned, not published” wording. | Confirm whether a watch item is useful or whether to wait for the actual call page. |
 
 - **Recommended default:** approve candidates **1–2 only** for T-020 implementation; leave 3–6 as watch/research backlog until full call text or product-scope decisions exist.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-07, Human via Arena ask_user)
+- **Outcome:** Human chose the recommended default: approve candidates **1–2 only** for T-020 implementation (Vinnova Test och demo för SMF 2026 + Energimyndigheten CETPartnership 2026). Leave candidates 3–6 as watch/research backlog until full call text or product-scope decisions exist.
 
 ---
 
