@@ -9,14 +9,14 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena (session `01a078e3`) |
-| Task | T-020 WP2 + WP3 + governance refresh |
+| Task | HD-012 formalization + T-021 definition |
 | Branch | `arena/01a078e3-salesos-grants` |
-| Mode | merge `origin/main`, continue queue in order, docs-only investigation |
+| Mode | continue queue in order, formalize human decision, queue next prerequisite |
 
 ## Working notes
 
-- `origin/main` advanced to `9e0e4f9` (PR #6 merged) after the previous governance-only push.
-- This branch was refreshed by merging `origin/main` and then continuing **T-020 WP2/WP3** (`docs/design/d11-sources-no.md`, `docs/design/d11-sources-fi.md`).
+- The Human's structured HD-012 answers are now known: keep `2026.json`, avoid note-only/FX shortcuts, wait for full model on currency thresholds and FI timezone semantics, and let the agent choose the first batch from the documented shortlist.
+- This session step formalizes that outcome into the registers and defines **T-021** as the next technical prerequisite before any Nordic JSON rows are encoded.
 - GitHub Actions / billing remains BL-014, but the Human explicitly instructed: continue the queue and ignore that as a stop signal.
 
 ## Verification (this session)
@@ -29,6 +29,6 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 
 ## Handoff
 
-- Next in-order step after WP3 is **WP4 / HD-012** unless Human redirects.
-- `docs/design/d11-hd012-decision-pack.md` now summarizes the recommended HD-012 outcome after WP0–WP3.
-- HD-012 still blocks any `data/grants/{dk,no,fi}-2026.json` encoding.
+- HD-012 is no longer open; its outcome is now written into `HUMAN-DECISIONS.md`.
+- `docs/design/t021-nordic-model-prereqs.v1.md` defines the next implementation target before Nordic encoding.
+- T-021 is the next in-order candidate; `data/grants/{dk,no,fi}-2026.json` stays untouched until it lands.

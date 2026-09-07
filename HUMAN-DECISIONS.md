@@ -170,8 +170,15 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. **EU-dedup:** delade program (Eurostars/EIC/Horisont/DIGITAL) stannar i `2026.json`; landfiler = nationellt/regionalt/skatt. ✔?
   6. **Första batch efter källblad:** max tre flaggskepp per land (planen §4 Q6), eller annan lista?
 - **Recommended default:** (1) behåll `2026.json`; (2b) note-only tills schema-PR, inga FX-tal; (3) `watchFor`-text i v1, inga påhittade `lte` mot SEK; (4) Stockholm-zon + FI-not, ingen motorändring; (5) ja, duplicera inte EU; (6) ja, max tre per land efter per-rad ✔ — nuvarande rekommenderade första kandidatlista från WP1–WP3: **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN** (IPN som möjlig tredje), **FI Sprint** (regional `yrityksen kehittämisavustus` separat senare).
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-07, Human via Arena session)
+- **Outcome:**
+  1. **Filnamn:** behåll `data/grants/2026.json`; lägg till landfiler `dk|no|fi-2026.json` när modellförkraven är klara.
+  2. **Valuta i `amount`:** gå **inte** via `amount.note` eller agent-FX; vänta på en full modell för strukturerade lokala valutor.
+  3. **Profiltrösklar:** vänta på full modell; inga påhittade jämförelser mellan DKK/NOK/EUR och dagens SEK-fält.
+  4. **Finland-tidszon:** vänta på full modell; ingen note-only-genväg som ersättning för riktig tidszonsupport.
+  5. **EU-dedup:** ja — delade EU-program stannar i `2026.json`; landfiler används för nationellt/regionalt/skatt.
+  6. **Första batch när modellen är klar:** agenten väljer enligt underlaget — **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN**, **FI Sprint** som första rekommenderade uppsättning.
+- **Gating consequence:** HD-012 är nu stängd. Själva kodningen flyttas vidare till **T-021** (modellförkrav först, därefter återupptas T-020 WP6 med första nordiska rader).
 
 ---
 
@@ -186,3 +193,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
 | HD-005 | 2026-09-05 / 2026-09-07 | Rows 1–5 ✔; row 6: **no Göteborg exclusion encoded** (absent from 2026 pages); notice in catalog; revisit later |
+| HD-002 | 2026-09-06 | Git dependency + `prepare`; `web/` stays out of npm package |
+| HD-006 | 2026-09-06 | `scripts/publish-github.sh` deleted |
+| HD-007 | 2026-09-06 | Internal sidecar model for API hardening |
+| HD-008 | 2026-09-06 | Standalone product for now; no host integration yet |
+| HD-011 | 2026-09-06 | PR #2 adopted by Human merge; follow-on risks tracked in tasks/blockers |
+| HD-012 | 2026-09-07 | Keep `2026.json`, no EU duplication, and wait for full model before first Nordic rows |

@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena session `01a078e3`: HD-012 formalized, T-021 queued as the next prerequisite
+
+| Item | Value |
+|---|---|
+| Decision captured | The structured ask-user answers for **HD-012** are now formalized in `HUMAN-DECISIONS.md`: keep `data/grants/2026.json`, add `dk|no|fi-2026.json` later, do **not** use note-only/local-FX shortcuts, do **not** duplicate EU programmes, and use the first shortlist already evidenced in WP1–WP3. |
+| Consequence | Nordic encoding is **still blocked**, but no longer by an open Human decision. It is now blocked by a concrete engineering prerequisite: **T-021** (`docs/design/t021-nordic-model-prereqs.v1.md`). |
+| T-021 | New task defined: additive multi-currency model support + fail-closed monetary rule semantics + optional per-grant timezone + test cleanup away from exact global grant-count locking. |
+| No code/data movement | This step changed governance/design files only. `data/grants/`, runtime code, and schema implementation remain untouched. |
+| Verification | No test rerun in this micro-step because the branch change is docs/governance only; the latest code-state verification on this branch remains `npm ci --silent`, `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` = green earlier the same day. |
+| PR impact | PR #7 should now describe **WP2/WP3 + HD-012 decided + T-021 queued**, rather than an unresolved decision gate. |
+| Next | Next in-order execution candidate is **T-021**. Only after T-021 lands should T-020 resume with the first encoded Nordic rows. |
+
 ## 2026-09-07 — Arena session `01a078e3`: T-020 WP2 Norge + WP3 Finland, branch refreshed to current `main`
 
 | Item | Value |
