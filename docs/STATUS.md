@@ -2,6 +2,16 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-027 September watchlist prepared
+
+| Item | State |
+|---|---|
+| Task | T-027 picked after T-026 moved to REVIEW; docs-only research/watchlist scope. |
+| Deliverable | Added `docs/design/september-watchlist-2026-09.md` covering LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 and Innovation Fund IF25/IF26. |
+| Classification | IF25 is `do-not-add` because it is closed; LIFE/I3 remain `watch` / `candidate-needs-HD`; Klimatklivet and IF26 remain `watch`. No active grant rows were added. |
+| Governance | T-027 moved to REVIEW. Future catalog promotion requires a new `HD-` entry before any `data/grants/**` change. Next READY task is T-028. |
+| Verification | Required reset/install/test leg before work and post-doc `npm test` both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
+
 ## 2026-09-07 — T-026 SalesOS host/CRM contract pack prepared
 
 | Item | State |

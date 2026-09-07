@@ -66,3 +66,6 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 
 - Claimed T-027 from the v2 queue after T-026 moved to REVIEW.
 - Scope is docs-only watchlist research for LIFE/I3/Klimatklivet/Innovation Fund; no grant-data changes.
+- Rechecked public official sources via `fetch_page` and created `docs/design/september-watchlist-2026-09.md`.
+- Classifications: IF25 do-not-add; LIFE/I3 watch/candidate-needs-HD; Klimatklivet and IF26 watch. No active grants or data changes.
+- Post-watchlist `npm test` is green: 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
