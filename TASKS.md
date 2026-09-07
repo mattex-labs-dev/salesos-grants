@@ -46,8 +46,8 @@ are closed.
 | 2 | T-029 Nordic full-model prerequisites | **P1** | REVIEW | Implemented in `f8bc2a4` + `4d646f4`; Human merge review remains |
 | 3 | T-031 runtime-state durability | **P1/P2** | REVIEW | Implemented in `9059150`; Human merge review remains |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 5 | T-033 complete optional catalog validation | **P2** | IN_PROGRESS | Claimed next after T-029 overlap cleared; highest unblocked leverage |
-| 6 | T-034 deterministic reporting/test cleanup | **P3** | READY | Quality/velocity; independent after P1 work |
+| 5 | T-033 complete optional catalog validation | **P2** | REVIEW | Implemented in `da66cbe`; Human merge review remains |
+| 6 | T-034 deterministic reporting/test cleanup | **P3** | IN_PROGRESS | Highest remaining unblocked safe task; A2-R8 + duplicate test execution |
 
 ---
 
@@ -87,8 +87,8 @@ are closed.
 | T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `83e5915` / current branch | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
 | T-031 | Runtime-state durability and validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `9059150` / current branch | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
-| T-033 | Complete optional catalog-block validation | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | T-029 | — | `arena/01a07be0-salesos-grants` | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
-| T-034 | Deterministic reports and test-command cleanup | READY | — | Arena | — | — | — | P3: propagate `now` through strategy and stop running legacy smoke twice. |
+| T-033 | Complete optional catalog-block validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-029 | — | `da66cbe` / current branch | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
+| T-034 | Deterministic reports and test-command cleanup | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P3: propagate `now` through strategy and stop running legacy smoke twice. |
 
 ---
 
@@ -238,13 +238,18 @@ are closed.
 
 ### T-033 — Complete optional catalog-block validation
 
-- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review.
+- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `da66cbe`
 - **Scope:** Validate amount/duration/window nested shapes, numeric finiteness/range ordering,
   semantic ISO dates, supported set names/country codes and URL shape without changing grant facts.
+- **Acceptance evidence:**
+  - [x] All A2-R6 gaps fail fast with field-specific errors; geo set names reuse `geo.ts` authority.
+  - [x] 31-case `test/catalog-validation.test.mjs` covers malformed shapes, bounds, notes, dates, URLs, sets and rule operands plus valid boundaries.
+  - [x] All 16 catalog rows pass unchanged; no `data/` diff.
+  - [x] Build + focused 64/64 + full 114/114 under UTC, Stockholm and Auckland; installed-package, audit, cycle and docs gates pass.
 
 ### T-034 — Deterministic reports and test-command cleanup
 
-- **State:** READY, lower priority.
+- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review.
 - **Scope:** Thread injected `now` through strategy report generation and remove the duplicate legacy
   smoke invocation only after proving the same coverage/behavior remains.
 

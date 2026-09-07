@@ -2,6 +2,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-033 complete catalog validation implemented; T-034 claimed
+
+| Item | State |
+|---|---|
+| Validator | A2-R6 closed: optional object shapes, finite/ordered amount and duration, semantic/ordered dates, localized notes, recurring, IANA zone, HTTP(S) URL/source and geo-set authority are validated. Rule ranges/types are tightened. |
+| Authority | Named sets reuse `src/engine/geo.ts`; ISO country tokens are alpha-2. No parallel set registry added. |
+| Data | All 16 rows validate byte-unchanged; no grant/company data diff. |
+| Verification | New table matrix 31/31; focused catalog/currency/deadline 64/64; final full `npm test` **114/114** under UTC, Europe/Stockholm and Pacific/Auckland; installed package, npm audit, import-cycle and docs gates PASS. |
+| Commit | `da66cbe` pushed to fixed session branch. |
+| Task state | T-033 → REVIEW. T-034 deterministic report/test cleanup → IN_PROGRESS as highest unblocked safe task; T-032 remains blocked by HD-014. |
+
 ## 2026-09-07 — T-031 runtime durability implemented; T-033 claimed
 
 | Item | State |
