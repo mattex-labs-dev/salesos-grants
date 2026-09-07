@@ -200,11 +200,11 @@ test('P-4 (R-5): recommendation is bilingual — sv and en each in their own lan
   assert.ok(enView.recommendation.en.includes('Apply – all requirements are met.'));
 });
 
-test('P-5/T-020: consortiumCo ranking keeps corrected expectations with new sourced entries', () => {
+test('P-5/T-021: consortiumCo ranking keeps corrected expectations with new sourced entries', () => {
   const r = matchGrants(consortiumCo, grants, 'sv', NOW);
   const hist = {};
   for (const m of r.matches) hist[m.status] = (hist[m.status] ?? 0) + 1;
-  // T-020 adds one eligible CET entry (partners in PL/LT/LV satisfy the hard rule)
+  // T-021 adds one eligible CET entry (partners in PL/LT/LV satisfy the hard rule)
   // and one needs-review Vinnova test/demo entry (employees are unknown in this sparse proxy).
   assert.deepEqual(hist, { eligible: 12, 'needs-review': 3, ineligible: 1 });
   assert.equal(r.matches.find((m) => m.grantId === 'interreg-oks').status, 'ineligible');

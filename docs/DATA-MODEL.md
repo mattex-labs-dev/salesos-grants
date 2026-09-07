@@ -86,7 +86,7 @@ en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
 brister i op-kraven ovan (inkl. att `eq` kräver number/boolean/icke-tom string
 medan numeriska op kräver numeriska gränser). Dubbletter av `Grant.id` mellan filer avvisas av
 `loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
-16 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar och därefter T-020:s två sourced additions).
+16 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar och därefter T-021:s två sourced additions).
 
 ## CompanyProfile (företagsprofil)
 

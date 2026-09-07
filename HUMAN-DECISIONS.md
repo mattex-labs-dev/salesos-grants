@@ -159,9 +159,26 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
-## HD-012 — Confirm September 2026 catalog expansion facts (T-020)
+## HD-012 — D11 nordic catalogs: file layout, currency, first encoding batch (T-020)
 
-- **Gates:** BL-015 → T-020
+- **Gates:** T-020 WP5–WP6 (encoding + any schema delta). WP0/WP1 source docs are **not** gated because they write no catalog JSON.
+- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` and `docs/design/d11-sources-dk.md`. Validator currently rejects `amount.currency` outside `{SEK, EUR}`; profile thresholds and de minimis are SEK-based; date calculations assume Europe/Stockholm civil dates; EU programs should not be duplicated across country files.
+- **Questions:**
+  1. **SE filename:** keep `data/grants/2026.json` and add `dk|no|fi-2026.json`, or rename SE to `se-2026.json` now?
+  2. **Currency in `amount`:** extend enum with `DKK`/`NOK` before first Nordic row, use local amounts only in `amount.note` for now, or force EUR with agent FX conversion (not recommended)?
+  3. **Profile thresholds in DKK/NOK vs SEK fields:** use `watchFor` text in v1, or wait with rows until currency-aware profile fields exist?
+  4. **Finland timezone:** keep Europe/Stockholm for all windows and document FI local time in `note`, or build per-window timezone support first?
+  5. **EU de-dup:** shared EU programs (Eurostars/EIC/Horizon/DIGITAL) stay in `2026.json`; country files contain national/regional/tax instruments. ✔?
+  6. **First batch after source sheets:** max three flagship rows per country, or another list?
+- **Recommended default:** keep `2026.json`; use note-only local amounts until a schema PR; put unmodelled currency thresholds in `watchFor`; keep Stockholm date engine with FI notes until timezone support is explicit; do not duplicate EU programs; first encoding batch max three per country after per-row Human confirmation.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
+## HD-013 — Confirm September 2026 catalog expansion facts (T-021)
+
+- **Gates:** BL-016 → T-021
 - **Question:** Which of the researched opportunities may agents encode in `data/grants/2026.json`? A ✔/✘ per candidate is enough. Agents will not change grant data until this has an explicit outcome.
 - **Evidence (official sources fetched 2026-09-07; no data changed):**
 
@@ -174,9 +191,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | 5 | Klimatklivet 2026/2027 | Naturvårdsverket page: 2026 open round 2 closed 4 sep 2026; remaining 2026 round is public charging infrastructure 19 okt–6 nov; 2027 dates are preliminary. Source: `https://www.naturvardsverket.se/amnesomraden/klimatomstallningen/klimatklivet/klimatklivets-ansokningsomgangar/` | No generic active entry right now; possible recurring climate-investment watch item if product wants non-digital climate CAPEX grants. | Decide whether to include beyond the current digital/innovation SME focus. |
 | 6 | Innovation Fund IF26 / IF25 | CINEA/DG CLIMA: IF25 NZT is **closed** (deadline 23 apr 2026); IF26 stakeholder materials say IF26 NZT/Maritime/SME calls are planned for publication in **Dec 2026**, SME cut-offs expected around Mar/Sep 2027, but no official call is published yet. Sources: `https://cinea.ec.europa.eu/funding-opportunities/calls-proposals/innovation-fund-2025-net-zero-technologies-call_en`, `https://climate.ec.europa.eu/citizens-stakeholders/events/innovation-fund-stakeholder-consultation-event-if26-calls-proposals-2026-06-19_en` | Do **not** add IF25 as active. IF26 can only be a watch item with “planned, not published” wording. | Confirm whether a watch item is useful or whether to wait for the actual call page. |
 
-- **Recommended default:** approve candidates **1–2 only** for T-020 implementation; leave 3–6 as watch/research backlog until full call text or product-scope decisions exist.
+- **Recommended default:** approve candidates **1–2 only** for T-021 implementation; leave 3–6 as watch/research backlog until full call text or product-scope decisions exist.
 - **Status:** DECIDED (2026-09-07, Human via Arena ask_user)
-- **Outcome:** Human chose the recommended default: approve candidates **1–2 only** for T-020 implementation (Vinnova Test och demo för SMF 2026 + Energimyndigheten CETPartnership 2026). Leave candidates 3–6 as watch/research backlog until full call text or product-scope decisions exist.
+- **Outcome:** Human chose the recommended default: approve candidates **1–2 only** for T-021 implementation (Vinnova Test och demo för SMF 2026 + Energimyndigheten CETPartnership 2026). Leave candidates 3–6 as watch/research backlog until full call text or product-scope decisions exist.
 
 ---
 
@@ -191,4 +208,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
 | HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
-| HD-012 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |
+| HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

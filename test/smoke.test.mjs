@@ -58,7 +58,7 @@ assert.equal(byId['edih-sverige'].status, 'eligible');
 // eurostars: partnersCountries missing -> countIn hard-rule unknown (T-006) -> needs-review
 assert.equal(byId['eurostars'].status, 'needs-review');
 
-// eic and new T-020 entries: missing key fields -> needs-review
+// eic and new T-021 entries: missing key fields -> needs-review
 assert.equal(byId['eic-accelerator'].status, 'needs-review');
 assert.equal(byId['vinnova-test-demo-smf-2026'].status, 'needs-review');
 assert.equal(byId['energimyndigheten-cetpartnership-2026'].status, 'needs-review');

@@ -130,5 +130,7 @@ Infört i kodbasen via PR #2/PR #3 och T-019 — motsvarande tasks speglas i TAS
 Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
 Human prioriterar dem):
 
-- **T-016** fler länder/språk (`LocalizedText` är redo för fler nycklar än sv/en)
+- **T-016** fler *språk* (`LocalizedText` är redo för fler nycklar än sv/en) — inte samma sak som landkataloger
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
+- **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg och danskt källblad finns i `docs/design/`; framtida kodning gated av HD-012
+- **T-021** September 2026 SE/EU-katalogutökning — två källsatta poster ligger i PR #4

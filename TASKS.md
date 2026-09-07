@@ -33,7 +33,8 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (PR #4; HD-005 Q6 still pending for Göteborg-exclusion only) |
-| T-020 | Catalog expansion: September 2026 sourced opportunities | REVIEW | Arena (impl. after HD-012 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — (PR #4 updated) |
+| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan + Danish source sheet, no catalog encoding | DONE | Arena (PR #5 merged by Human 2026-09-06) | Human merge review | T-005 ✅, T-007 ✅ | HD-012 still gates future encoding only |
+| T-021 | Catalog expansion: September 2026 sourced opportunities | REVIEW | Arena (impl. after HD-013 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — (PR #4 updated) |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -387,25 +388,40 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ---
 
-## T-020 — Catalog expansion: September 2026 sourced opportunities
 
-- **Owner:** Arena (impl. after HD-012 default approval) · **State:** REVIEW · **Review:** Human merge review
+## T-020 — D11 nordic catalog investigation (DK/NO/FI)
+
+- **Owner:** Arena (PR #5 merged by Human 2026-09-06) · **State:** DONE · **Review:** Human merge review
+- **Why:** D11 needs a governed route for Denmark/Norway/Finland catalog expansion without inventing facts or overloading the language track (T-016).
+- **Depends on:** T-005 ✔, T-007 ✔ · **Blocked by:** HD-012 gates future catalog encoding/schema deltas only; WP0/WP1 docs are complete.
+- **Files:** `docs/design/d11-nordic-catalog-investigation.v1.md`, `docs/design/d11-sources-dk.md`, governance docs. **No** `data/grants/**` changes in PR #5.
+- **Acceptance criteria:**
+  - [x] WP0 investigation plan documents file layout (`dk|no|fi-2026.json`), schema gaps (DKK/NOK, SEK profile thresholds, Finland timezone), EU de-dup policy and no invented facts.
+  - [x] WP1 Danish source sheet records primary-source findings for Innobooster, SMV:Digital as a gap, and Eurostars as non-duplicate context.
+  - [x] `data/grants/` remains untouched by the investigation task.
+  - [x] Future Nordic encoding remains blocked by HD-012 until Human decides layout/currency/timezone/batch policy.
+- **Notes:**
+  - 2026-09-06 Arena session `01a07461`: PR #5 merged into `main` as merge commit `5880653`; integrated into PR #4 by merging `origin/main` and preserving the newer post-PR3 board/status.
+
+## T-021 — Catalog expansion: September 2026 sourced opportunities
+
+- **Owner:** Arena (impl. after HD-013 default approval) · **State:** REVIEW · **Review:** Human merge review
 - **Why:** The September 2026 reconnaissance found several current or near-term Swedish/EU opportunities that could improve the catalog, but `AGENTS.md` §3.4 forbids changing grant amounts, thresholds, deadlines, eligibility rules or source URLs until the Human confirms the domain facts.
-- **Depends on:** T-005 ✔, T-006 ✔ · **Blocked by:** — (HD-012 decided: implement candidates 1–2 only)
+- **Depends on:** T-005 ✔, T-006 ✔ · **Blocked by:** — (HD-013 decided: implement candidates 1–2 only)
 - **Files:** `data/grants/2026.json`, `test/{catalog,match,smoke}.test.mjs`, `README.md`, `docs/DATA-MODEL.md` if the final encoding adds or clarifies data-contract semantics.
-- **Approved scope (HD-012 default):**
+- **Approved scope (HD-013 default):**
   - Add Vinnova `Test och demo för Små och Medelstora företag 2026`.
   - Add Energimyndigheten `Clean Energy Transition Partnership utlysning 2026`.
   - Do not add LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 or Innovation Fund IF26 as active catalog entries in this task; leave them as watch/research backlog.
 - **Acceptance criteria:**
-  - [x] Add **only** HD-012-confirmed opportunities. Implemented IDs: `vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`. Closed/not-yet-published/watch candidates (IF25/IF26, LIFE, I3, Klimatklivet) were not added as active matchable grants.
+  - [x] Add **only** HD-013-confirmed opportunities. Implemented IDs: `vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`. Closed/not-yet-published/watch candidates (IF25/IF26, LIFE, I3, Klimatklivet) were not added as active matchable grants.
   - [x] Every new catalog entry follows the data protocol: official `sources[]`, `checkedOn: 2026-09-07`, bilingual `name/summary/bestFor/watchFor`, accurate sourced `applicationWindow` dates/notes, and no private/customer data.
   - [x] Eligibility encoding uses existing strict T-006/T-019 semantics only: Vinnova has an obvious-SME employee hard gate plus prototype-readiness soft gate; CETPartnership uses `countIn(partnersCountries, [ANY], min: 2, excludeApplicantCountry: true)`. Requirements not modelled by `CompanyProfile` (EU SME turnover/balance, Art. 28 cap, Swedish non-research organisation, module restrictions) are explicit in `watchFor`.
   - [x] Exact test expectations intentionally updated: catalog count 16; SE-only geography list includes both new entries; P-5 histogram becomes `eligible: 12`, `needs-review: 3`, `ineligible: 1`; T-006 no-coercion/geography/bilingual and T-019 region invariants remain green.
   - [x] `npm run build && npm test` stays at **50 pass / 0 fail / 0 todo** plus legacy smoke (now reports 16 grants). TZ matrix green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney.
   - [x] README and `docs/DATA-MODEL.md` updated for catalog count/source-date wording; no data-contract semantics changed.
 - **Notes:**
-  - 2026-09-07 Arena/OpenClaw: created from official-source reconnaissance only; no data/code change made until HD-012 was answered. Human then selected the recommended default (`default_1_2`): implement candidates 1–2 only. T-020 claimed by Arena on the fixed session branch.
+  - 2026-09-07 Arena/OpenClaw: created from official-source reconnaissance only; no data/code change made until HD-013 was answered. Human then selected the recommended default (`default_1_2`): implement candidates 1–2 only. T-021 claimed by Arena on the fixed session branch.
   - 2026-09-07 Arena: implementation commit `e15897a`; local verification `npm run build && npm test` → 50/0/0 + legacy smoke with 16 grants; TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney all green. First TZ-loop attempt used slash-containing `/tmp` filenames and failed before running non-UTC tests; rerun with sanitized names was green.
 
 ## Dropped / superseded

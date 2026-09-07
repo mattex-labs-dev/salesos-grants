@@ -2,21 +2,30 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
-
-
-## 2026-09-07 — T-020 implemented: catalog now 16 entries
+## 2026-09-07 — PR #4 reconciled with `main` after PR #5
 
 | Item | State |
 |---|---|
-| Branch / HEAD | Fixed branch `arena/01a0744e-salesos-grants`; T-020 implementation commit `e15897a` on top of governance scope commit `6086c9f`. |
-| Scope | HD-012 Human answer selected `default_1_2`: add only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026. LIFE/I3/Klimatklivet/Innovation Fund IF26 were **not** added as active grants; they remain watch/research backlog. |
+| New `main` tip | `origin/main` advanced to `5880653` by PR #5 (`T-020: D11 nordic catalog investigation plan (DK/NO/FI)`). This branch merged `origin/main` instead of rebasing/switching, per the fixed-session-branch rule. |
+| Conflict policy | Kept the newer post-PR3/T-019/T-021 implementation state from PR #4, added PR #5's docs-only D11 deliverables, and preserved main's task IDs by renumbering the September catalog expansion from T-020→**T-021**, HD-012→**HD-013**, BL-015→**BL-016**. |
+| Integrated PR #5 artifacts | `docs/design/d11-nordic-catalog-investigation.v1.md`, `docs/design/d11-sources-dk.md`; `TASKS.md` now records T-020 as DONE and `HUMAN-DECISIONS.md`/`BLOCKERS.md` keep HD-012/BL-015 open for future Nordic encoding. |
+| Active PR #4 payload | T-019 region rules remain in REVIEW; T-021 adds the two HD-013-approved catalog entries and keeps catalog count 16. No LIFE/I3/Klimatklivet/IF active entry was added. |
+| External branch caveat | PR #6 (`T-009 + T-010`) exists and is conflicting, but it is not merged into `main` and is not integrated here. |
+| Verification | After merge-resolution: `npm run build && npm test` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. BL-014 still means GitHub Actions is expected to fail at zero steps despite local green tests. |
+
+## 2026-09-07 — T-021 implemented: catalog now 16 entries
+
+| Item | State |
+|---|---|
+| Branch / HEAD | Fixed branch `arena/01a0744e-salesos-grants`; T-021 implementation commit `e15897a` on top of governance scope commit `6086c9f`. |
+| Scope | HD-013 Human answer selected `default_1_2`: add only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026. LIFE/I3/Klimatklivet/Innovation Fund IF26 were **not** added as active grants; they remain watch/research backlog. |
 | Data result | `data/grants/2026.json` now has **16** entries. New IDs: `vinnova-test-demo-smf-2026` (Vinnova, max 1 Mkr / 70 %, closes 2026-09-08 kl 14:00) and `energimyndigheten-cetpartnership-2026` (CETPartnership via Energimyndigheten, step-1 deadline 2026-10-08 kl 14:00, partners in at least two other countries). Both carry official sources and `checkedOn: 2026-09-07`. |
 | Tests/docs | Exact count/status expectations updated in `test/catalog.test.mjs`, `test/match.test.mjs`, `test/smoke.test.mjs`; README + DATA-MODEL count/source-date text updated. No engine/API surface changed. |
 | Verification | `npm run build && npm test` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke, now reporting 16 grants. TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. CLI `show` probes for both new IDs load and compute urgency. |
 | CI caveat | BL-014 still applies: GitHub Actions fails at zero steps on branch/PR runs, unrelated to local content. PR #4 remains the integration PR and still needs Human review/merge after Actions/settings are fixed. |
-| Next queue | T-020 is in REVIEW. No further autonomous code task is unblocked: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→product/security/host decisions, T-016/T-017→explicit prioritisation. |
+| Next queue | T-021 is in REVIEW. No further autonomous code task is unblocked: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→product/security/host decisions, T-016/T-017→explicit prioritisation. |
 
-## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-020 prepared
+## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-021 prepared
 
 | Item | State |
 |---|---|
@@ -24,9 +33,9 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Mandatory verification | First command for the leg completed: `git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test` → **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
 | PR #4 / BL-014 | PR #4 remains OPEN/MERGEABLE, but all six GitHub Actions matrix jobs still fail at zero steps; GitGuardian passes. Observed failures include `34005224356`/`34005226659` at `9e9d383` and `34066153128`/`34066155173` at `a5199c5`. This is still BL-014 / Human-side Actions settings or quota, not local content. |
 | Queue result | No existing code task became claimable: T-019 is in REVIEW; T-009 waits HD-006; T-010 waits HD-007; T-014/T-015/T-018 need product/security/host decisions; T-016/T-017 need explicit prioritisation. |
-| New planning work | September 2026 catalog reconnaissance from official sources was turned into **T-020** (catalog expansion) plus **HD-012** and **BL-015**. No grant data was changed until the Human answered because AGENTS.md requires confirmation before encoding new amounts, deadlines, thresholds or eligibility rules. |
-| HD-012 outcome | Human selected the recommended default (`default_1_2`): implement only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026; leave LIFE/I3/Klimatklivet/Innovation Fund IF26 as watch/research backlog. T-020 is now IN_PROGRESS. |
-| Next step | Implement T-020 data/tests/docs, then verify full local suite + TZ matrix. BL-014 still blocks GitHub green checks/merge signal until Human fixes Actions settings/quota and reruns PR #4. |
+| New planning work | September 2026 catalog reconnaissance from official sources was turned into **T-021** (catalog expansion) plus **HD-013** and **BL-016**. No grant data was changed until the Human answered because AGENTS.md requires confirmation before encoding new amounts, deadlines, thresholds or eligibility rules. |
+| HD-013 outcome | Human selected the recommended default (`default_1_2`): implement only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026; leave LIFE/I3/Klimatklivet/Innovation Fund IF26 as watch/research backlog. T-021 is now IN_PROGRESS. |
+| Next step | Implement T-021 data/tests/docs, then verify full local suite + TZ matrix. BL-014 still blocks GitHub green checks/merge signal until Human fixes Actions settings/quota and reruns PR #4. |
 
 ## 2026-09-06 — Arena session `01a0744e`: inventory complete; T-019 in PR #4
 
