@@ -11,60 +11,61 @@ _Overwritten by the active implementation owner. Canonical history lives in
 | Agent | Arena.ai Agent Mode (explicit Human audit-and-continuation request) |
 | Branch | `arena/01a07be0-salesos-grants` |
 | Base SHA | `a84cd6edd47661f65cd9b207a1659ec7039988db` (`main` / `origin/main`) |
-| Current HEAD | `83e5915` — T-030 implementation; governance transition not committed yet |
-| Active task | T-029 — Nordic full-model prerequisites (P1) |
+| Current HEAD | `4d646f4` — T-029 implementation complete; governance transition pending |
+| Active task | T-031 — runtime-state durability and validation (P1/P2) |
 
-## Completed
+## Completed this session
 
-- Full read-only repository audit and baseline; immutable Audit #2 in
-  `docs/ai-development/audits/2026-09-07-arena-audit-02.md`.
-- Post-PR4 canonical status/docs reconciliation: commit `78cae31`, pushed.
-- T-030 P0 exact ICS dates: commit `83e5915`, pushed.
-  - Additive `DeadlineReminder.closesOn` from catalog authority.
-  - ICS uses exact source date; legacy no-field callers retain fallback.
-  - Exact probe: Test/demo 20260908, Eurostars 20260910, Interreg 20260911.
-
-## In progress
-
-T-029 design/implementation:
-
-1. one shared `Currency` vocabulary adding DKK/NOK;
-2. additive local profile financial block while legacy SEK fields remain stable;
-3. currency-tagged monetary rules that return `unknown` on mismatch/missing compatible data;
-4. optional IANA timezone on `applicationWindow`, Stockholm default unchanged;
-5. replace brittle exact global grant-count lock;
-6. tests and README/DATA-MODEL/ARCHITECTURE updates;
-7. **no** Nordic catalog rows.
-
-## Remaining
-
-1. Implement and target-test T-029.
-2. Full build/test matrix + package/backward-compat probes.
-3. Review diff; update task evidence/status; commit/push.
-4. Re-evaluate T-031 runtime durability versus other findings.
+- Audit #2 and canonical documentation reconciliation: `78cae31`.
+- T-030 exact reminder/ICS dates: `83e5915`.
+- T-029 Nordic full-model prerequisites:
+  - `f8bc2a4`: shared `SEK|EUR|DKK|NOK`, additive `localFinancials`, currency-tagged
+    monetary rules, fail-closed mismatch, currency-safe draft caps.
+  - `4d646f4`: optional validated per-window IANA timezone with exact legacy
+    Europe/Stockholm default boundary; robust non-exact catalog-count tests.
+  - No grant or company data rows changed.
 
 ## Verification
 
-- Baseline before changes: 62/62 under UTC, Europe/Stockholm, Pacific/Auckland.
-- T-030 after changes: build PASS; focused API/ICS 17/17; full suite **66/66** under
+- Current committed full suite: **74 pass / 0 fail / 0 todo**, independently under
   UTC, Europe/Stockholm and Pacific/Auckland; smoke green in each.
-- `npm audit`: 0 vulnerabilities; secret-pattern gate PASS.
+- Focused deadlines: 9/9 under UTC, Stockholm, Auckland, `Etc/GMT-14`, `Etc/GMT+12`.
+- Focused currency: 6/6; installed package exports all four currencies.
+- Build, npm audit (0 vulnerabilities), package-boundary and Markdown-link gates PASS.
+- T-030 exact API/ICS probe PASS.
 - GitHub Actions remains zero-step blocked (BL-014), not a local-content failure.
+
+## In progress — T-031
+
+Acceptance direction from `TASKS.md`:
+
+1. corrupted state must never look like a legitimate empty pipeline;
+2. runtime shape is versioned and validated;
+3. failed writes preserve the last known-good state file;
+4. in-process overlapping mutations cannot lose one another;
+5. current path/env contract and zero runtime dependencies remain;
+6. focused corruption/recovery/overlap tests plus full matrix and docs.
+
+## Remaining
+
+1. Inspect all persistence call sites/tests and choose the smallest backward-compatible
+   version/atomic-write protocol.
+2. Implement and target-test T-031 in a separate checkpoint.
+3. Full matrix/package review; update task evidence; commit/push.
+4. Re-evaluate T-033 (T-032 remains blocked by HD-014).
 
 ## Known blockers / decisions
 
-- T-029: no blocker; HD-012 and T-023 are complete.
 - T-024: BL-015 until T-029 is DONE/reviewed.
-- HD-014: host/CRM/live dispatch.
+- T-032 and live SalesOS/CRM dispatch: HD-014.
 - BL-014/BL-003: GitHub admin/Actions.
 
 ## Modified areas at checkpoint
 
 - Governance only: `TASKS.md`, `docs/STATUS.md`, this scratch file.
-- Product tree is clean after `83e5915`.
+- Product tree is clean at `4d646f4`.
 
 ## Next exact action
 
-Commit/push the T-030→REVIEW / T-029→IN_PROGRESS governance transition, then implement the
-currency/profile rule semantics in `src/types.ts`, `src/catalog.ts` and `src/engine/match.ts`
-before the independent timezone refactor in `src/engine/deadlines.ts`.
+Commit/push the T-029→REVIEW / T-031→IN_PROGRESS transition, then inspect `src/persist.ts`,
+all direct `loadRuntime` callers and persistence tests before changing the runtime protocol.

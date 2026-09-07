@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-029 Nordic model prerequisites implemented; T-031 claimed
+
+| Item | State |
+|---|---|
+| Currency model | Shared `SEK|EUR|DKK|NOK`; additive `localFinancials`; currency-tagged monetary rules fail closed on missing/mismatched profile currency; no FX conversion. |
+| Window model | Optional validated `applicationWindow.timeZone`; omitted value retains Europe/Stockholm including the exact legacy 23:59:59 cutoff. |
+| Extensibility cleanup | Catalog tests assert uniqueness, established rows and floor rather than exact total count. No catalog/company data changed. |
+| Verification | Build; focused currency 6/6; deadline 9/9 in UTC, Stockholm, Auckland, GMT−12 and GMT+14; final full `npm test` **74/74** in UTC, Europe/Stockholm and Pacific/Auckland; installed package + audit + package-boundary checks PASS. |
+| Commits | `f8bc2a4` + `4d646f4`, both pushed to fixed session branch. |
+| Task state | T-029 → REVIEW. T-031 runtime durability → IN_PROGRESS after queue re-evaluation. |
+| Next | Version and validate runtime state, make writes atomic/recoverable, then serialize in-process mutations and test corruption/overlap. |
+
 ## 2026-09-07 — T-030 exact ICS deadline dates implemented; T-029 claimed
 
 | Item | State |

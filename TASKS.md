@@ -43,8 +43,8 @@ are closed.
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
 | 1 | T-030 exact ICS deadline dates | **P0** | REVIEW | Fixed in `83e5915`; Human merge review remains |
-| 2 | T-029 Nordic full-model prerequisites | **P1** | IN_PROGRESS | Claimed next; unlocks decided DK/NO/FI business expansion |
-| 3 | T-031 runtime-state durability | **P1/P2** | READY | Prevent hidden state loss before local pipeline is trusted beyond demo |
+| 2 | T-029 Nordic full-model prerequisites | **P1** | REVIEW | Implemented in `f8bc2a4` + `4d646f4`; Human merge review remains |
+| 3 | T-031 runtime-state durability | **P1/P2** | IN_PROGRESS | Claimed next; prevent hidden state loss before local pipeline is trusted beyond demo |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
 | 5 | T-033 complete optional catalog validation | **P2** | READY | Data-integrity leverage; sequence after T-029 because files overlap |
 | 6 | T-034 deterministic reporting/test cleanup | **P3** | READY | Quality/velocity; independent after P1 work |
@@ -83,9 +83,9 @@ are closed.
 | T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
-| T-029 | Nordic full-model prerequisites before first country rows | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | `arena/01a07be0-salesos-grants` | P1: DKK/NOK, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup. |
+| T-029 | Nordic full-model prerequisites before first country rows | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | `f8bc2a4` + `4d646f4` / current branch | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
 | T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `83e5915` / current branch | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
-| T-031 | Runtime-state durability and validation | READY | — | Arena | — | — | — | P1/P2: fail loudly/recover safely on corruption; validate/version state; prevent lost read-modify-write updates. |
+| T-031 | Runtime-state durability and validation | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P1/P2: fail loudly/recover safely on corruption; validate/version state; prevent lost read-modify-write updates. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
 | T-033 | Complete optional catalog-block validation | READY | — | Arena | T-029 | — | — | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
 | T-034 | Deterministic reports and test-command cleanup | READY | — | Arena | — | — | — | P3: propagate `now` through strategy and stop running legacy smoke twice. |
@@ -185,15 +185,16 @@ are closed.
 
 ### T-029 — Nordic full-model prerequisites before first country rows
 
-- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
+- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
+- **Implementation:** `f8bc2a4` (currency/profile/rules) + `4d646f4` (IANA windows/test cleanup).
 - **Why:** HD-012 chose the full-model path before Nordic encoding. PR #7 documented this as `docs/design/t021-nordic-model-prereqs.v1.md`; this v2 register remaps it to T-029 to avoid colliding with PR #4's T-021 September expansion.
 - **Scope:** Type/validator support for `DKK` and `NOK`; additive local-currency profile fields; fail-closed monetary rule/profile semantics; optional IANA timezone on `applicationWindow`; test cleanup away from brittle exact global grant-count locks; README/DATA-MODEL/ARCHITECTURE updates.
 - **Acceptance criteria:**
-  - [ ] Existing SE/EU rows and API/CLI calls remain backward compatible.
-  - [ ] Monetary comparisons only pass/fail when the grant and profile values have explicitly compatible currencies; otherwise they return `unknown`.
-  - [ ] Existing date behavior is unchanged when no per-window timezone is set; FI/DK/NO rows can later opt in to their own IANA timezone.
-  - [ ] Tests cover DKK/NOK validation, fail-closed currency mismatch and timezone default/override behavior.
-  - [ ] No `data/grants/dk-2026.json`, `no-2026.json` or `fi-2026.json` rows are added in T-029.
+  - [x] Existing SE/EU rows and API/CLI calls remain backward compatible. Evidence: all 16 unchanged rows + 74/74 full tests in three process zones; installed-package probe.
+  - [x] Monetary comparisons only pass/fail when grant rule and profile values have compatible currencies; otherwise `unknown`. No FX path exists. Evidence: `test/currency.test.mjs`.
+  - [x] Existing date behavior is unchanged without a per-window timezone (including exact legacy 23:59:59 boundary); FI/DK/NO rows can opt in to an IANA zone. Evidence: `test/deadlines.test.mjs` + five-zone focused matrix.
+  - [x] Tests cover DKK/NOK validation, fail-closed currency mismatch, safe draft caps and timezone default/override behavior.
+  - [x] No catalog/company data changed and no `dk-2026.json`, `no-2026.json` or `fi-2026.json` rows were added.
 
 ### T-030 — Preserve exact deadline dates in ICS
 
@@ -217,7 +218,7 @@ are closed.
 
 ### T-031 — Runtime-state durability and validation
 
-- **State:** READY after T-030/T-029 ordering review.
+- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
 - **Scope:** Replace silent corruption-to-empty behavior with explicit/recoverable errors, introduce
   a versioned validated runtime shape and serialize in-process mutations so concurrent requests do
   not overwrite one another. Preserve the current file location and zero-runtime-dependency policy.
