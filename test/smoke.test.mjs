@@ -171,9 +171,10 @@ const boosted = matchGrant(getGrant(grants, 'eurostars'), spark, 'sv', NOW, weig
 const base = matchGrant(getGrant(grants, 'eurostars'), spark, 'sv', NOW);
 assert.ok(boosted.score >= base.score);
 
-const plan = buildStrategy(sparkMatch, profileCompleteness(spark), aid, 'sv');
+const plan = buildStrategy(sparkMatch, profileCompleteness(spark), aid, 'sv', NOW);
 assert.equal(plan.phases.length, 3);
 assert.ok(plan.reportMarkdown.includes('Nordic Spark AB'));
+assert.ok(plan.reportMarkdown.includes('· 2026-09-04'), 'T-034: strategy report uses injected now');
 assert.ok(plan.phases[0].matches.some((m) => m.grantId === 'vinnova-innovativa-startups-2026'));
 
 const ics = toIcs(deadlines, 'sv', NOW);

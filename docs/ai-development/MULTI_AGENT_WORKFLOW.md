@@ -65,7 +65,7 @@ Grant catalog entries are customer-facing eligibility statements. Extra rules ap
 npm ci
 npm run build
 for tz in UTC Europe/Stockholm Pacific/Auckland; do
-  echo "== TZ=$tz"; TZ=$tz node test/smoke.test.mjs || exit 1   # T-002 replaces with `npm test`
+  echo "== TZ=$tz"; TZ=$tz npm test || exit 1
 done
 node lib/cli.js list >/dev/null
 git status --short          # must show only files listed under the task

@@ -28,7 +28,7 @@ Node 20 × 22.
 ```bash
 npm install        # endast devDependency: typescript (kör också prepare → build)
 npm run build      # kompilerar src/ -> lib/
-npm test           # node --test-sviten (katalog, matchning, deadline, utkast, API)
+npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
 npm start          # startar API:et på port 3000
 ```
 
@@ -102,6 +102,10 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET | `/v1/compare?ids=a,b&companyId=` | Sidoställd matchning |
 | GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
+
+Datumkänsliga endpoints accepterar en ISO-tidsstämpel i `now` för reproducerbara körningar.
+Samma instant används genom hela `orchestrate`-svaret, inklusive datumraden i `/v1/strategy`
+och `/v1/report`; utan parametern används aktuell tid som tidigare.
 
 ### API-säkerhet (T-010 / HD-007: intern sidecar)
 

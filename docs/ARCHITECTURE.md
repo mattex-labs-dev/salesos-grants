@@ -73,7 +73,9 @@ SPA:n finns i `web/` och serveras från en full repository-checkout. Den är med
 package-exkluderad enligt HD-002; installerat npm/git-tarball innehåller library/CLI/API men
 inte konsolassets, om inte `SALESOS_GRANTS_WEB_DIR` pekar på en separat levererad webbkatalog.
 
-`orchestrate(company, grants, lang)` kör match + completeness + reminders + briefing + next-actions i ett anrop (`GET /v1/orchestrate`).
+`orchestrate(company, grants, lang, now?)` kör match + completeness + reminders + briefing +
+next-actions + strategi i ett anrop (`GET /v1/orchestrate`). Ett injicerat `now` bärs genom
+hela resultatet, inklusive strategirapportens datum; uteblivet argument behåller realtidsbeteendet.
 
 ## Matchningsflöde
 
