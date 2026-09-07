@@ -87,19 +87,30 @@ Saknas `company.country` blir utfallet `unknown` (→ följdfråga — aldrig et
 falskt avslag, R-2). Regeln syns i `ruleOutcomes` och driver status enligt
 hård-regel-semantiken — ett geografi-fail överrider missade mjuka krav.
 
-### Validatorkontrakt (T-005: validator = typ = README)
+### Validatorkontrakt (T-005/T-033: validator = typ = README)
 
-`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när:
-något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
-`type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
-en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
-brister i op-kraven ovan (inkl. att `eq` kräver number/boolean/icke-tom string
-medan numeriska op kräver numeriska gränser). Valuta avvisas utanför den gemensamma
-enumen eller på icke-monetär/icke-numerisk regel; `applicationWindow.timeZone`
-valideras som IANA-zon. Dubbletter av `Grant.id` mellan filer avvisas av
-`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/`. Katalogtesten låser
-unika och etablerade id:n samt en historisk miniminivå — inte ett exakt totalantal
-som måste ändras när en korrekt post läggs till.
+`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när något
+obligatoriskt fält saknas eller har fel typ (se Grant-tabellen ovan). Därutöver gäller:
+
+- `url` och varje `sources[]` är absoluta HTTP(S)-URL:er utan inbäddade credentials;
+  `checkedOn`, `opens` och `closes` är verkliga ISO-kalenderdatum, inte bara regexträffar.
+- `geography` och set-reglers `values` innehåller exakt ISO alpha-2-format eller ett
+  namn definierat i `src/engine/geo.ts`; påhittade setnamn accepteras inte.
+- `amount`, `durationMonths` och `applicationWindow` är objekt när de finns. Belopp är
+  ändliga och ≥0; varaktighet är ändlig och >0; båda intervallen kräver `min <= max`.
+  Fönster kräver `opens <= closes`; frivilliga `note` kräver icke-tom sv+en.
+- `fundingRate` är ändligt inom 0–1, `recurring` är boolean och fönstrets `timeZone`
+  är en IANA-zon.
+- Regel-id är unika inom posten; op-specifika operandtyper/ranges valideras. `between`
+  kräver ordnat intervall, `countIn.min` är heltal ≥1, `excludeApplicantCountry` hör
+  endast till `countIn`, och valuta-tagged `eq` kräver ett numeriskt värde.
+- Valuta avvisas utanför den gemensamma enumen eller på icke-monetär/icke-numerisk regel.
+  Dubbletter av `Grant.id` mellan filer avvisas av `loadGrants()`.
+
+Negativa fixtures och T-033:s tabellmatris ligger i `test/fixtures/invalid/` respektive
+`test/catalog-validation.test.mjs`. Katalogtesten låser unika och etablerade id:n samt
+en historisk miniminivå — inte ett exakt totalantal som måste ändras när en korrekt
+post läggs till.
 
 ## CompanyProfile (företagsprofil)
 

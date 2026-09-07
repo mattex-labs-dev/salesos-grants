@@ -27,7 +27,8 @@ web/                        agentkonsol (SPA, noll bygge, serveras av API:t)
 src/
   types.ts                  domäntyper (Grant, CompanyProfile, MatchResult, ApplicationRecord, ...)
   i18n.ts                   delade UI-strängar (sv/en) + pick()
-  catalog.ts                inläsning + validering av katalogen
+  catalog.ts                strikt inläsningsvalidator: nested shapes, ranges,
+                            semantiska datum, geo-set och HTTP(S)-källor
   persist.ts                validerad/versionerad lokal state; låst read-modify-write,
                             fsync + atomisk rename + explicit backup-recovery
   agents.ts                 orkestrering av sex specialistagenter

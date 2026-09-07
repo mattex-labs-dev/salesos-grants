@@ -168,8 +168,11 @@ Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
 `value` (number|boolean|string); `lt/lte/gt/gte` kräver numeriskt `value` eller `min`/`max`;
-`countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`). Sätt
+`countIn` kräver `values[]` + heltals-`min >= 1`; `includesAny` kräver `values[]`). Sätt
 `currency` på monetära DKK/NOK/EUR-regler; utelämnat betyder legacy-SEK.
+Validatorn avvisar även null/array i objektblock, icke-ändliga eller omvända belopps-/
+varaktighetsintervall, omöjliga/omvända kalenderdatum, okända geo-set, icke-boolesk
+`recurring` samt relativa, icke-HTTP(S) eller credential-bärande `url`/`sources`.
 Se `docs/DATA-MODEL.md` för hela kontraktet.
 
 ## Arkitektur & datamodell
