@@ -111,6 +111,20 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
 
+### Lokal runtime-state (T-031)
+
+Profiler, pipeline och webhooks som ändras via API lagras fortsatt i
+`data/runtime/state.json` (eller `SALESOS_GRANTS_RUNTIME_DIR`). Format v1 valideras
+före läsning/skrivning; äldre versionslösa envelope läses och uppgraderas
+vid nästa mutation. Skrivningar låses, fsyncas och ersätter filen atomiskt via unik
+tempfil. `state.json.bak` innehåller en validerad återställningspunkt.
+
+Korrupt, ofullständig eller okänd-version state ger ett uttryckligt 500-fel — den
+behandlas aldrig som en legitim tom pipeline. När felet anger att backup finns kan
+en lokal operatör återställa explicit med biblioteksexporten `recoverRuntime()`.
+En giltig primärfil skrivs inte över av recovery. Detta är fortfarande **lokal/demo-
+persistens**, inte ersättning för SalesOS/CRM:s auktoritativa data (HD-014).
+
 Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och
 enkelpråkiga där `lang` valts.
 

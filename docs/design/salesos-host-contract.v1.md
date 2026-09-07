@@ -29,7 +29,7 @@ them.
 | Standalone API/console | `npm start` serves the API and SPA. The server binds `127.0.0.1` by default and can be exposed only by explicit host config. | `src/api/server.ts`, `src/cli.ts`, README API-security section |
 | API hardening | `/v1/*` supports optional `x-api-key`, 1 MiB default body limit, strict JSON/body/lang handling and configurable CORS. | T-010 / HD-007; `src/api/server.ts`; `test/api.test.mjs` |
 | Seed profiles | `data/companies/*.json` can provide non-private seed profiles. | `src/persist.ts` |
-| Local runtime state | Runtime companies, applications and webhooks are stored in `data/runtime/state.json` or `SALESOS_GRANTS_RUNTIME_DIR`; the path is gitignored. | `src/persist.ts`; `.gitignore`; `docs/DATA-MODEL.md` |
+| Local runtime state | Runtime companies, applications and webhooks use validated/versioned v1 state in `data/runtime/state.json` or `SALESOS_GRANTS_RUNTIME_DIR`; locked atomic writes and explicit `.bak` recovery prevent silent corruption-to-empty. The path is gitignored and remains demo-only. | `src/persist.ts`; `test/persist.test.mjs`; `.gitignore`; `docs/DATA-MODEL.md` |
 | Pipeline records | `ApplicationRecord` stores one company × grant status row with optional notes, requested SEK and checklist. | `src/types.ts`; `/v1/applications` routes |
 | Reminders | `/v1/reminders` and `/v1/calendar.ics` are read-only deadline views; `/v1/reminders/dispatch` previews by default and sends only when POST body has `dryRun: false`. | `src/api/server.ts`; `src/engine/reminders.ts`; `src/engine/dispatch.ts` |
 | Dispatch retry | Live dispatch retries 429/500/502/503/504 up to three attempts and treats an empty reminder set as 204 without network fetch. | `src/engine/dispatch.ts`; `test/dispatch.test.mjs` |

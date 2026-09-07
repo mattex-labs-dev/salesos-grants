@@ -28,7 +28,8 @@ src/
   types.ts                  domäntyper (Grant, CompanyProfile, MatchResult, ApplicationRecord, ...)
   i18n.ts                   delade UI-strängar (sv/en) + pick()
   catalog.ts                inläsning + validering av katalogen
-  persist.ts                JSON-lager för företag, pipeline, webhooks
+  persist.ts                validerad/versionerad lokal state; låst read-modify-write,
+                            fsync + atomisk rename + explicit backup-recovery
   agents.ts                 orkestrering av sex specialistagenter
   timezones.ts              process-TZ-oberoende IANA-konvertering; Stockholm-default
   engine/

@@ -28,6 +28,10 @@ export {
   upsertApplication,
   deleteApplication,
   loadRuntime,
+  recoverRuntime,
+  RUNTIME_STATE_VERSION,
+  RuntimeState,
+  RuntimeStateError,
   newId,
 } from './persist';
 export { createServer, startServer, ServerOptions } from './api/server';

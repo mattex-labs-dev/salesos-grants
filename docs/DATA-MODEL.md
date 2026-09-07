@@ -181,12 +181,34 @@ Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den e
 källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
 i T-006:s probes bryter om en mängd krymper under de använda koderna).
 
-## ApplicationRecord (pipeline)
+## RuntimeState v1 och ApplicationRecord (pipeline)
 
-Sparad under `data/runtime/state.json` (gitignore). En rad per företag × bidrag.
+Lokal/demo-state sparas under `data/runtime/state.json` (gitignore), eller katalogen
+i `SALESOS_GRANTS_RUNTIME_DIR`:
 
-Status: `identified` · `reviewing` · `drafting` · `submitted` · `awarded` ·
-`rejected` · `withdrawn`.
+```json
+{
+  "version": 1,
+  "companies": [],
+  "applications": [],
+  "webhooks": []
+}
+```
+
+Äldre state med samma tre arrayer men utan `version` accepteras som v0 och normaliseras
+till v1 vid nästa mutation. Rot, arrayer, obligatoriska postfält, id-unikhet och unik
+`companyId + grantId` valideras. Malformed JSON, partial state och okänd version kastar
+`RuntimeStateError`; de får aldrig ge tre tomma arrayer.
+
+Skrivprotokollet låser hela read-modify-write-transaktionen, skriver unik tempfil med
+`fsync`, kopierar den validerade primärversionen atomiskt till `state.json.bak` och gör
+atomisk rename.
+Misslyckad validering/skrivning före rename lämnar primärfilen intakt. `recoverRuntime()`
+återställer explicit en validerad backup endast när primärfilen saknas eller är ogiltig.
+Vanlig läsning skapar varken runtime-katalog eller fil.
+
+`ApplicationRecord` har en rad per företag × bidrag. Status: `identified` · `reviewing` ·
+`drafting` · `submitted` · `awarded` · `rejected` · `withdrawn`.
 
 ## CompletenessReport
 
