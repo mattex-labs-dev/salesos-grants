@@ -12,7 +12,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | T-021 state | Preserved the two approved entries: `vinnova-test-demo-smf-2026` and `energimyndigheten-cetpartnership-2026`; catalog count remains 16. No LIFE/I3/Klimatklivet/IF25/IF26 active entries. |
 | BL-014 handling | User clarified that Actions/admin checks should be left to a different GitHub-admin-capable AI/model. BL-014 remains open for merge confidence/required checks but is not treated as a local-code stop signal. |
 | External work | PR #7 is open separately for T-020 WP2/WP3 Norway/Finland source sheets; this branch does not duplicate it unless asked. |
-| Verification | After conflict resolution: `npm run build && npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants); TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney, each 62/0/0. Push/PR check refresh pending. |
+| Verification | After conflict resolution: `npm run build && npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants); TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney, each 62/0/0. Pushed merge commit `4464dbd`; PR #4 is OPEN/MERGEABLE. Head `4464dbd` Actions still reproduces BL-014: push `34074315060`, PR `34074316536` fail at zero steps; GitGuardian passes. |
 
 ## 2026-09-07 — PR #4 reconciled with `main` after PR #5
 

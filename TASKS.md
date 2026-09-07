@@ -432,6 +432,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 - **Notes:**
   - 2026-09-07 Arena/OpenClaw: created from official-source reconnaissance only; no data/code change made until HD-013 was answered. Human then selected the recommended default (`default_1_2`): implement candidates 1–2 only. T-021 claimed by Arena on the fixed session branch.
   - 2026-09-07 Arena: implementation commit `e15897a`; local verification before PR #6 merge `npm run build && npm test` → 50/0/0 + legacy smoke with 16 grants; after integrating PR #6, `npm run build && npm test` and TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney are 62/0/0 + legacy smoke. First TZ-loop attempt used slash-containing `/tmp` filenames and failed before running non-UTC tests; rerun with sanitized names was green.
+  - 2026-09-07 Arena: merge-refresh commit `4464dbd` pushed to PR #4 and PR body/title updated (`T-021: sourced September catalog expansion`). PR #4 is OPEN/MERGEABLE; BL-014 still reproduces on head `4464dbd` (push `34074315060`, PR `34074316536`, zero-step build-test failures; GitGuardian passes).
 
 ## Dropped / superseded
 
