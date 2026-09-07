@@ -9,10 +9,10 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena/OpenClaw (Arena.ai Agent Mode) |
-| Task | T-027 watchlist research pack for non-selected September leads |
+| Task | T-028 catalog freshness and rollover report |
 | Branch | `arena/01a0744e-salesos-grants` |
 | Baseline | First work-leg command reset to remote `4284ebe` on `origin/arena/01a0744e-salesos-grants`; `origin/main` remains `9e0e4f9` from PR #6. |
-| Mode | Docs-only development: recheck official sources for non-selected September leads; no `data/grants/**` changes and no active grant entries. |
+| Mode | Docs/report-only development: audit the current 16-grant catalog freshness using `loadGrants()`; no data changes without Human fact approval. |
 
 ## Gate evidence
 
@@ -69,3 +69,8 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 - Rechecked public official sources via `fetch_page` and created `docs/design/september-watchlist-2026-09.md`.
 - Classifications: IF25 do-not-add; LIFE/I3 watch/candidate-needs-HD; Klimatklivet and IF26 watch. No active grants or data changes.
 - Post-watchlist `npm test` is green: 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
+
+## T-028 work
+
+- Claimed T-028 from the v2 queue after T-027 moved to REVIEW.
+- Scope is report-only catalog freshness/rollover analysis using `loadGrants()`; no grant-data changes.
