@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-031 runtime durability implemented; T-033 claimed
+
+| Item | State |
+|---|---|
+| Corruption | Runtime v1 is structurally validated. Malformed/partial/unsupported state throws and reaches API as 500; it is never replaced by an empty pipeline. Legacy unversioned state upgrades lazily. |
+| Write safety | Whole read-modify-write transaction is locked; unique mode-0600 temp files are fsynced then atomically renamed; validated previous state is retained in `.bak`; recovery is explicit and refuses a valid primary. |
+| Overlap safety | 20 simultaneous child-process upserts retain all records; overlapping delayed/fast API PATCH requests preserve both field changes; POST company×grant is transactional. |
+| Compatibility | Runtime path/env and sync public CRUD behavior remain; read does not create a directory; no runtime dependency or automatic/destructive migration added. |
+| Verification | Focused persistence 9/9 over three stress runs; final full suite **83/83** under UTC, Europe/Stockholm and Pacific/Auckland; installed package, npm audit, secret, package-boundary and Markdown-link gates PASS. |
+| Commit | `9059150` pushed to fixed session branch. |
+| Task state | T-031 → REVIEW. T-033 optional catalog validation → IN_PROGRESS after priority re-evaluation; T-032 stays blocked by HD-014. |
+
 ## 2026-09-07 — T-029 Nordic model prerequisites implemented; T-031 claimed
 
 | Item | State |

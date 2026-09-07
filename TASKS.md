@@ -44,9 +44,9 @@ are closed.
 |---:|---|---:|---|---|
 | 1 | T-030 exact ICS deadline dates | **P0** | REVIEW | Fixed in `83e5915`; Human merge review remains |
 | 2 | T-029 Nordic full-model prerequisites | **P1** | REVIEW | Implemented in `f8bc2a4` + `4d646f4`; Human merge review remains |
-| 3 | T-031 runtime-state durability | **P1/P2** | IN_PROGRESS | Claimed next; prevent hidden state loss before local pipeline is trusted beyond demo |
+| 3 | T-031 runtime-state durability | **P1/P2** | REVIEW | Implemented in `9059150`; Human merge review remains |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 5 | T-033 complete optional catalog validation | **P2** | READY | Data-integrity leverage; sequence after T-029 because files overlap |
+| 5 | T-033 complete optional catalog validation | **P2** | IN_PROGRESS | Claimed next after T-029 overlap cleared; highest unblocked leverage |
 | 6 | T-034 deterministic reporting/test cleanup | **P3** | READY | Quality/velocity; independent after P1 work |
 
 ---
@@ -85,9 +85,9 @@ are closed.
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
 | T-029 | Nordic full-model prerequisites before first country rows | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | `f8bc2a4` + `4d646f4` / current branch | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
 | T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `83e5915` / current branch | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
-| T-031 | Runtime-state durability and validation | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P1/P2: fail loudly/recover safely on corruption; validate/version state; prevent lost read-modify-write updates. |
+| T-031 | Runtime-state durability and validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `9059150` / current branch | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
-| T-033 | Complete optional catalog-block validation | READY | — | Arena | T-029 | — | — | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
+| T-033 | Complete optional catalog-block validation | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | T-029 | — | `arena/01a07be0-salesos-grants` | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
 | T-034 | Deterministic reports and test-command cleanup | READY | — | Arena | — | — | — | P3: propagate `now` through strategy and stop running legacy smoke twice. |
 
 ---
@@ -218,12 +218,17 @@ are closed.
 
 ### T-031 — Runtime-state durability and validation
 
-- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
+- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `9059150`
 - **Scope:** Replace silent corruption-to-empty behavior with explicit/recoverable errors, introduce
-  a versioned validated runtime shape and serialize in-process mutations so concurrent requests do
+  a versioned validated runtime shape and serialize mutations so concurrent requests/processes do
   not overwrite one another. Preserve the current file location and zero-runtime-dependency policy.
-- **Acceptance direction:** corruption never looks like a legitimate empty pipeline; failed writes
-  preserve the last good file; tests cover malformed state and overlapping updates.
+- **Acceptance evidence:**
+  - [x] Malformed/partial/unsupported state throws `RuntimeStateError` and API 500; it never becomes empty state.
+  - [x] Validated v1 envelope plus lazy migration of unversioned legacy state.
+  - [x] Unique fsynced temps, atomic rename, validated prior-state `.bak`, explicit `recoverRuntime()` and no automatic destructive recovery.
+  - [x] Whole-transaction lock preserves 20 simultaneous distinct upserts; transactional API helpers preserve overlapping PATCH fields and unique company×grant rows.
+  - [x] Reads do not create the runtime directory; path/env and zero-runtime-dependency contracts unchanged.
+  - [x] `test/persist.test.mjs` 9/9 repeatedly; final full suite 83/83 under UTC, Europe/Stockholm and Pacific/Auckland; installed-package/audit/security/docs gates PASS.
 
 ### T-032 — Outbound webhook security and idempotency
 
@@ -233,7 +238,7 @@ are closed.
 
 ### T-033 — Complete optional catalog-block validation
 
-- **State:** READY, but sequence after T-029 because both touch `types.ts`, `catalog.ts` and fixtures.
+- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review.
 - **Scope:** Validate amount/duration/window nested shapes, numeric finiteness/range ordering,
   semantic ISO dates, supported set names/country codes and URL shape without changing grant facts.
 
