@@ -9,17 +9,17 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena/OpenClaw (Arena.ai Agent Mode) |
-| Task | PR #4 refresh after PR #6; active payload T-021 catalog expansion |
+| Task | T-022 task register v2 reset after PR #4/PR #7 analysis |
 | Branch | `arena/01a0744e-salesos-grants` |
-| Baseline | First work-leg command reset to remote `f0f49c0`; then `origin/main` fetched at `9e0e4f9` (PR #6 merge) and merged into this fixed branch. |
-| Mode | Integrate main's T-009/T-010/T-015/T-019 work, keep T-021's two sourced catalog rows, and continue queue without treating BL-014 as a local-code stop signal. |
+| Baseline | First work-leg command reset to remote `4284ebe` on `origin/arena/01a0744e-salesos-grants`; `origin/main` remains `9e0e4f9` from PR #6. |
+| Mode | Governance/docs only: archive verbose legacy `TASKS.md`, create compact authoritative v2 register, preserve PR #4/T-021 and PR #7/T-023 state, and keep BL-014 as delegated/admin-only. |
 
 ## Gate evidence
 
 ```
 Mandatory read order completed: docs/STATUS.md → TASKS.md → BLOCKERS.md → HUMAN-DECISIONS.md.
 First work-leg command completed: git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test
-Result: node-test 50/50 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
+Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 ```
 
 ## Merge/reconciliation
@@ -41,5 +41,15 @@ Result: node-test 50/50 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 
 ## Current queue expectation
 
-- Open local/code blockers should be only BL-015 (future Nordic encoding/HD-012); BL-014 remains open but delegated to GitHub-admin-capable tooling.
-- PR #7 is already open separately for T-020 WP2/WP3 Norway/Finland source sheets; do not duplicate that work in PR #4 unless explicitly instructed.
+- Authoritative selection now lives in `TASKS.md` v2. First READY task after this reset is T-026 (SalesOS host/CRM contract pack), then T-027 and T-028.
+- PR #7 is mapped as T-023 in the new register; do not duplicate its Norway/Finland/HD-012-pack work in PR #4 unless explicitly instructed.
+- Open admin/domain gates remain BL-003, BL-014, BL-015, HD-012 and HD-014.
+
+
+## Task register v2 update
+
+- Required reset/install/test leg completed before edits: `npm test` → 62 pass / 0 fail / 0 todo + legacy smoke (16 grants). Re-ran after the docs/register rewrite with the same green result.
+- Archived the old verbose register at `docs/ai-development/archives/TASKS-legacy-2026-09-07.md`.
+- Replaced `TASKS.md` with a compact v2 board and explicit selection order for `fortsätt`.
+- Opened HD-014 for SalesOS host/CRM contract; retargeted BL-015 to T-024/future Nordic encoding.
+- No product code or grant data changed in T-022.

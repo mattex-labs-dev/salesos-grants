@@ -197,6 +197,23 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
+
+## HD-014 — SalesOS host/CRM contract for live integration (T-014)
+
+- **Gates:** T-014 and any future live SalesOS persistence/webhook/customer-data wiring. T-026 is a docs-only decision pack that may proceed before this is answered.
+- **Evidence:** HD-008 decided the current product remains standalone for now. PR #2 delivered local `data/runtime` persistence and local reminder/console features, but `TASKS.md` still lists the remaining T-014 scope as a channel to SalesOS data rather than file-based runtime storage. No host repository, CRM object model, auth boundary, retention policy or live webhook target is specified in this repo.
+- **Question:** What is the intended SalesOS integration contract?
+  1. Host location: same repo, another SalesOS repo/service, or external CRM?
+  2. Persistence: file runtime, database table, API adapter, or CRM object?
+  3. Auth/secrets: who owns credentials and how are they injected without repo secrets?
+  4. Data boundary: which company/application fields may be stored or transmitted?
+  5. Live dispatch: are non-dry-run webhooks allowed, and what retry/idempotency contract is required?
+- **Recommended default:** keep `salesos-grants` standalone; do not wire live SalesOS persistence or non-dry-run dispatch yet. First create a narrow adapter/contract document, then implement behind explicit config with no secrets committed.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
 ## Decided
 
 | ID | Date | Outcome (short) |

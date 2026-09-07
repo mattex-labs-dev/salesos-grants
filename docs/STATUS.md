@@ -2,6 +2,16 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Task register v2 created
+
+| Item | State |
+|---|---|
+| Request | Human asked: “Analysera och skapa nytt task register”. |
+| Baseline | Required reset/install/test leg ran on `arena/01a0744e-salesos-grants`: `npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). Re-ran `npm test` after the docs/register rewrite with the same green result. |
+| Register change | Old verbose `TASKS.md` archived to `docs/ai-development/archives/TASKS-legacy-2026-09-07.md`; new authoritative `TASKS.md` is a compact v2 board with selection order, open PR mapping and next READY docs-only tasks. |
+| New IDs | T-022 = this register reset; T-023 = PR #7 Nordic WP2/WP3 + HD-012 decision pack; T-024 = future Nordic encoding after HD-012; T-025 = GitHub Actions/admin repair; T-026 = READY SalesOS host/CRM contract pack; T-027/T-028 = READY docs-only research/maintenance tasks. |
+| Decisions/blockers | HD-014 opened for SalesOS host/CRM contract. BL-015 retargeted to T-024/future Nordic encoding. BL-003/BL-014 remain open and delegated to GitHub-admin-capable tooling. |
+
 ## 2026-09-07 — PR #4 refreshed after PR #6 (`main` = `9e0e4f9`)
 
 | Item | State |
