@@ -221,6 +221,22 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ---
 
+## HD-015 — D11 andra nordiska batchen: shortlist, regionalt FI, Eurostars-not (T-035)
+
+- **Gates:** any second Nordic encoding batch (ev. T-036) and the Eurostars watchFor/source change.
+- **Evidence:** `docs/design/d11-sources-second-batch.md` (T-035, all primary pages fetched/re-verified 2026-09-07): NO IPN Industri og tjenestenæringer 2026 (aktiv, löpande, 1–16 M NOK, 12–48 månader, projektstart 15 apr 2026–15 apr 2027) and Business Finland R&D funding for SMEs/midcaps (continuous, SME ≤ 50 M€/43 M€ or midcap ≤ 300 M€ group turnover, grants 40–60 % by size/content) are structurally encodable with the merged T-029 model. FI regional `yrityksen kehittämisavustus` has forked into three parallel 2026 tracks (EAKR hakujaksot incl. 2.9–30.11, Vakka-Suomi erillishaku 2.4–30.9, ReArm 15.4–31.10) with per-maakunta lines and no region vocabulary exists yet. DK re-scout found no new national SMF flagship (advisory check closes 8 Sep 2026; defence/cluster items niche). BF DTA has no verified open call page; NIY most likely stays closed.
+- **Questions:**
+  1. Second batch shortlist: encode **NO IPN** + **FI Business Finland R&D (SMF/midcap)** as the next two rows?
+  2. FI regional track: encode now, or defer to a dedicated region-scoped task?
+  3. If regional FI is encoded later: canonical region tokens = established English names where they exist (`Satakunta`, `Southwest Finland`), Finnish otherwise, documented in DATA-MODEL, one row per region × track with strict `region` `eq` (T-019 pattern)?
+  4. Eurostars DK national cap (EUR 300k per Danish partner / 500k total): add one watchFor sentence (sv/en) + IFD URL to the existing `eurostars` row — no new row, text speaks to the next call?
+  5. DK second batch: confirm fail-closed (no new DK row now), keeping the advisory check and defence collaboration on the watchlist?
+- **Recommended default:** 1 = yes (both rows); 2 = defer regional FI; 3 = yes (English-name canonical tokens); 4 = yes; 5 = yes.
+- **Status:** OPEN
+- **Outcome:** _(pending)_
+
+---
+
 ## Decided
 
 | ID | Date | Outcome (short) |

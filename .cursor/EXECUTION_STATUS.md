@@ -8,41 +8,41 @@ _Overwritten by the active implementation owner. Canonical history lives in
 | Field | Value |
 |---|---|
 | Date | 2026-09-07 |
-| Agent | Arena.ai Agent Mode (explicit Human "run next tasks" continuation) |
-| Branch | `arena/01a07d4b-salesos-grants` |
+| Agent | Arena.ai Agent Mode (explicit Human "run next tasks"/"next" continuation) |
+| Branch | `arena/01a07d4b-salesos-grants` (fixed session branch; PR #9 open against `main`) |
 | Base SHA | `2dc7f376…` (`main` / `origin/main`, merge of PR #8) |
-| Active task | **T-024 — Nordic catalog first-batch encoding** (BL-015 closed after PR #8 merge) |
+| Active tasks | **T-024** (REVIEW, facts review pending) · **T-035** (REVIEW, docs-only) |
 
 ## Completed this session
 
-- Reconciled PR #8 merge: T-030/T-029/T-031/T-033/T-034 → DONE; BL-015 closed.
-- Re-verified all four HD-012 primary sources on 2026-09-07 (Innovationsfonden pool page +
-  both binding guideline PDFs, Innovasjon Norge service page, Forskningsrådet utlysning/hvem/søk,
-  Business Finland Sprint call).
-- Encoded `data/grants/dk-2026.json`, `no-2026.json`, `fi-2026.json` — exactly the HD-012
-  shortlist; `2026.json` untouched; no EU duplicates.
-- New `test/nordic-catalog.test.mjs` (11 cases); `test/match.test.mjs` P-5 histogram updated
-  with justification (4 new geography-ineligible rows for the SE proxy company).
-- Docs: README (file layout + status), DATA-MODEL (country-file layout), ARCHITECTURE (20 rows),
-  STATUS, TASKS, BLOCKERS, this file.
+### Slice 1 — T-024 first Nordic batch (commit `45cb3d3`, PR #9)
 
-## Verification
+- BL-015 closed after PR #8 merge; HD-012 shortlist encoded in `dk-2026.json`,
+  `no-2026.json`, `fi-2026.json` with all primary sources + binding Innobooster PDFs
+  re-verified 2026-09-07; structural DKK/NOK/EUR, IANA zones, no FX.
+- `test/nordic-catalog.test.mjs` 11/11; full suite **130/130** in UTC, Stockholm, Auckland;
+  installed-package/CLI/API/secret gates PASS.
 
-- Baseline on `2dc7f37`: `npm ci`, build, `npm test` 119/119 in UTC, Europe/Stockholm,
-  Pacific/Auckland; `node lib/cli.js list` OK.
-- After encoding: full `npm test` **130/130** in UTC, Europe/Stockholm, Pacific/Auckland.
-- Focused new suite 11/11; `loadGrants()` validates 20 rows across four files; ids unique.
-- Secret-pattern scan and `git diff --check` clean; data diff = the three new country files only.
+### Slice 2 — T-035 second-batch source sheet (docs commit, joins PR #9)
 
-## Acceptance criteria (copied from TASKS.md before coding)
+- Re-probed BL-014: Actions permissions + branch protection still 403 → stays delegated.
+- `docs/design/d11-sources-second-batch.md`: NO IPN + BF R&D (SMF/midcap) proposed for
+  batch 2 (primary pages fetched 2026-09-07); regional FI deferred (three parallel tracks +
+  region-token question); DK fail-closed with watchlist; DTA/NIY watch-only.
+- **HD-015 opened** in `HUMAN-DECISIONS.md` (5 questions, recommended defaults, OPEN).
+- TASKS.md/STATUS.md/this file updated; queue refreshed.
+- Docs-only: full suite re-run **130/130** in the three zones; no `data/` or `src/` diff.
 
-- [x] Only the four HD-012 shortlist rows added; no other grant/company fact changed.
-- [x] Every row: official `sources[]` + `checkedOn` from a same-day primary re-fetch.
-- [x] No FX; no note-only local-currency/timezone workarounds (structural DKK/NOK/EUR + IANA zones).
-- [x] 16 established rows unchanged and passing; validator accepts all 20 rows.
-- [x] Validator/tests/docs updated in the same PR, each change justified.
-- [x] Pre-flight green in all three zones; CLI probe OK; no secrets.
+## Acceptance criteria T-035 (copied from TASKS.md before work)
+
+- [x] All candidates verified from primary pages fetched 2026-09-07 with quotes/URLs.
+- [x] Concrete batch-2 proposal (per-field encodings + honest gaps).
+- [x] Regional FI deferred with region-token question stated.
+- [x] DK fail-closed; DTA/NIY watch-only; secondary sources never in `sources[]`.
+- [x] HD-015 opened; no default acted on; no catalog rows added.
+- [x] Tests green after the docs-only change (130/130 × 3 zones).
 
 ## Next
 
-- PR #9 open → Human facts review → merge. No second-batch Nordic rows without new sourcing.
+- Human: PR #9 facts review (T-024 rows) + HD-015 answers (+ HD-014 whenever ready).
+- After HD-015: open T-036 for approved batch-2 rows (same protocol as T-024).

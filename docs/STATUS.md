@@ -2,6 +2,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-035 second-batch source sheet + HD-015 opened (docs-only)
+
+| Item | State |
+|---|---|
+| Context | PR #8 merged and T-024 encoded earlier today; PR #9 (facts review) still open with no Human comments. BL-014 re-probed: Actions permissions and branch protection still 403 — T-025 stays delegated/external. |
+| T-035 | Docs-only continuation of the D11 line: `docs/design/d11-sources-second-batch.md`. All primary pages fetched 2026-09-07. Proposed batch-2 shortlist: **NO IPN Industri og tjenestenæringer** (aktiv/löpande, NOK 1–16 M, 12–48 months, project start 15 Apr 2026–15 Apr 2027, NOK 678 M frame) and **Business Finland R&D funding for SMEs/midcaps** (continuous, SME ≤ 50 M€/43 M€ or midcap ≤ 300 M€, grants 40–60 % by size/content). |
+| Deferred/watch | FI regional `yrityksen kehittämisavustus` deferred — three parallel 2026 tracks (EAKR hakujaksot incl. 2.9–30.11, Vakka-Suomi erillishaku 2.4–30.9, ReArm 15.4–31.10) + per-maakunta lines; needs region tokens (HD-015 Q3). DK fail-closed after Virksomhedsguiden re-scout (advisory check closes 8 Sep; defence/cluster items niche). BF DTA/NIY: watch only — primary says calls "later"/likely closed; secondary blog claims not usable as sources. |
+| Decision | **HD-015 opened** (OPEN): batch-2 shortlist, regional FI deferral + region tokens, Eurostars DK-cap note on the existing row, DK fail-closed confirmation. No default acted on; no `data/` changes. |
+| Verification | Docs-only diff; full `npm test` **130/130** under UTC, Europe/Stockholm and Pacific/Auckland after the change; secret scan and `git diff --check` clean. |
+| Queue | T-024 + T-035 in REVIEW on PR #9. Batch-2 encoding (ev. T-036) gated by HD-015 + facts review; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
+
 ## 2026-09-07 — PR #8 merged; T-024 first Nordic batch encoded; PR #9 open
 
 | Item | State |

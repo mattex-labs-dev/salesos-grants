@@ -22,9 +22,9 @@ are closed.
 | Current branch | Fixed session branch `arena/01a07d4b-salesos-grants`, based exactly on `2dc7f37`; clean before T-024. |
 | Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **119 pass / 0 fail / 0 todo** + legacy smoke (16 grants) in each timezone. |
 | Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8. BL-015 is closed: the T-029 full-model prerequisite is implemented, reviewed and merged. |
-| Current work | **T-024** (P1): first Nordic catalog batch encoded on the explicit Human "run next tasks" continuation — DK Innobooster, NO Innovasjonskontrakter + SkatteFUNN, FI Sprint per the HD-012 shortlist. |
-| Open decisions/blockers | `HD-014` remains the only open product/host decision. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed (T-029 merged; T-024 encoded on top). |
-| Queue conclusion | **T-024 → REVIEW** (Human facts review at merge). After T-024: no implementation task is READY; T-032/T-014 await HD-014, T-018 awaits T-014, T-016/T-017 await product scope. |
+| Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. |
+| Open decisions/blockers | `HD-014` (host/CRM contract) and `HD-015` (second Nordic batch) are open. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed. |
+| Queue conclusion | **T-024 + T-035 → REVIEW** (facts review + HD-015 answer rest with the Human). No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
 
 ## 2. Selection order for `fortsätt`
 
@@ -33,9 +33,9 @@ are closed.
 2. Pick the highest-priority READY task in the active queue below; P0 before P1, numeric ID only
    breaks ties.
 3. Do **not** start T-014/T-016/T-017/T-018/T-032 while their blocker/decision is open.
-4. Nordic encoding beyond the HD-012 first batch (e.g. NO IPN, FI regional
-   `yrityksen kehittämisavustus`, DK rows beyond Innobooster) needs a new sourced investigation
-   step and Human facts review first — it is not an open READY task.
+4. Nordic encoding beyond the HD-012 first batch is gated by **HD-015** (opened by T-035
+   with sourced candidates) and then Human facts review; regional FI additionally needs the
+   region-token decision (HD-015 Q3).
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for this integration unless its
    GitHub permissions change.
 
@@ -44,14 +44,15 @@ are closed.
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
 | 1 | T-024 Nordic catalog first-batch encoding | **P1** | REVIEW | Encoded on `arena/01a07d4b-salesos-grants`; Human facts review at merge remains |
-| 2 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 3 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
-| 4 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
-| 5 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
+| 2 | T-035 Nordic second-batch source sheet | **P2** | REVIEW | Docs-only; HD-015 opened for the Human — gates any batch-2 encoding |
+| 3 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 4 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
+| 5 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
+| 6 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 
-**Queue after T-024:** no implementation task is `READY`. A Nordic second batch (NO IPN, FI regional
-track) requires a new sourced sheet + Human facts review before encoding; T-032/T-014 require
-HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require product scope.
+**Queue after T-024/T-035:** no implementation task is `READY`. Nordic batch-2 encoding (ev. T-036)
+is gated by **HD-015** and then Human facts review; T-032/T-014 require HD-014; T-018 requires
+T-014/real outcomes; T-016/T-017 require product scope.
 
 ---
 
@@ -93,6 +94,7 @@ HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require product scope.
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
 | T-033 | Complete optional catalog-block validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-029 | — | PR #8 merged (`2dc7f37`) | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
 | T-034 | Deterministic reports and test-command cleanup | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
+| T-035 | Nordic second-batch source sheet + HD-015 decision pack | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
 
 ---
 
@@ -306,6 +308,31 @@ HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require product scope.
   - [x] `npm test` still includes `test/smoke.test.mjs` through the Node glob, but the explicit second invocation is removed: marker count 2 → 1.
   - [x] Focused strategy/API 19/19; final full suite 119/119 in UTC, Stockholm and Auckland, with exactly one smoke marker in each.
   - [x] Installed-package runtime/declaration, package-boundary, CLI, audit, cycle, docs, secret and no-data-diff gates pass.
+
+### T-035 — Nordic second-batch source sheet + HD-015 decision pack
+
+- **State:** REVIEW · **Owner:** Arena on explicit Human "next" continuation · **Review:** Human merge review · **Branch:** `arena/01a07d4b-salesos-grants` (PR #9, docs commit).
+- **Why:** T-024 encoded the HD-012 first batch; the register requires a new sourced investigation
+  + Human decision before any further Nordic row. This task prepares that decision without touching
+  `data/`.
+- **Files:** `docs/design/d11-sources-second-batch.md`, `HUMAN-DECISIONS.md` (HD-015 OPEN),
+  governance docs. No `src/**`, no `data/**`.
+- **Acceptance criteria:**
+  - [x] Every candidate verified against primary pages fetched 2026-09-07, with quotes, dates and
+    URLs: NO IPN utlysning (aktiv/löpande, 1–16 M NOK, 12–48 months, project start
+    15 Apr 2026–15 Apr 2027), BF R&D funding for SMEs/midcaps (continuous, SME/midcap definitions,
+    40–60 % grant matrix), FI regional page (three parallel 2026 tracks: EAKR hakujaksot,
+    Vakka-Suomi erillishaku 2.4–30.9, ReArm 15.4–31.10), Virksomhedsguiden index (DK re-scout).
+  - [x] Proposed batch-2 shortlist is concrete: `no-ipn-industri-og-tjenester-2026` and
+    `fi-bf-rd-smf-2026` with per-field encoding proposals and honest gaps (OR-rules, rate matrices).
+  - [x] Regional FI recommendation is defer, with the region-token question stated (HD-015 Q3).
+  - [x] DK verdict is fail-closed; advisory check (closes 8 Sep 2026) and defence collaboration on
+    the watchlist; DTA/NIY documented as watch-only with primary-source quotes; secondary sources
+    (peony.ink etc.) never proposed as `sources[]`.
+  - [x] HD-015 opened in `HUMAN-DECISIONS.md` (OPEN, five questions, recommended defaults); no
+    default has been acted on — no catalog row was added in this task.
+  - [x] Docs-only change verified: full `npm test` **130/130** under UTC, Europe/Stockholm and
+    Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
 
 ---
 
