@@ -2,6 +2,16 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-026 SalesOS host/CRM contract pack prepared
+
+| Item | State |
+|---|---|
+| Task | T-026 picked from the v2 queue after `fortsätt`; docs-only scope, no product code and no grant-data changes. |
+| Deliverable | Added `docs/design/salesos-host-contract.v1.md`: current standalone/runtime capabilities, canonical data boundary, integration options A/B/C, rejected patterns, recommended default and exact HD-014 choices. |
+| Governance | T-026 moved to REVIEW; HD-014 now points to the decision pack; T-014 remains blocked until HD-014 is answered. Next READY tasks are T-027 then T-028. |
+| Verification | Required reset/install/test leg before work and post-doc `npm test` after the deliverable both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
+| CI caveat | BL-014 still applies to GitHub Actions and is delegated/admin-level; local docs work continues. |
+
 ## 2026-09-07 — Task register v2 created
 
 | Item | State |

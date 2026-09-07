@@ -31,7 +31,7 @@ are closed.
    `origin/arena/01a0744e-salesos-grants`, then merge `origin/main` and resolve conflicts before any
    new task.
 2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-024.
-3. If no Human decision has changed, pick the first `READY` task in numeric order. T-026 is now IN_PROGRESS; next READY after it is **T-027** (watchlist research), then **T-028** (catalog freshness report).
+3. If no Human decision has changed, pick the first `READY` task in numeric order. T-026 is now in REVIEW; next READY is **T-027** (watchlist research), then **T-028** (catalog freshness report).
 4. Do **not** start T-014/T-016/T-017/T-018/T-024 while their blocker/decision column is still open.
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for the current Arena integration unless
    its GitHub permissions change.
@@ -67,7 +67,7 @@ are closed.
 | T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | REVIEW | Arena session `01a078e3` | Human merge review | T-020 | BL-014 for CI confidence only | PR #7 / `arena/01a078e3-salesos-grants` | Assigns PR #7's T-020-continuation work a fresh registry ID; docs-only, no `data/grants/` changes. |
 | T-024 | Nordic catalog first-batch encoding/schema prep | BLOCKED | — | Arena + Human facts review | T-023 | HD-012, BL-015 | — | Encode only after HD-012 and per-row Human confirmation; likely first batch: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
-| T-026 | SalesOS host/CRM contract decision pack | IN_PROGRESS | Arena | Human | T-010, T-015 | — | this branch | Produce the narrow interface/options for HD-014; no production wiring before decision. |
+| T-026 | SalesOS host/CRM contract decision pack | REVIEW | Arena | Human | T-010, T-015 | — | this branch / PR #4 | Decision pack added at `docs/design/salesos-host-contract.v1.md`; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | READY | — | Arena | — | — | — | HD-013 left LIFE/I3/Klimatklivet/IF26 as watch/research only; **must not** add active grants. |
 | T-028 | Catalog freshness and rollover report | READY | — | Arena | T-005 | — | — | Docs/report-only audit of `checkedOn`, imminent/closed windows, recurring-window gaps; no data changes without Human fact approval. |
 
@@ -129,15 +129,16 @@ are closed.
 
 ### T-026 — SalesOS host/CRM contract decision pack
 
-- **State:** IN_PROGRESS · **Owner:** Arena · **Review:** Human
+- **State:** REVIEW · **Owner:** Arena · **Review:** Human
 - **Purpose:** Convert the vague T-014 remainder (“channel to SalesOS data”) into a narrow integration contract before any live persistence/webhook/customer data wiring.
 - **Outputs:** `docs/design/salesos-host-contract.v1.md`, a recommended adapter boundary, auth/data-retention questions, and a no-secrets deployment stance.
+- **Evidence:** implementation doc commit `2ee7be9`; baseline and post-doc `npm test` both 62/0/0 + smoke.
 - **Must not:** Implement live persistence, transmit customer data, add secrets, or change API behavior.
 - **Acceptance criteria:**
-  - [ ] Summarise current standalone/runtime capabilities from PR #2/PR #6.
-  - [ ] Propose 2–3 host integration options with trade-offs.
-  - [ ] List the exact Human choices needed to close HD-014.
-  - [ ] No code/data changes beyond docs/governance.
+  - [x] Summarise current standalone/runtime capabilities from PR #2/PR #6. Evidence: doc §2.
+  - [x] Propose 2–3 host integration options with trade-offs. Evidence: doc §5 (Options A/B/C).
+  - [x] List the exact Human choices needed to close HD-014. Evidence: doc §8.
+  - [x] No code/data changes beyond docs/governance. Evidence: only docs/governance files touched; no `src/**`, `data/grants/**` changes.
 
 ### T-027 — Watchlist research pack for non-selected September leads
 

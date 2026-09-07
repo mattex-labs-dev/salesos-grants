@@ -58,3 +58,6 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 
 - Claimed T-026 from the v2 queue (first READY task) on the fixed Arena branch.
 - Scope is docs-only: `docs/design/salesos-host-contract.v1.md`; no product code, no grant data, no secrets, no customer data transmission.
+- Created `docs/design/salesos-host-contract.v1.md` with options A/B/C, no-go patterns, data-boundary rules, recommended default and the HD-014 answer checklist.
+- T-026 deliverable is ready for governance REVIEW update; T-014 remains blocked until HD-014 is answered.
+- Post-doc `npm test` is green: 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
