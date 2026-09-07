@@ -9,10 +9,15 @@ ansökningsunderlag — allt på **svenska och engelska**.
 
 Modulen kan användas på fyra sätt:
 
-1. **Agentkonsol** – `npm start` och öppna `http://localhost:3000` (sex specialistagenter, SV/EN)
+1. **Agentkonsol** – från en full repository-checkout: `npm start` och öppna `http://localhost:3000` (sju deterministiska agentroller, SV/EN)
 2. **Bibliotek** – importeras i SalesOS (`import { matchGrants, orchestrate } from '@salesos/grants'`)
-3. **Fristående HTTP-tjänst** – samma process som konsolen (REST API)
+3. **Fristående HTTP-tjänst** – REST API; fungerar även från installerat paket
 4. **CLI** – snabba körningar mot exempel- eller kunddata
+
+> **Paketgräns (HD-002):** npm/git-tarballen innehåller medvetet inte `web/`. Library, CLI och
+> API följer med, men `GET /` ger därför 404 från ett installerat paket. Agentkonsolen körs tills
+> vidare från en full checkout eller via explicit `SALESOS_GRANTS_WEB_DIR`; den ska inte beskrivas
+> som en paketerad host-UI.
 
 ## Kom igång
 
@@ -58,7 +63,7 @@ Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bin
 
 ### Agentkonsol
 
-`npm start` serverar en tvåspråkig SPA på `/`:
+I en full checkout serverar `npm start` en tvåspråkig SPA på `/` med sju roller:
 
 | Agent | Vy | Gör |
 |---|---|---|
@@ -66,8 +71,12 @@ Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bin
 | Kartläggaren | `#/catalog` | katalog med sök och typfilter |
 | Matcharen | `#/match` | status, poäng, regler, följdfrågor |
 | Skrivaren | `#/draft` | markdown-utkast, kopiera/ladda ner |
+| Strategen | `#/strategy` | fasplan 1–3 och de minimis-översikt |
 | Bevakaren | `#/watch` | deadlines inom 14/30/45/90 dagar |
 | Pipen | `#/pipeline` | ansökningsstatus per företag × bidrag |
+
+Rollerna är deterministiska vyer över samma katalog och regelmotor; repot innehåller ingen
+LLM/provider-runtime eller autonom tool-calling-agent.
 
 Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okända värden ger aldrig tyst godkänt.
 
@@ -145,7 +154,8 @@ Se `docs/DATA-MODEL.md` för hela kontraktet.
 
 ## Arkitektur & datamodell
 
-Se [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
+Börja i [docs/README.md](docs/README.md) för canonical kontra historisk dokumentation.
+Se därefter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
 Bakgrundsmaterialet från första kundfallet ligger under [docs/background/](docs/background/)
 (hanvisat internt; inget av det — eller riktiga kundprofiler — publiceras med npm-paketet,
 se `files` i `package.json`).
@@ -185,7 +195,7 @@ See the API table and matching rules above (identical for both languages).
 Data lives in `data/grants/*.json` and `data/companies/*.json`; override the data
 directory with `SALESOS_GRANTS_DATA_DIR`.
 
-**Status:** v0.1.0 — seeded with the Swedish/EU funding landscape from our first customer
-engagement (background material stays internal; test data is synthetic, see
-`data/companies/example-sme.json`)
-as of September 2026 (16 grants, sources included per entry).
+**Status:** v0.3.0 — 16 Swedish/EU funding entries as of September 2026, with sources per
+entry. Background material stays internal and outside the package; test/company seed data is
+synthetic (see `data/companies/example-sme.json`). Nordic DK/NO/FI rows are not implemented yet;
+T-029 supplies their model prerequisites before T-024 may encode them.

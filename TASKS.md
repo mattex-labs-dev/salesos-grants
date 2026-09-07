@@ -1,6 +1,6 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
-_Generated 2026-09-07 after the Human request “Analysera och skapa nytt task register”._
+_Generated 2026-09-07 and reconciled after PR #4 merged to `main` (`a84cd6e`)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
@@ -14,27 +14,40 @@ are closed.
 
 ---
 
-## 1. Analysis snapshot (2026-09-07)
+## 1. Analysis snapshot (2026-09-07, post-PR #4 audit)
 
 | Area | Finding |
 |---|---|
-| Local baseline | Mandatory reset/install/test leg on `arena/01a0744e-salesos-grants` is green: `npm test` → **62 pass / 0 fail / 0 todo** + legacy smoke (`16 grants`). |
-| Current branch | `arena/01a0744e-salesos-grants` head `5aa0b4f` before PR #7 refresh; now being reconciled with `origin/main` = `18b16f0`. |
-| Open PR #4 | `T-021: sourced September catalog expansion`; state `OPEN`, `MERGEABLE`; active product payload is exactly the two HD-013-approved catalog rows. CI still fails only via BL-014 zero-step Actions failure; GitGuardian passes. |
-| PR #7 merged | `T-020 WP2/WP3 + HD-012 pack` merged to `main` as `18b16f0`; v2 maps that delivered work to **T-023 DONE**. Its old task id `T-021` collides with this branch's September expansion, so the Nordic model prerequisite is remapped here as **T-029 READY**. |
-| Open decisions/blockers | `HD-012` is DECIDED; `BL-015` now blocks future Nordic encoding until T-029 full-model prerequisites land. `HD-014` remains open; `BL-014`/`BL-003` still block green GitHub merge confidence and required-check setup. |
-| Queue conclusion | No new grant-data encoding is READY. The next engineering candidate after this merge is T-029 (Nordic full-model prerequisites); T-024 encoding remains blocked until T-029 is done and reviewed. |
+| Current main | PR #4 is **MERGED**; `main` / `origin/main` = `a84cd6e`. No open PRs or issues. |
+| Current branch | Fixed session branch `arena/01a07be0-salesos-grants`, based exactly on `a84cd6e`; clean before Audit #2. |
+| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **62 pass / 0 fail / 0 todo** + explicit legacy smoke (`16 grants`) in each timezone. |
+| Integrated review work | T-021, T-022, T-026, T-027 and T-028 are now **DONE** through PR #4. T-023 remains DONE through PR #7. |
+| New P0 finding | Audit #2 proved generated ICS dates are one day late because `toIcs()` reconstructs dates from rounded `daysToClose`. T-030 is claimed before T-029. |
+| Open decisions/blockers | `HD-014` remains the only open product/host decision. `BL-014`/`BL-003` still block GitHub CI confidence; `BL-015` blocks T-024 until T-029 lands. |
+| Queue conclusion | **T-030 P0 → T-029 P1 → T-031**. No Nordic grant rows may be encoded before T-029 is DONE. Full evidence: `docs/ai-development/audits/2026-09-07-arena-audit-02.md`. |
 
 ## 2. Selection order for `fortsätt`
 
-1. If the Human has just merged a PR into `main`, first refresh this fixed Arena branch from
-   `origin/arena/01a0744e-salesos-grants`, then merge `origin/main` and resolve conflicts before any
-   new task.
-2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-029 before any Nordic grant-data encoding.
-3. If no Human decision has changed, pick the first `READY` task in numeric order. After the PR #7 refresh, that is T-029; T-024 remains blocked until T-029 lands.
-4. Do **not** start T-014/T-016/T-017/T-018/T-024 while their blocker/decision column is still open.
-5. T-025 is for a GitHub-admin-capable Human/AI/model, not for the current Arena integration unless
-   its GitHub permissions change.
+1. Refresh remote metadata and reconcile any Human-merged work before claiming a task; never reset
+   away unrelated user changes.
+2. Pick open **P0** work before numeric order. Audit #2 makes T-030 the current P0.
+3. After T-030, pick T-029 before any Nordic grant-data encoding. T-024 remains blocked until
+   T-029 is DONE and reviewed.
+4. Thereafter pick the highest-priority READY task in the active queue below; numeric ID only breaks ties.
+5. Do **not** start T-014/T-016/T-017/T-018/T-024/T-032 while their blocker/decision is open.
+6. T-025 is for a GitHub-admin-capable Human/AI/model, not for this integration unless its
+   GitHub permissions change.
+
+### Prioritized active queue
+
+| Order | Task | Priority | State | Why now / dependency |
+|---:|---|---:|---|---|
+| 1 | T-030 exact ICS deadline dates | **P0** | IN_PROGRESS | Direct missed-deadline/customer-loss risk; no blocker |
+| 2 | T-029 Nordic full-model prerequisites | **P1** | READY | Unlocks decided DK/NO/FI business expansion |
+| 3 | T-031 runtime-state durability | **P1/P2** | READY | Prevent hidden state loss before local pipeline is trusted beyond demo |
+| 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 5 | T-033 complete optional catalog validation | **P2** | READY | Data-integrity leverage; sequence after T-029 because files overlap |
+| 6 | T-034 deterministic reporting/test cleanup | **P3** | READY | Quality/velocity; independent after P1 work |
 
 ---
 
@@ -62,15 +75,20 @@ are closed.
 | T-018 | Scoring calibration from outcomes | BLOCKED | — | Arena | T-014 | T-014 | — | PR #2 added `ScoreWeights`/`learnWeights`; validation needs real outcomes. |
 | T-019 | Region conditions / scalar string `eq` | DONE | Arena | Human merge review | T-006 | — | PR #6 (duplicate history in PR #4) | VGR region hard rules; strict string equality only. |
 | T-020 | D11 Nordic investigation WP0/WP1 | DONE | Arena | Human merge review | T-005, T-007 | — | PR #5 | Investigation plan + Danish source sheet; no catalog data changes. |
-| T-021 | September 2026 sourced catalog expansion | REVIEW | Arena | Human merge review | T-005, T-006 | BL-014 for CI confidence only | PR #4 / `arena/01a0744e-salesos-grants` | Adds only `vinnova-test-demo-smf-2026` + `energimyndigheten-cetpartnership-2026`. |
-| T-022 | Task register v2 reset | REVIEW | Arena | Human | — | — | this branch | Archive old verbose register; replace with compact active queue; add HD-014. |
+| T-021 | September 2026 sourced catalog expansion | DONE | Arena | Human merge review | T-005, T-006 | — | PR #4 merged (`a84cd6e`) | Added only `vinnova-test-demo-smf-2026` + `energimyndigheten-cetpartnership-2026`. |
+| T-022 | Task register v2 reset | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Archived old verbose register; compact active queue; added HD-014. |
 | T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | DONE | Arena session `01a078e3` | Human merge review | T-020 | — | PR #7 merged to `main` (`18b16f0`) | Norway/Finland source sheets, HD-012 decision pack and Nordic prereq brief are integrated; no `data/grants/` changes. |
 | T-024 | Nordic catalog first-batch encoding | BLOCKED | — | Arena + Human facts review | T-023, T-029 | BL-015 | — | Encode only after T-029 full-model prerequisites; HD-012 shortlist: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
-| T-026 | SalesOS host/CRM contract decision pack | REVIEW | Arena | Human | T-010, T-015 | — | this branch / PR #4 | Decision pack added at `docs/design/salesos-host-contract.v1.md`; no production wiring. |
-| T-027 | Watchlist research pack for non-selected September leads | REVIEW | Arena | Arena/Human facts review | — | — | this branch / PR #4 | Added docs-only watchlist at `docs/design/september-watchlist-2026-09.md`; no active grants. |
-| T-028 | Catalog freshness and rollover report | REVIEW | Arena | Arena | T-005 | — | this branch / PR #4 | Added report at `docs/design/catalog-freshness-2026-09.md`; no catalog data changes. |
-| T-029 | Nordic full-model prerequisites before first country rows | READY | — | Arena | T-023, HD-012 | — | — | Implement DKK/NOK support, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup before Nordic rows. |
+| T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
+| T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
+| T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
+| T-029 | Nordic full-model prerequisites before first country rows | READY | — | Arena | T-023, HD-012 | — | — | P1: DKK/NOK, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup. |
+| T-030 | Preserve exact deadline dates in ICS | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P0: calendar events are one day late on audited HEAD; carry source close date instead of reconstructing from rounded days. |
+| T-031 | Runtime-state durability and validation | READY | — | Arena | — | — | — | P1/P2: fail loudly/recover safely on corruption; validate/version state; prevent lost read-modify-write updates. |
+| T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
+| T-033 | Complete optional catalog-block validation | READY | — | Arena | T-029 | — | — | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
+| T-034 | Deterministic reports and test-command cleanup | READY | — | Arena | — | — | — | P3: propagate `now` through strategy and stop running legacy smoke twice. |
 
 ---
 
@@ -78,17 +96,17 @@ are closed.
 
 ### T-021 — September 2026 sourced catalog expansion
 
-- **State:** REVIEW · **PR:** #4 · **Owner:** Arena · **Review:** Human merge review
+- **State:** DONE · **PR:** #4 merged as `a84cd6e` · **Owner:** Arena · **Review:** Human merge review
 - **Scope:** Add only the HD-013-approved opportunities:
   - `vinnova-test-demo-smf-2026`
   - `energimyndigheten-cetpartnership-2026`
 - **Must not:** Add LIFE, I3, Klimatklivet, Innovation Fund IF25 or IF26 as active catalog rows in this task.
-- **Evidence:** PR #4 is mergeable; local verification after PR #6 merge-refresh: `npm run build && npm test` and five-TZ matrix all **62/0/0** + smoke.
-- **CI caveat:** BL-014 zero-step GitHub Actions failure remains external/admin-level; GitGuardian passes.
+- **Evidence:** PR #4 merged to `main` as `a84cd6e`; post-merge Audit #2 baseline is **62/0/0** + smoke under UTC, Europe/Stockholm and Pacific/Auckland.
+- **CI caveat:** BL-014 zero-step GitHub Actions failure remains external/admin-level.
 
 ### T-022 — Task register v2 reset
 
-- **State:** REVIEW · **Owner:** Arena · **Review:** Human
+- **State:** DONE via PR #4 · **Owner:** Arena · **Review:** Human merge review
 - **Why:** The original `TASKS.md` had become a mixed board, incident log and merge-resolution journal. Agents need a compact active queue while preserving historical evidence.
 - **Files:** `TASKS.md`, `docs/ai-development/archives/TASKS-legacy-2026-09-07.md`, `HUMAN-DECISIONS.md`, `BLOCKERS.md`, `docs/STATUS.md`, `.cursor/EXECUTION_STATUS.md`
 - **Acceptance criteria:**
@@ -156,7 +174,7 @@ are closed.
 
 ### T-028 — Catalog freshness and rollover report
 
-- **State:** REVIEW · **Owner:** Arena · **Review:** Arena
+- **State:** DONE via PR #4 · **Owner:** Arena · **Review:** Human merge review
 - **Scope:** Audit the current catalog as data, without changing it: `checkedOn` ages, windows closing within 30/60/90 days, already-closed windows, recurring-window notes and source-review priorities.
 - **Evidence:** docs commit `2dccf40`; required reset/install/test leg and post-report `npm test` were both 62/0/0 + smoke.
 - **Acceptance criteria:**
@@ -176,6 +194,50 @@ are closed.
   - [ ] Existing date behavior is unchanged when no per-window timezone is set; FI/DK/NO rows can later opt in to their own IANA timezone.
   - [ ] Tests cover DKK/NOK validation, fail-closed currency mismatch and timezone default/override behavior.
   - [ ] No `data/grants/dk-2026.json`, `no-2026.json` or `fi-2026.json` rows are added in T-029.
+
+### T-030 — Preserve exact deadline dates in ICS
+
+- **Priority/state:** P0 · IN_PROGRESS
+- **Owner:** Arena on explicit Human audit-and-continuation request · **Review:** Human merge review
+- **Finding:** A2-R1 in `docs/ai-development/audits/2026-09-07-arena-audit-02.md`.
+- **Scope:** Add the catalog close date to `DeadlineReminder`; make `toIcs()` use that exact date.
+  Keep a fallback for callers constructing legacy reminders with only `daysToClose`.
+- **Must not:** Change any grant fact/date, urgency countdown semantics, API route, timezone policy,
+  auth behavior or catalog row.
+- **Acceptance criteria:**
+  - [ ] A grant with `applicationWindow.closes: 2026-09-08` emits
+    `DTSTART;VALUE=DATE:20260908`, never `20260909`.
+  - [ ] `/v1/calendar.ics` uses the same source close date exposed by `/v1/reminders`.
+  - [ ] Existing callers without the additive close-date field retain legacy fallback behavior.
+  - [ ] Build and full tests pass under UTC and Pacific/Auckland; targeted API/ICS probe passes.
+  - [ ] README/DATA-MODEL/ARCHITECTURE are updated only where the public reminder contract changed.
+
+### T-031 — Runtime-state durability and validation
+
+- **State:** READY after T-030/T-029 ordering review.
+- **Scope:** Replace silent corruption-to-empty behavior with explicit/recoverable errors, introduce
+  a versioned validated runtime shape and serialize in-process mutations so concurrent requests do
+  not overwrite one another. Preserve the current file location and zero-runtime-dependency policy.
+- **Acceptance direction:** corruption never looks like a legitimate empty pipeline; failed writes
+  preserve the last good file; tests cover malformed state and overlapping updates.
+
+### T-032 — Outbound webhook security and idempotency
+
+- **State:** BLOCKED by HD-014.
+- **Scope after Human policy:** URL/scheme/host policy, request timeout, network retry semantics,
+  stable idempotency key and duplicate-send protection. No live external target or secret in tests.
+
+### T-033 — Complete optional catalog-block validation
+
+- **State:** READY, but sequence after T-029 because both touch `types.ts`, `catalog.ts` and fixtures.
+- **Scope:** Validate amount/duration/window nested shapes, numeric finiteness/range ordering,
+  semantic ISO dates, supported set names/country codes and URL shape without changing grant facts.
+
+### T-034 — Deterministic reports and test-command cleanup
+
+- **State:** READY, lower priority.
+- **Scope:** Thread injected `now` through strategy report generation and remove the duplicate legacy
+  smoke invocation only after proving the same coverage/behavior remains.
 
 ---
 

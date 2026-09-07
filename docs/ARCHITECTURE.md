@@ -52,7 +52,7 @@ src/
 
 ## Agentkonsolen
 
-Sex samverkande agenter, samma kärna som biblioteket:
+Sju deterministiska agentroller, samma kärna som biblioteket (ingen LLM/provider-runtime):
 
 | Agent | UI | Uppgift |
 |---|---|---|
@@ -60,8 +60,13 @@ Sex samverkande agenter, samma kärna som biblioteket:
 | Kartläggaren / Mapper | `#/catalog` | katalog, filter, källor |
 | Matcharen / Matcher | `#/match` | hard/soft/unknown mot profil |
 | Skrivaren / Writer | `#/draft` | masterutkast per språk |
+| Strategen / Strategist | `#/strategy` | fasplan 1–3 och de minimis-översikt |
 | Bevakaren / Watcher | `#/watch` | daysToClose, påminnelser |
 | Pipen / Pipeline | `#/pipeline` | ansökningsstatus per företag × bidrag |
+
+SPA:n finns i `web/` och serveras från en full repository-checkout. Den är medvetet
+package-exkluderad enligt HD-002; installerat npm/git-tarball innehåller library/CLI/API men
+inte konsolassets, om inte `SALESOS_GRANTS_WEB_DIR` pekar på en separat levererad webbkatalog.
 
 `orchestrate(company, grants, lang)` kör match + completeness + reminders + briefing + next-actions i ett anrop (`GET /v1/orchestrate`).
 
@@ -104,33 +109,35 @@ redan synlig via följdfrågorna.
 `recommendation.sv` och `.en` byggs var för sig i respektive språk (regel-etiketter
 och rek-strängar väljs per språk) — aldrig samma sträng i båda fälten.
 
-Om ett krav inte kan utvärderas (värde saknas i profilen) statusas matchningen som
-`needs-review` och kravet lyfts som **följdfråga** i resultatet. Det gör modulen
-användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna.
-
 ## Integrationspunkter mot SalesOS
 
 1. **In-process**: `import { matchGrants, generateDraft }` – lägst latens.
-2. **HTTP**: kör `npm start` som sidotjänst; SalesOS anropar `/v1/match` och `/v1/draft`.
-   CORS är öppen; lägg reverse proxy/di i produktion.
+2. **HTTP**: kör API:t som intern sidotjänst; SalesOS anropar `/v1/match` och `/v1/draft`.
+   Bindningen är loopback som default. CORS är `*` som default men konfigurerbar; extern
+   exponering kräver reverse proxy, API-nyckel och ett beslutat authz/tenant-kontrakt.
 3. **Data-synk**: företagsprofiler kan serialiseras från SalesOS CRM-fält
    (omsättning, anställda, marknader, partners, budget) till `CompanyProfile`.
    Följdfrågorna mappar 1:1 till CRM-uppgifter.
 
-## Framtida utbyggnad (roadmap)
+## Implementerat kontra återstående arbete
 
-Infört i kodbasen via PR #2/PR #3 och T-019 — motsvarande tasks speglas i TASKS.md:
+Verifierat infört via PR #2–#7 och PR #4-merge `a84cd6e`:
 
-- [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
-- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default; 429/5xx retry lokalt) — T-015
-- [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
-- [x] Poängvikter (ScoreWeights-parametrar) — T-018
-- [x] Motorstöd för regionvillkor via strikt sträng-`eq` — T-019 (Göteborg-exklusion är inte kodad: saknas på 2026-sidan enligt HD-005 Q6)
+- [x] Lokal demo-persistens för profiler, applications och webhooks (`data/runtime`).
+- [x] Reminder-lista, ICS-surface och lokal webhook-dispatch med 429/5xx-retry — T-015.
+  Audit #2 fann dock att ICS-eventdatum rekonstrueras en dag för sent; T-030 är P0-fix.
+- [x] Agentkonsol, Strategen och aid-översikt.
+- [x] Valfria `ScoreWeights` finns tekniskt, men outcome-kalibrering är fortfarande **PARTIAL**
+  och T-018 är blockerad; runtime använder i dag vikterna inkonsekvent mellan surfaces.
+- [x] Regionvillkor via strikt sträng-`eq` — T-019. Göteborgsexklusion är inte kodad enligt HD-005 Q6.
+- [x] T-021:s två godkända septemberposter; katalogen har 16 poster.
+- [x] DK/NO/FI-källutredning och HD-012-beslut — T-020/T-023.
 
-Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
-Human prioriterar dem):
+Canonical prioritering finns endast i `TASKS.md`:
 
-- **T-016** fler *språk* (`LocalizedText` är redo för fler nycklar än sv/en) — inte samma sak som landkataloger
-- **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
-- **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg och danskt källblad finns i `docs/design/`; framtida kodning gated av HD-012
-- **T-021** September 2026 SE/EU-katalogutökning — två källsatta poster ligger i PR #4
+- **T-029 READY:** strukturerad DKK/NOK- och lokal profilekonomi, fail-closed monetära
+  jämförelser och valfri window-tidszon.
+- **T-024 BLOCKED:** första DK/NO/FI-katalograderna får kodas först efter T-029.
+- **T-014 BLOCKED av HD-014:** riktig SalesOS host/CRM-kanal; dagens filstate är inte den integrationen.
+- **T-016/T-017/T-018:** fler språk, AI-autofyll och outcome-kalibrering kräver fortsatt produkt-/databeslut.
+- **T-031/T-032:** runtime-durability respektive outbound webhook-säkerhet före produktionsbruk.

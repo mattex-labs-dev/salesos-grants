@@ -1,7 +1,7 @@
 # EXECUTION_STATUS — active session scratchpad
 
-_Overwritten by the active implementation owner at the start of each session. History lives in
-`docs/STATUS.md` and `TASKS.md`, not here._
+_Overwritten by the active implementation owner at session start/checkpoint. Canonical history
+lives in `docs/STATUS.md` and `TASKS.md`._
 
 ## Session
 
@@ -9,33 +9,63 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena.ai Agent Mode |
-| Task | Human-requested PR #4 merge; pre-merge refresh against PR #7/main |
-| Branch | `arena/01a0744e-salesos-grants` |
-| Baseline | Current branch reset to remote `5aa0b4f`; `origin/main` had advanced to `18b16f0` via PR #7. |
-| Mode | Merge/reconciliation only; no new grant data, runtime code or secrets. |
+| Request | Full repository audit, documentation reconciliation and prioritized continuation |
+| Branch | `arena/01a07be0-salesos-grants` |
+| Base SHA | `a84cd6edd47661f65cd9b207a1659ec7039988db` (`main` / `origin/main`) |
+| Current HEAD | `a84cd6edd47661f65cd9b207a1659ec7039988db` (documentation checkpoint not committed yet) |
+| Active task | T-030 — preserve exact deadline dates in ICS (P0) |
 
-## Gate evidence
+## Completed
 
-- Mandatory read order completed: `docs/STATUS.md` newest section → `TASKS.md` → `BLOCKERS.md` → `HUMAN-DECISIONS.md`.
-- Required work-leg command completed before merge work: `git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test`.
-- Result: **62 pass / 0 fail / 0 todo** + legacy smoke green (`16 grants`).
-- Clone was shallow again; ran `git fetch --unshallow origin` before merge-base work.
+- Strict read-only inventory before tracked changes: status/log/worktrees/remotes/PRs/issues/CI.
+- Full history fetched after initial clone was identified as shallow; working tree stayed clean.
+- Repository instructions, canonical docs, all source modules, tests, web surface, data shape and
+  design/source records inspected.
+- Audit #2 written at `docs/ai-development/audits/2026-09-07-arena-audit-02.md`.
+- Canonical docs map added at `docs/README.md`; post-PR4 governance reconciliation underway.
+- New P0 reproduced: all tested ICS deadline events are one day late.
 
-## Merge/reconciliation
+## In progress
 
-- Human requested PR #4 merge. Before merge, `origin/main` had advanced to `18b16f0` (PR #7).
-- Merged `origin/main` into the fixed session branch before attempting PR #4 merge.
-- Resolved governance conflicts by keeping the PR #4 v2 task register and integrating PR #7 facts:
-  - T-023 is now DONE because PR #7 merged to `main`.
-  - HD-012 is DECIDED: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist after model prerequisites.
-  - PR #7's old `T-021` Nordic model-prereq brief is remapped as v2 **T-029 READY** because PR #4 already uses T-021 for the September catalog expansion.
-  - BL-015 now blocks T-024 on T-029 engineering prerequisites, not on an open Human decision.
-- Kept PR #4 deliverables: the two approved catalog rows plus T-022/T-026/T-027/T-028 docs.
-- Adopted PR #7 docs: NO/FI source sheets, HD-012 decision pack and Nordic model-prereq brief.
-- No `data/grants/**` edits during conflict resolution.
+- Reconcile stale PR #4 states and mark historical/superseded decision material.
+- T-030: carry the exact catalog close date through `DeadlineReminder` and use it in ICS.
 
-## Verification after conflict resolution
+## Remaining (priority order)
 
-- `git diff --check` passed after conflict resolution.
-- `npm test` passed: **62 pass / 0 fail / 0 todo** + legacy smoke (`16 grants`).
-- Next: commit/push this merge resolution, then re-check PR #4 mergeability/checks before `gh pr merge --merge --delete-branch=false`.
+1. Finish/verify/commit/push T-030.
+2. Re-evaluate queue, then claim T-029 Nordic full-model prerequisites.
+3. T-031 runtime-state durability.
+4. T-032 webhook security after HD-014.
+5. T-033 optional catalog validation; T-034 deterministic reporting/test cleanup.
+
+## Tests / baseline
+
+- Node v22.22.3, npm 10.9.8.
+- `npm ci`: PASS; 0 vulnerabilities.
+- `npm run build`: PASS.
+- `npm test`: PASS at `TZ=UTC`, `TZ=Europe/Stockholm`, `TZ=Pacific/Auckland` — each
+  62 pass / 0 fail / 0 todo + explicit legacy smoke (16 grants).
+- CLI list/match: PASS.
+- `npm pack --dry-run` and installed-tarball library/catalog probe: PASS.
+- Installed package `GET /`: 404 by intended HD-002 package exclusion of `web/`; docs gap.
+- Secret-pattern gate: PASS.
+- Built-in node:test coverage: 92.64% line / 83.89% branch / 92.00% functions.
+- GitHub Actions: BLOCKED/FAIL at runner launch (`steps=[]`), BL-014.
+
+## Known failures / blockers
+
+- A2-R1 / T-030: ICS deadline date one day late (local reproducible product bug).
+- BL-014 + BL-003: GitHub-admin Actions/required checks.
+- BL-015: T-024 waits for T-029.
+- HD-014: SalesOS host/CRM/live-dispatch policy.
+
+## Modified areas at this checkpoint
+
+- Governance/current docs: `TASKS.md`, `BLOCKERS.md`, `docs/STATUS.md`, this file.
+- Documentation index/audit: `docs/README.md`, Audit #2.
+- No product code or grant data changed yet.
+
+## Next exact action
+
+Finish documentation reconciliation, inspect the diff, commit/push the audit checkpoint, then
+implement T-030 in `src/types.ts`, `src/engine/reminders.ts`, `src/engine/ics.ts` and targeted tests.

@@ -1,4 +1,8 @@
-# T-021 — nordiska modellförkrav före första kodade D11-poster
+# T-029 (ursprungligen T-021) — nordiska modellförkrav före första kodade D11-poster
+
+> **CURRENT INTENT, REMAPPED ID.** Filnamnet bevaras som historisk referens, men PR #4:s
+> task-register använder T-021 för septemberexpansionen. Canonical task-id för detta arbete är
+> därför **T-029** i `TASKS.md`.
 
 _Status: besluts-/implementationsunderlag. Ingen kod och inga `data/grants/`-ändringar i detta dokument._
 
@@ -20,7 +24,7 @@ Mål:
 | `amount.currency` saknar `DKK`/`NOK` | DK/NO-belopp kan inte uttryckas strukturerat | note-only avvisades i HD-012 |
 | Profilen är SEK-orienterad | lokala omsättnings-/budget-/de minimis-trösklar kan inte prövas säkert | falsk SEK-jämförelse vore påhittad fakta |
 | Deadline-motorn antar Stockholm | FI-fönster kan få fel dag nära cutoff | Human valde full modell, inte textkompensation |
-| Katalogtest låser exakt `14` | första nya landpost river tester av fel skäl | behöver göras robust innan kodning |
+| Katalogtest låser åter ett exakt totalantal (`16` efter T-021-expansionen) | första nya landpost river tester av fel skäl | behöver göras robust innan kodning |
 
 ---
 
@@ -72,7 +76,7 @@ Rekommenderad princip:
 
 ---
 
-## 3. Vad T-021 bör leverera
+## 3. Vad T-029 bör leverera
 
 1. typ-/validatorstöd för `DKK` och `NOK`
 2. additive profilfält för lokalvalutaekonomi, utan att ta bort dagens SEK-fält
@@ -94,12 +98,12 @@ Rekommenderad princip:
 
 ## 5. Föreslagen ordning efter beslutet
 
-1. **T-021** — modellförkrav
+1. **T-029** — modellförkrav
 2. verifiering / docs
-3. därefter återuppta **T-020 WP6** med den shortlist som redan finns i HD-012:
+3. därefter **T-024** med den shortlist som redan finns i HD-012:
    - DK Innobooster
    - NO Innovasjonskontrakter
    - NO SkatteFUNN
    - FI Sprint
 
-Det regionala finska `yrityksen kehittämisavustus`-spåret bör fortfarande vänta tills regionspråket är stabilt även efter T-021.
+Det regionala finska `yrityksen kehittämisavustus`-spåret bör fortfarande vänta tills regionspråket är stabilt även efter T-029.

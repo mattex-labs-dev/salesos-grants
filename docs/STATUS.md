@@ -2,6 +2,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena Audit #2: post-PR #4 truth + T-030 P0 claimed
+
+| Item | State |
+|---|---|
+| Git truth | PR #4 is **MERGED**; `main` / `origin/main` = `a84cd6e`. Current fixed branch is `arena/01a07be0-salesos-grants`, created exactly from that SHA. Audit-start tree was clean; one worktree; no open PRs/issues. |
+| Product truth | v0.3.0, 16 grants, deterministic rule engine, library + CLI + internal HTTP sidecar + repository-hosted SPA + local JSON pipeline. “Agents” are seven deterministic roles, not an LLM/AI runtime. |
+| Local baseline | Node 22.22.3: `npm ci`, build, `npm test` under UTC / Europe-Stockholm / Pacific-Auckland all ✅ **62 pass / 0 fail / 0 todo** + explicit legacy smoke. CLI list/match, tarball install, `npm audit` and secret-pattern gate pass. |
+| CI | Latest `main` run `34081862007` still has six zero-step failures; Actions/protection APIs remain 403. BL-014/BL-003 are external/admin blockers, not local-content failures. |
+| Reconciled tasks | PR #4 makes T-021/T-022/T-026/T-027/T-028 DONE. T-023 was already DONE via PR #7. T-024 stays BL-015-blocked; HD-014 remains open. |
+| New P0 | A2-R1: ICS dates are one day late (`closes=2026-09-08` emitted `DTSTART=20260909`) because calendar code reconstructs a date from rounded `daysToClose`. T-030 is IN_PROGRESS before T-029. |
+| Other top risk | Runtime corruption/lost-update behavior, outbound webhook SSRF/timeout/idempotency, missing tenant authz, active uncalibrated global score learning, incomplete optional schema validation and SEK/EUR currency drift. |
+| Documentation | Added Audit #2 and a canonical `docs/README.md` map; stale merge state and current-vs-historical boundaries are being reconciled in this checkpoint. |
+| Next | Finish T-030 exact ICS dates, verify/commit/push; then implement T-029 Nordic model prerequisites. Full evidence: `docs/ai-development/audits/2026-09-07-arena-audit-02.md`. |
+
 ## 2026-09-07 — PR #4 refreshed after PR #7 (`main` = `18b16f0`)
 
 | Item | State |

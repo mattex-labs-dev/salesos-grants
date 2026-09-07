@@ -1,5 +1,10 @@
 # D11 HD-012 beslutsunderlag — efter WP0–WP3
 
+> **SUPERSEDED IN PART / HISTORICAL DECISION INPUT.** Human valde senare full-model-spåret i
+> `HUMAN-DECISIONS.md` HD-012: inga note-only-, `watchFor`- eller Stockholm/FI-genvägar.
+> Canonical implementation task är T-029 i `TASKS.md`; följ inte rekommendationerna i §2–§3
+> där de avviker från det registrerade utfallet.
+
 _Hämtat och sammanställt 2026-09-07 av Arena session `01a078e3`._
 
 Detta dokument sammanfattar vad som nu faktiskt behöver avgöras i **HD-012** efter att
