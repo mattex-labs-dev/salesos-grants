@@ -2,27 +2,52 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena session `01a078e3`: HD-012 formalized, T-021 queued as the next prerequisite
+
+| Item | Value |
+|---|---|
+| Decision captured | The structured ask-user answers for **HD-012** are now formalized in `HUMAN-DECISIONS.md`: keep `data/grants/2026.json`, add `dk|no|fi-2026.json` later, do **not** use note-only/local-FX shortcuts, do **not** duplicate EU programmes, and use the first shortlist already evidenced in WP1–WP3. |
+| Consequence | Nordic encoding is **still blocked**, but no longer by an open Human decision. It is now blocked by a concrete engineering prerequisite: **T-021** (`docs/design/t021-nordic-model-prereqs.v1.md`). |
+| T-021 | New task defined: additive multi-currency model support + fail-closed monetary rule semantics + optional per-grant timezone + test cleanup away from exact global grant-count locking. |
+| No code/data movement | This step changed governance/design files only. `data/grants/`, runtime code, and schema implementation remain untouched. |
+| Verification | No test rerun in this micro-step because the branch change is docs/governance only; the latest code-state verification on this branch remains `npm ci --silent`, `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` = green earlier the same day. |
+| PR impact | PR #7 should now describe **WP2/WP3 + HD-012 decided + T-021 queued**, rather than an unresolved decision gate. |
+| Next | Next in-order execution candidate is **T-021**. Only after T-021 lands should T-020 resume with the first encoded Nordic rows. |
+
+## 2026-09-07 — Arena session `01a078e3`: T-020 WP2 Norge + WP3 Finland, branch refreshed to current `main`
+
+| Item | Value |
+|---|---|
+| Branch / base | `arena/01a078e3-salesos-grants`, refreshed by merging `origin/main` = **`9e0e4f9`** (PR #6 merged after the previous governance-only push). |
+| Queue decision | Per Human instruction (**ignore GitHub Actions/billing as a stop signal**), next in-order work continued under **T-020** rather than pausing on BL-014. |
+| Scope | **WP2 + WP3** delivered: `docs/design/d11-sources-no.md` and `docs/design/d11-sources-fi.md`. **No** `data/grants/` edits, no schema edits, no invented catalog facts. |
+| Norway findings | Strong first NO candidates documented from primärkällor: **Innovasjon Norge innovasjonskontrakter** (rolling, min 1 MNOK, pilotkundssamarbete) and **SkatteFUNN** (`type: tax`, 19 %, guarantee date 2026-09-01, rolling call). **Forskningsrådet IPN industri og tjenestenæringer 2026** documented as a plausible third NO row, but not default in the first batch because partner/FoU-supplier logic is harder to encode safely. |
+| Finland findings | **Business Finland Sprint** documented from the active call opened 2026-09-01 and positioned as the first FI flagship. **Tempo** is explicitly closed and must not be resurrected from old guides. `yrityksen kehittämisavustus` is documented as a **regional** FI path, not a falsely national one. |
+| Guardrails kept | Altinn marked as **index only**; NORSIS remains **closed as a source**; HD-012 / BL-015 still block only WP5/WP6 (schema + encoding), not the source-sheet investigation track. |
+| Verification | Post-merge local verification rerun this session after conflict resolution: `npm ci --silent`, `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` — green. |
+| PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifacts (WP2 + WP3). |
+| Next | **WP4 / HD-012** decision point. A compact decision pack now exists in `docs/design/d11-hd012-decision-pack.md`; after Human answers, the next step is WP5 schema-only or WP6 first encoded rows depending on that outcome. |
+
 ## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
 
 | Item | Value |
 |---|---|
-| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 |
+| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 at the time |
 | T-015 local | `fireDispatch` retries 429/5xx (3 attempts); other 4xx not retried |
 | Verification | `tsc` clean; `npm test` **62/62** + smoke |
-| Still Human | Merge PR #6 (and close/merge PR #4); BL-014 Actions; HD-005 Q6; T-014 host channel; T-016/T-017/T-018 outcomes |
+| Still Human (at that point) | Merge PR #6 (now done on `main`); resolve/close PR #4; BL-014 Actions; host/data decisions for later tasks |
 
 ## 2026-09-06 — Arena session `01a073a4`: T-009 + T-010 implemented (REVIEW); HD-002/006/007/008 recorded; tree-synced to `main` = `0278e33`
 
 | Item | Value |
 |---|---|
-| Baseline | This branch was cut from `51596ad`, but `origin/main` has since moved to `0278e33` (PR #3 merged: T-002…T-012 REVIEW, v0.3.0) — which is a NEW unrelated root (same rewrite pattern as BL-010). Synced via tree copy (`git read-tree --reset -u origin/main`), no history merge, no force-push. Local implementation work (T-009/T-010) committed on top. Human: please confirm the rewrite was intentional (HD-009(1) said the tooling was retired) |
-| HD outcomes (Human "godkänn allt" 2026-09-06) | **HD-002** git-dependency + `prepare` (already on `main`); `web/` stays out of the npm package → BL-013(3) closed. **HD-006** delete publish script → T-009. **HD-007** internal sidecar → T-010. **HD-008** standalone is the product; host runs on a Hetzner VPS (code location unknown) |
-| T-009 | `scripts/publish-github.sh` removed (`git rm`); README has no publish flow; AGENTS.md rule 6 updated → REVIEW (PR to be opened from this branch) |
-| T-010 | 400 (bad JSON / non-object body / incomplete profile / unknown lang on `/v1/*`), 401 (`x-api-key` on `/v1/*` when set), 413 (1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES`), CORS env (`SALESOS_GRANTS_CORS_ORIGIN`, default `*`), `--host` + `127.0.0.1` default (`SALESOS_GRANTS_HOST`); 9 new tests in `test/api.test.mjs`; README "API-säkerhet" subsection; deploy script NOT re-landed (production = Human); `deploy/*.service` no longer exists (bind AC ticked with that caveat) → REVIEW |
-| T-019 | NOT reimplemented here (one owner per task): PR #4 (`arena/01a0744e`, other session) implements it; its CI red = BL-014 infra, verified green locally in a detached worktree (`npm test` 50/50 + smoke). Awaiting Human merge of PR #4 |
-| Verification (this session) | `tsc` clean; `node --test test/*.test.mjs` **59/59** × 5 TZ (`UTC`, `Europe/Stockholm`, `Pacific/Auckland`, `Etc/GMT-14`, `Etc/GMT+12`); `test/smoke.test.mjs` green × 2 TZ; CLI smoke (`list`, `match example-sme.json`) green. New tests caught + fixed 2 real bugs (strict-`lang` throw outside `try` → hung socket; 413-via-`destroy` → client ECONNRESET) |
-| T-014…T-018 | Still BLOCKED (unchanged): partially delivered via PR #2; remainder needs product/host/external inputs (T-017 credentials, T-018 outcome data, T-016 translations, T-014/015 host decisions) |
-| Pending Human | Merge PR #4 (T-019); merge this branch PR (T-009/T-010); HD-005 Q6 (VGR e-mail); BL-014 (Actions settings/billing/rerun); HD-004 required checks; confirm `main` rewrite intentional |
+| Baseline | This branch was cut from `51596ad`, but `origin/main` had moved to `0278e33` (PR #3 merged: T-002…T-012 REVIEW, v0.3.0) — a new unrelated root in that earlier session. Synced via tree copy (`git read-tree --reset -u origin/main`), no history merge, no force-push. Local implementation work (T-009/T-010) committed on top. |
+| HD outcomes (Human "godkänn allt" 2026-09-06) | **HD-002** git-dependency + `prepare` (already on `main`); `web/` stays out of the npm package → BL-013 closed. **HD-006** delete publish script → T-009. **HD-007** internal sidecar → T-010. **HD-008** standalone is the product; host runs on a Hetzner VPS (code location unknown) |
+| T-009 | `scripts/publish-github.sh` removed (`git rm`); README has no publish flow; AGENTS.md rule 6 updated → REVIEW |
+| T-010 | 400/401/404/413 handling, 1 MiB body limit, CORS env, API key, `--host` + `127.0.0.1` default; README/API docs updated → REVIEW |
+| T-019 | Not reimplemented in that session because PR #4 already owned it |
+| Verification (that session) | `tsc` clean; `node --test test/*.test.mjs` **59/59** × 5 TZ; `test/smoke.test.mjs` green × 2 TZ; CLI smoke green |
+| Pending Human (then) | Merge PR #4; merge PR #6; BL-014; HD-004 required checks |
 ## 2026-09-06 (pm) — Arena session `01a07461`: T-020 WP1 källblad DK
 
 | Item | Value |

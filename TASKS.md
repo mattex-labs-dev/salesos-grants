@@ -33,7 +33,8 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. 2026-09-07; PR #4 also open) | Arena (→ Human merge) | T-006 ✔ | HD-005 Q6 ✔ |
-| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan first, no invented facts | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Human | T-005 ✔, T-007 ✔ | HD-012 gates **encoding**; this task is the investigation plan only |
+| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan first, no invented facts | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Human | T-005 ✔, T-007 ✔ | — (investigation complete; encoding handoff moved to T-021) |
+| T-021 | Nordic full-model prerequisites before first D11 country rows | READY | — (recommended OpenCode) | Arena | T-005 ✔, T-020 ✔ | — |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -365,19 +366,41 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 - **Owner:** Arena (impl. on explicit Human direction 2026-09-06, «kör nästa») · **State:** REVIEW · **Review:** Human (Arena self-review impossible on the same session — same pattern as T-008)
 - **Why:** SalesOS-design D11 (katalogutredning fler länder) + handoff 2026-09-06: nästa leverans är **utredningsupplägg**, inte kodade poster. SE-katalogen är 14 poster i `data/grants/2026.json`; motorn läser redan `data/grants/*.json` så landfiler kräver ingen motorändring. Tidigare NORSIS-spaning gav noll källfördringar; DK/EU återstod.
-- **Depends on:** T-005 ✔ (validator/schema), T-007 ✔ (data protocol: sources + checkedOn). **Blocked by:** HD-012 for *encoding* (WP6); WP0 (this plan) is not gated.
-- **Files:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0). Later WPs: `docs/design/d11-sources-{dk,no,fi}.md`, then `data/grants/{dk,no,fi}-2026.json` — **not in this PR**.
-- **Acceptance criteria (WP0 only):**
-  - [x] Planen finns under `docs/design/` och säger uttryckligen att inga poster kodas förrän HD-012 + per-rad ✔.
+- **Depends on:** T-005 ✔ (validator/schema), T-007 ✔ (data protocol: sources + checkedOn). **Blocked by:** — for the investigation track. HD-012 is now decided; actual encoding handoff goes via T-021 before T-020 WP6.
+- **Files:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0), `docs/design/d11-sources-dk.md` (WP1), `docs/design/d11-sources-no.md` (WP2), `docs/design/d11-sources-fi.md` (WP3), `docs/design/d11-hd012-decision-pack.md` (WP4/Human-underlag). Later WPs: `data/grants/{dk,no,fi}-2026.json` — **not in this branch yet**.
+- **Acceptance criteria (WP0–WP4 on this branch):**
+  - [x] Planen finns under `docs/design/` och säger uttryckligen att inga poster kodas på denna branch utan beslutad väg; efter HD-012 formaliseras det som T-021 före första kodade landrad.
   - [x] Samma schema: `sources[]` + `checkedOn` + sv/en; filkonvention `data/grants/<land>-<år>.json`; EU-program dupliceras inte.
   - [x] NORSIS dokumenterad som icke-källa; NO-portaler = Innovasjon Norge / Forskningsrådet / SkatteFUNN.
   - [x] DK- och FI-kandidatportaler utpekade utan belopp/datum som katalogfakta.
-  - [x] Schema-luckor (currency DKK/NOK, SEK-profilfält, FI-tidszon, test `=== 14`) lyfta som HD-012, inte tyst ändrade.
+  - [x] Schema-luckor (currency DKK/NOK, SEK-profilfält, FI-tidszon, test `=== 14`) lyfta som HD-012 och därefter vidareförda till T-021, inte tyst ändrade.
   - [x] `data/grants/` orörd. Ingen överlapp med PR #4 / T-019.
   - [x] T-016 avgränsad (språk ≠ land).
 - **Notes:**
   - 2026-09-06 Arena session `01a07461`: WP0 levererad. «Kör nästa» efter merge = WP1 källblad DK (se planen §6). Kodning = WP6, efter HD-012.
   - 2026-09-06 Arena (samma session, Human «Kör nästa automatiskt efter commit and push»): **WP1 levererad** i `docs/design/d11-sources-dk.md`. Innobooster 4. pulje öppen t.o.m. 2026-10-15 kl 12 (primär); hubben sade «lukket» — puljesida vinner. SMV:Digital = lucka (ingen 2026-primärsida). Eurostars dupliceras inte (IFD-tak EUR 300k/partner noterat för ev. `watchFor` på befintlig post). Innofounder stängd + CMS-datumfel «35. august» ej kodat. `data/grants/` orörd. PDF-retningslinjer länkade men inte sidlästa (sandbox-TLS); kodning kräver PDF-pass.
+  - 2026-09-07 Arena (session `01a078e3`): branchen refreshades mot `origin/main` = `9e0e4f9` (PR #6 merge). **WP2 levererad** i `docs/design/d11-sources-no.md`: Innovasjon Norge `innovasjonskontrakter` + SkatteFUNN dokumenterade som starka första NO-kandidater; Forskningsrådets IPN `industri og tjenestenæringer 2026` dokumenterad som möjlig tredje rad, men inte default i första batchen. Altinn markerad som index, NORSIS kvar stängd som källa.
+  - 2026-09-07 Arena (samma session, fortsatt kökörning): **WP3 levererad** i `docs/design/d11-sources-fi.md`: Business Finland Sprint (löpande från 2026-09-01) dokumenterad som första FI-kandidat; gamla Tempo uttryckligen stängd och avgränsad bort; `yrityksen kehittämisavustus` dokumenterad som regionalt FI-spår, inte falskt nationellt.
+  - 2026-09-07 Arena (samma session, WP4-förberedelse): `docs/design/d11-hd012-decision-pack.md` tillagd som kort beslutsunderlag för **HD-012** efter WP0–WP3. `data/grants/` fortsatt orörd vid detta steg.
+  - 2026-09-07 Arena (senare samma session): Human svarade HD-012 via strukturerade frågor. Utfallet blev **behåll `2026.json` + landfiler, vänta på full modell för valuta/profiltrösklar/tidszon, deduplicera EU-program, och använd shortlist DK Innobooster + NO Innovasjonskontrakter/SkatteFUNN + FI Sprint när modellen är klar**. Nästa genomförandesteg definierades som **T-021**, så denna task stannar som utredningsspåret medan första kodningen fortsatt väntar.
+
+## T-021 — Nordic full-model prerequisites before first D11 country rows
+
+- **Owner:** — (recommended OpenCode) · **State:** READY · **Review:** Arena
+- **Why:** HD-012 is now decided in favour of **full model first**. That explicitly rules out note-only DKK/NOK amounts, invented FX conversion, and Stockholm-only deadline shortcuts for Finland. Before any `data/grants/{dk,no,fi}-2026.json` rows are encoded, the repo needs additive model support for structured local-currency data and per-grant timezone semantics.
+- **Depends on:** T-005 ✔, T-020 ✔ · **Blocked by:** —
+- **Files:** `src/types.ts`, `src/catalog.ts`, `src/engine/match.ts`, `src/engine/deadlines.ts`, `test/catalog.test.mjs`, `test/match.test.mjs`, `test/deadlines.test.mjs`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `README.md`, `docs/design/t021-nordic-model-prereqs.v1.md`
+- **Acceptance criteria:**
+  - [ ] `amount.currency` accepts `DKK` and `NOK` in validator + types, with no regression for existing `SEK`/`EUR` rows.
+  - [ ] The data model gains an **additive, backward-compatible** way to express applicant-side local-currency financial facts needed for hard/soft threshold checks; current SEK fields remain valid.
+  - [ ] Monetary rules can express their own currency or otherwise fail closed so a DKK/NOK/EUR threshold is never silently compared against SEK-only profile data. Currency mismatch or missing matching facts must yield `unknown`, not a false `pass`/`fail`.
+  - [ ] `applicationWindow` gets optional per-grant timezone support using explicit IANA zones; existing grants keep current behaviour, and the deadline engine no longer assumes Stockholm for every future country file.
+  - [ ] Tests are updated so adding country files does not rely on a single exact global `grants.length === 14` invariant; the intended invariants are instead validator correctness, unique ids, and green loading of existing catalog data.
+  - [ ] `README.md`, `docs/DATA-MODEL.md`, and `docs/ARCHITECTURE.md` document the new semantics, including the explicit **no FX conversion** rule.
+  - [ ] No `data/grants/{dk,no,fi}-2026.json` rows are added as part of T-021 itself; that resumes under T-020 only after this task lands.
+- **Notes:**
+  - 2026-09-07 Arena: task defined directly from the decided HD-012 outcome and the repo-local design note `docs/design/t021-nordic-model-prereqs.v1.md`.
+
 
 ---
 

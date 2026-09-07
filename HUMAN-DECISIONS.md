@@ -161,7 +161,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 ## HD-012 — D11 nordic catalogs: file layout, currency, first encoding batch (T-020)
 
 - **Gates:** T-020 WP5–WP6 (encoding + any schema delta). WP0 (utredningsupplägg) och WP1–WP3 (källblad) är **inte** gated — de skriver inget i `data/`.
-- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` (2026-09-06). Validatorn avvisar `amount.currency` ∉ {SEK, EUR}; profilfält och de minimis är SEK; deadlines räknas i Europe/Stockholm; `test/catalog.test.mjs` låser `grants.length === 14`.
+- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0), `docs/design/d11-sources-dk.md` (WP1), `docs/design/d11-sources-no.md` (WP2), `docs/design/d11-sources-fi.md` (WP3), `docs/design/d11-hd012-decision-pack.md` (sammanfattat beslutsunderlag). Validatorn avvisar `amount.currency` ∉ {SEK, EUR}; profilfält och de minimis är SEK; deadlines räknas i Europe/Stockholm; `test/catalog.test.mjs` låser `grants.length === 14`.
 - **Questions:**
   1. **SE-filnamn:** behåll `data/grants/2026.json` och lägg till `dk|no|fi-2026.json`, eller döp om SE till `se-2026.json` nu?
   2. **Valuta i `amount`:** (a) utöka enum med `DKK`/`NOK` i en schema-PR före första posten, (b) skriv lokala belopp bara i `amount.note` tills vidare, (c) tvinga EUR med agent-omräkning (avråds — påhittad FX)?
@@ -169,9 +169,16 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   4. **Finland-tidszon:** behåll Europe/Stockholm för alla windows och dokumentera FI-offset i `note`, eller bygg zonsupport i `deadlines.ts` först?
   5. **EU-dedup:** delade program (Eurostars/EIC/Horisont/DIGITAL) stannar i `2026.json`; landfiler = nationellt/regionalt/skatt. ✔?
   6. **Första batch efter källblad:** max tre flaggskepp per land (planen §4 Q6), eller annan lista?
-- **Recommended default:** (1) behåll `2026.json`; (2b) note-only tills schema-PR, inga FX-tal; (3) `watchFor`-text i v1, inga påhittade `lte` mot SEK; (4) Stockholm-zon + FI-not, ingen motorändring; (5) ja, duplicera inte EU; (6) ja, max tre per land efter per-rad ✔.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Recommended default:** (1) behåll `2026.json`; (2b) note-only tills schema-PR, inga FX-tal; (3) `watchFor`-text i v1, inga påhittade `lte` mot SEK; (4) Stockholm-zon + FI-not, ingen motorändring; (5) ja, duplicera inte EU; (6) ja, max tre per land efter per-rad ✔ — nuvarande rekommenderade första kandidatlista från WP1–WP3: **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN** (IPN som möjlig tredje), **FI Sprint** (regional `yrityksen kehittämisavustus` separat senare).
+- **Status:** DECIDED (2026-09-07, Human via Arena session)
+- **Outcome:**
+  1. **Filnamn:** behåll `data/grants/2026.json`; lägg till landfiler `dk|no|fi-2026.json` när modellförkraven är klara.
+  2. **Valuta i `amount`:** gå **inte** via `amount.note` eller agent-FX; vänta på en full modell för strukturerade lokala valutor.
+  3. **Profiltrösklar:** vänta på full modell; inga påhittade jämförelser mellan DKK/NOK/EUR och dagens SEK-fält.
+  4. **Finland-tidszon:** vänta på full modell; ingen note-only-genväg som ersättning för riktig tidszonsupport.
+  5. **EU-dedup:** ja — delade EU-program stannar i `2026.json`; landfiler används för nationellt/regionalt/skatt.
+  6. **Första batch när modellen är klar:** agenten väljer enligt underlaget — **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN**, **FI Sprint** som första rekommenderade uppsättning.
+- **Gating consequence:** HD-012 är nu stängd. Själva kodningen flyttas vidare till **T-021** (modellförkrav först, därefter återupptas T-020 WP6 med första nordiska rader).
 
 ---
 
@@ -186,3 +193,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
 | HD-005 | 2026-09-05 / 2026-09-07 | Rows 1–5 ✔; row 6: **no Göteborg exclusion encoded** (absent from 2026 pages); notice in catalog; revisit later |
+| HD-002 | 2026-09-06 | Git dependency + `prepare`; `web/` stays out of npm package |
+| HD-006 | 2026-09-06 | `scripts/publish-github.sh` deleted |
+| HD-007 | 2026-09-06 | Internal sidecar model for API hardening |
+| HD-008 | 2026-09-06 | Standalone product for now; no host integration yet |
+| HD-011 | 2026-09-06 | PR #2 adopted by Human merge; follow-on risks tracked in tasks/blockers |
+| HD-012 | 2026-09-07 | Keep `2026.json`, no EU duplication, and wait for full model before first Nordic rows |
