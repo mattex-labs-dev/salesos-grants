@@ -96,6 +96,20 @@ test('GET /v1/grants returns the catalog', async () => {
   assert.equal(JSON.parse(list.body).length, grants.length);
 });
 
+test('T-030: reminders and calendar expose the same exact source deadline', async () => {
+  const reminders = await get('/v1/reminders?days=14&now=2026-09-04T12:00:00Z');
+  assert.equal(reminders.status, 200);
+  const row = JSON.parse(reminders.body).find((r) => r.grantId === 'vinnova-test-demo-smf-2026');
+  assert.equal(row.closesOn, '2026-09-08');
+  assert.equal(row.daysToClose, 5, 'human countdown remains rounded up');
+
+  const calendar = await get('/v1/calendar.ics?days=14&now=2026-09-04T12:00:00Z');
+  assert.equal(calendar.status, 200);
+  const event = calendar.body.split('BEGIN:VEVENT').find((block) => block.includes('UID:vinnova-test-demo-smf-2026@salesos-grants'));
+  assert.match(event, /DTSTART;VALUE=DATE:20260908\r?\n/);
+  assert.doesNotMatch(event, /DTSTART;VALUE=DATE:20260909/);
+});
+
 test('POST /v1/match matches the synthetic fixture over the whole catalog', async () => {
   const res = await post('/v1/match', { company: exampleSme, lang: 'sv' });
   assert.equal(res.status, 200);

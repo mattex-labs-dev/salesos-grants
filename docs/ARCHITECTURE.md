@@ -40,7 +40,8 @@ src/
                             strikt eq för boolean/number/string (ingen 0/1-tvingning);
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
-    reminders.ts            deadlines inom N dagar
+    reminders.ts            deadlines inom N dagar + exakt closesOn-katalogdatum
+    ics.ts                  kalenderexport från closesOn (aldrig avrundad countdown)
     briefing.ts             talbar/skrivbar lägesbild
   application/
     draft.ts                genererar ansökningsutkast (markdown) per språk

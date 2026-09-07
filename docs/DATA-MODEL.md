@@ -124,6 +124,15 @@ medvetet inte av räknaren (osäkerheten syns redan via följdfrågorna);
 motiveringen står i `docs/ARCHITECTURE.md`. `recommendation` byggs per språk i
 respektive språk (R-5) — `sv` och `en` är aldrig samma sträng.
 
+## DeadlineReminder och ICS
+
+`listDeadlines()` och `/v1/reminders` returnerar bland annat `daysToClose` för
+mänsklig nedräkning samt `closesOn` för det exakta kalenderdatumet från
+`Grant.applicationWindow.closes`. `daysToClose` är avrundat uppåt och får därför
+inte användas för att rekonstruera ett datum. `toIcs()` och `/v1/calendar.ics`
+använder `closesOn` direkt (T-030); handbyggda äldre reminders utan fältet behåller
+en bakåtkompatibel countdown-fallback.
+
 ### Namngivna landsmängder (`src/engine/geo.ts`)
 
 | Mängd | Innehåll | Källa (hämtad) |

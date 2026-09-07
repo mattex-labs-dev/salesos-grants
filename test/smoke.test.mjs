@@ -179,6 +179,8 @@ assert.ok(plan.phases[0].matches.some((m) => m.grantId === 'vinnova-innovativa-s
 const ics = toIcs(deadlines, 'sv', NOW);
 assert.ok(ics.includes('BEGIN:VCALENDAR'));
 assert.ok(ics.includes('interreg-oks@salesos-grants'));
+assert.ok(ics.includes('DTSTART;VALUE=DATE:20260911'), 'T-030: Interreg event uses the catalog close date');
+assert.ok(!ics.includes('DTSTART;VALUE=DATE:20260912'), 'T-030: rounded countdown must not move the deadline a day late');
 
 assert.ok(defaultChecklist(getGrant(grants, 'eurostars')).some((i) => i.id === 'consortium'));
 assert.ok(defaultChecklist(getGrant(grants, 'fou-avdrag')).some((i) => i.id === 'time-logs'));

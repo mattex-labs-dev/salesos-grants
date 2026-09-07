@@ -91,13 +91,13 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET/POST | `/v1/match` | `company` eller `companyId` → matchningar + följdfrågor |
 | GET/POST | `/v1/draft` | `company`/`companyId` + `grantId` → markdown |
 | GET/POST | `/v1/orchestrate?companyId=` | Alla agenter i ett anrop |
-| GET | `/v1/reminders?days=14` | Öppna fönster som stänger inom N dagar |
+| GET | `/v1/reminders?days=14` | Öppna fönster inom N dagar; `closesOn` bär exakt katalogdatum |
 | GET/PUT | `/v1/companies/:id` | Företagsprofil (seed + runtime) |
 | GET/POST/PATCH | `/v1/applications` | Pipeline per företag × bidrag |
 | GET | `/v1/briefing?companyId=` | Talbar lägesbild |
 | GET | `/v1/strategy?companyId=` | Fasplan 1–3 + de minimis + rapportmarkdown |
 | GET | `/v1/aid?companyId=` | De minimis-utrymme (2 Mkr SE / 300 k€ EU) |
-| GET | `/v1/calendar.ics?days=14` | iCalendar med deadlines |
+| GET | `/v1/calendar.ics?days=14` | iCalendar på respektive posts exakta `closes`-datum |
 | GET | `/v1/report?companyId=` | Strategirapport som markdown |
 | GET | `/v1/compare?ids=a,b&companyId=` | Sidoställd matchning |
 | GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |

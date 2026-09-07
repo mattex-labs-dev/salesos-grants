@@ -297,6 +297,8 @@ export interface DeadlineReminder {
   phase: 1 | 2 | 3;
   url: string;
   windowOpen: boolean;
+  /** Exact catalog calendar date for the close, independent of rounded countdowns. */
+  closesOn?: string;
   daysToClose?: number;
   note: LocalizedText;
 }
