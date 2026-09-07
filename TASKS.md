@@ -47,7 +47,9 @@ are closed.
 | 3 | T-031 runtime-state durability | **P1/P2** | REVIEW | Implemented in `9059150`; Human merge review remains |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
 | 5 | T-033 complete optional catalog validation | **P2** | REVIEW | Implemented in `da66cbe`; Human merge review remains |
-| 6 | T-034 deterministic reporting/test cleanup | **P3** | IN_PROGRESS | Highest remaining unblocked safe task; A2-R8 + duplicate test execution |
+| 6 | T-034 deterministic reporting/test cleanup | **P3** | REVIEW | Implemented in `bb0bd7b`; Human merge review remains |
+
+**Queue after T-034:** no implementation task is `READY`. PR #8 contains T-030/T-029/T-031/T-033/T-034 for Human review. T-032/T-014 require HD-014; T-024 remains blocked by BL-015 until T-029 is reviewed; T-018 requires T-014/real outcomes.
 
 ---
 
@@ -83,12 +85,12 @@ are closed.
 | T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
-| T-029 | Nordic full-model prerequisites before first country rows | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | `f8bc2a4` + `4d646f4` / current branch | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
-| T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `83e5915` / current branch | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
-| T-031 | Runtime-state durability and validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `9059150` / current branch | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
+| T-029 | Nordic full-model prerequisites before first country rows | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | PR #8 · `f8bc2a4` + `4d646f4` | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
+| T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `83e5915` | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
+| T-031 | Runtime-state durability and validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `9059150` | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
-| T-033 | Complete optional catalog-block validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-029 | — | `da66cbe` / current branch | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
-| T-034 | Deterministic reports and test-command cleanup | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P3: propagate `now` through strategy and stop running legacy smoke twice. |
+| T-033 | Complete optional catalog-block validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-029 | — | PR #8 · `da66cbe` | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
+| T-034 | Deterministic reports and test-command cleanup | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `bb0bd7b` | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
 
 ---
 
@@ -149,7 +151,7 @@ are closed.
 
 ### T-026 — SalesOS host/CRM contract decision pack
 
-- **State:** REVIEW · **Owner:** Arena · **Review:** Human
+- **State:** DONE via PR #4 · **Owner:** Arena · **Review:** Human merge review
 - **Purpose:** Convert the vague T-014 remainder (“channel to SalesOS data”) into a narrow integration contract before any live persistence/webhook/customer data wiring.
 - **Outputs:** `docs/design/salesos-host-contract.v1.md`, a recommended adapter boundary, auth/data-retention questions, and a no-secrets deployment stance.
 - **Evidence:** implementation doc commit `2ee7be9`; baseline and post-doc `npm test` both 62/0/0 + smoke.
@@ -162,7 +164,7 @@ are closed.
 
 ### T-027 — Watchlist research pack for non-selected September leads
 
-- **State:** REVIEW · **Owner:** Arena · **Review:** Arena/Human facts review before any data change
+- **State:** DONE via PR #4 · **Owner:** Arena · **Review:** Human merge review
 - **Scope:** Create a docs-only watchlist for LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 and Innovation Fund IF26/IF25.
 - **Must not:** Change `data/grants/**`, eligibility rules, deadlines, amounts or tests.
 - **Evidence:** docs commit `3e0550a`; required reset/install/test leg and post-doc `npm test` were both 62/0/0 + smoke.
@@ -249,9 +251,15 @@ are closed.
 
 ### T-034 — Deterministic reports and test-command cleanup
 
-- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review.
+- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **PR/commit:** #8 / `bb0bd7b`
 - **Scope:** Thread injected `now` through strategy report generation and remove the duplicate legacy
   smoke invocation only after proving the same coverage/behavior remains.
+- **Acceptance evidence:**
+  - [x] Additive optional `now` reaches `generateStrategyReport`, `buildStrategy` and `orchestrate`; omitted arguments retain real-time behavior.
+  - [x] Direct report/strategy, full orchestration and `/v1/strategy` + `/v1/report` fixed-time contracts are covered; repeated orchestration is deep-equal.
+  - [x] `npm test` still includes `test/smoke.test.mjs` through the Node glob, but the explicit second invocation is removed: marker count 2 → 1.
+  - [x] Focused strategy/API 19/19; final full suite 119/119 in UTC, Stockholm and Auckland, with exactly one smoke marker in each.
+  - [x] Installed-package runtime/declaration, package-boundary, CLI, audit, cycle, docs, secret and no-data-diff gates pass.
 
 ---
 

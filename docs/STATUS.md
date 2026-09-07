@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-034 deterministic strategy/reporting complete; PR #8 open
+
+| Item | State |
+|---|---|
+| Determinism | Optional `now` is additive on report/strategy builders and is propagated by orchestration. `generatedAt`, matching/deadlines/stats and strategy Markdown now share the caller's instant; legacy omitted-argument behavior remains. |
+| Test simplification | `node --test test/*.test.mjs` already executes legacy smoke. Removed only the duplicate direct invocation; measured smoke completion markers changed **2 → 1** with coverage retained. Current workflow docs use the full npm suite. |
+| Contracts | New direct report/build/orchestration tests plus `/v1/strategy` and `/v1/report`; installed package exposes both runtime and optional-Date declaration contract. |
+| Verification | Focused strategy/API **19/19**. Final `npm test` **119/119** under UTC, Europe/Stockholm and Pacific/Auckland, exactly one smoke execution each. Build, tarball, declaration, CLI, audit (0), cycle, docs-link, secret and no-data-diff gates PASS. |
+| Commit/PR | Product `bb0bd7b`; PR [#8](https://github.com/GuyverX2/salesos-grants/pull/8) open from fixed session branch. T-034 → REVIEW. |
+| External CI | Run `34147304576` reproduces BL-014: all six jobs fail in 1–2 seconds with **zero steps** at `bb0bd7b`; no project command ran. |
+| Queue | No implementation task is READY. T-032/T-014 await HD-014; T-024 awaits T-029 review under BL-015; T-018 needs T-014/real outcomes. |
+
 ## 2026-09-07 — T-033 complete catalog validation implemented; T-034 claimed
 
 | Item | State |
