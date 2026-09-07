@@ -33,7 +33,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (PR #4; HD-005 Q6 still pending for Göteborg-exclusion only) |
-| T-020 | Catalog expansion: September 2026 sourced opportunities | IN_PROGRESS | Arena (impl. after HD-012 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — |
+| T-020 | Catalog expansion: September 2026 sourced opportunities | REVIEW | Arena (impl. after HD-012 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — (PR #4 updated) |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -389,7 +389,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-020 — Catalog expansion: September 2026 sourced opportunities
 
-- **Owner:** Arena (impl. after HD-012 default approval) · **State:** IN_PROGRESS · **Review:** Human merge review
+- **Owner:** Arena (impl. after HD-012 default approval) · **State:** REVIEW · **Review:** Human merge review
 - **Why:** The September 2026 reconnaissance found several current or near-term Swedish/EU opportunities that could improve the catalog, but `AGENTS.md` §3.4 forbids changing grant amounts, thresholds, deadlines, eligibility rules or source URLs until the Human confirms the domain facts.
 - **Depends on:** T-005 ✔, T-006 ✔ · **Blocked by:** — (HD-012 decided: implement candidates 1–2 only)
 - **Files:** `data/grants/2026.json`, `test/{catalog,match,smoke}.test.mjs`, `README.md`, `docs/DATA-MODEL.md` if the final encoding adds or clarifies data-contract semantics.
@@ -397,15 +397,16 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - Add Vinnova `Test och demo för Små och Medelstora företag 2026`.
   - Add Energimyndigheten `Clean Energy Transition Partnership utlysning 2026`.
   - Do not add LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 or Innovation Fund IF26 as active catalog entries in this task; leave them as watch/research backlog.
-- **Acceptance criteria (to execute after HD-012 is answered):**
-  - [ ] Add **only** HD-012-confirmed opportunities. Closed calls (for example IF25 NZT) are not added as active matchable grants. Not-yet-published calls (for example IF26) are at most watch items with no invented application window.
-  - [ ] Every new catalog entry follows the data protocol: official `sources[]`, `checkedOn`, bilingual `name/summary/bestFor/watchFor`, accurate `applicationWindow` dates where sourced, and no private/customer data.
-  - [ ] Eligibility encoding uses existing strict T-006/T-019 semantics only. Requirements that the current `CompanyProfile` cannot represent are documented in `watchFor` and, where possible, represented as `unknown`/follow-up rather than silently passing. No new operator/profile field is introduced inside T-020.
-  - [ ] Exact test expectations are intentionally updated for the new catalog count and any status histogram changes (for example P-5), while the existing T-006 no-coercion, geography, region and bilingual-recommendation invariants remain true.
-  - [ ] `npm run build && npm test` stays at **50 pass / 0 fail / 0 todo** plus legacy smoke, and the established TZ matrix stays green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney.
-  - [ ] README and data-model docs are updated only if the user-facing catalog count, examples or data-contract wording changes.
+- **Acceptance criteria:**
+  - [x] Add **only** HD-012-confirmed opportunities. Implemented IDs: `vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`. Closed/not-yet-published/watch candidates (IF25/IF26, LIFE, I3, Klimatklivet) were not added as active matchable grants.
+  - [x] Every new catalog entry follows the data protocol: official `sources[]`, `checkedOn: 2026-09-07`, bilingual `name/summary/bestFor/watchFor`, accurate sourced `applicationWindow` dates/notes, and no private/customer data.
+  - [x] Eligibility encoding uses existing strict T-006/T-019 semantics only: Vinnova has an obvious-SME employee hard gate plus prototype-readiness soft gate; CETPartnership uses `countIn(partnersCountries, [ANY], min: 2, excludeApplicantCountry: true)`. Requirements not modelled by `CompanyProfile` (EU SME turnover/balance, Art. 28 cap, Swedish non-research organisation, module restrictions) are explicit in `watchFor`.
+  - [x] Exact test expectations intentionally updated: catalog count 16; SE-only geography list includes both new entries; P-5 histogram becomes `eligible: 12`, `needs-review: 3`, `ineligible: 1`; T-006 no-coercion/geography/bilingual and T-019 region invariants remain green.
+  - [x] `npm run build && npm test` stays at **50 pass / 0 fail / 0 todo** plus legacy smoke (now reports 16 grants). TZ matrix green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney.
+  - [x] README and `docs/DATA-MODEL.md` updated for catalog count/source-date wording; no data-contract semantics changed.
 - **Notes:**
   - 2026-09-07 Arena/OpenClaw: created from official-source reconnaissance only; no data/code change made until HD-012 was answered. Human then selected the recommended default (`default_1_2`): implement candidates 1–2 only. T-020 claimed by Arena on the fixed session branch.
+  - 2026-09-07 Arena: implementation commit `e15897a`; local verification `npm run build && npm test` → 50/0/0 + legacy smoke with 16 grants; TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney all green. First TZ-loop attempt used slash-containing `/tmp` filenames and failed before running non-UTC tests; rerun with sanitized names was green.
 
 ## Dropped / superseded
 

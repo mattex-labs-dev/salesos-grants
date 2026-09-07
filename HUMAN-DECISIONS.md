@@ -191,3 +191,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
 | HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
+| HD-012 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

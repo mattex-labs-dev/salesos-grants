@@ -3,6 +3,19 @@
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
 
+
+## 2026-09-07 — T-020 implemented: catalog now 16 entries
+
+| Item | State |
+|---|---|
+| Branch / HEAD | Fixed branch `arena/01a0744e-salesos-grants`; T-020 implementation commit `e15897a` on top of governance scope commit `6086c9f`. |
+| Scope | HD-012 Human answer selected `default_1_2`: add only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026. LIFE/I3/Klimatklivet/Innovation Fund IF26 were **not** added as active grants; they remain watch/research backlog. |
+| Data result | `data/grants/2026.json` now has **16** entries. New IDs: `vinnova-test-demo-smf-2026` (Vinnova, max 1 Mkr / 70 %, closes 2026-09-08 kl 14:00) and `energimyndigheten-cetpartnership-2026` (CETPartnership via Energimyndigheten, step-1 deadline 2026-10-08 kl 14:00, partners in at least two other countries). Both carry official sources and `checkedOn: 2026-09-07`. |
+| Tests/docs | Exact count/status expectations updated in `test/catalog.test.mjs`, `test/match.test.mjs`, `test/smoke.test.mjs`; README + DATA-MODEL count/source-date text updated. No engine/API surface changed. |
+| Verification | `npm run build && npm test` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke, now reporting 16 grants. TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. CLI `show` probes for both new IDs load and compute urgency. |
+| CI caveat | BL-014 still applies: GitHub Actions fails at zero steps on branch/PR runs, unrelated to local content. PR #4 remains the integration PR and still needs Human review/merge after Actions/settings are fixed. |
+| Next queue | T-020 is in REVIEW. No further autonomous code task is unblocked: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→product/security/host decisions, T-016/T-017→explicit prioritisation. |
+
 ## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-020 prepared
 
 | Item | State |
