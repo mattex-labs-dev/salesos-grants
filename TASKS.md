@@ -31,7 +31,7 @@ are closed.
    `origin/arena/01a0744e-salesos-grants`, then merge `origin/main` and resolve conflicts before any
    new task.
 2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-024.
-3. If no Human decision has changed, pick the first `READY` task in numeric order. T-026 is now in REVIEW; next READY is **T-027** (watchlist research), then **T-028** (catalog freshness report).
+3. If no Human decision has changed, pick the first `READY` task in numeric order. T-027 is now IN_PROGRESS; next READY after it is **T-028** (catalog freshness report).
 4. Do **not** start T-014/T-016/T-017/T-018/T-024 while their blocker/decision column is still open.
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for the current Arena integration unless
    its GitHub permissions change.
@@ -68,7 +68,7 @@ are closed.
 | T-024 | Nordic catalog first-batch encoding/schema prep | BLOCKED | — | Arena + Human facts review | T-023 | HD-012, BL-015 | — | Encode only after HD-012 and per-row Human confirmation; likely first batch: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
 | T-026 | SalesOS host/CRM contract decision pack | REVIEW | Arena | Human | T-010, T-015 | — | this branch / PR #4 | Decision pack added at `docs/design/salesos-host-contract.v1.md`; no production wiring. |
-| T-027 | Watchlist research pack for non-selected September leads | READY | — | Arena | — | — | — | HD-013 left LIFE/I3/Klimatklivet/IF26 as watch/research only; **must not** add active grants. |
+| T-027 | Watchlist research pack for non-selected September leads | IN_PROGRESS | Arena | Arena/Human facts review | — | — | this branch | HD-013 left LIFE/I3/Klimatklivet/IF26 as watch/research only; **must not** add active grants. |
 | T-028 | Catalog freshness and rollover report | READY | — | Arena | T-005 | — | — | Docs/report-only audit of `checkedOn`, imminent/closed windows, recurring-window gaps; no data changes without Human fact approval. |
 
 ---
@@ -142,7 +142,7 @@ are closed.
 
 ### T-027 — Watchlist research pack for non-selected September leads
 
-- **State:** READY · **Owner:** unclaimed · **Review:** Arena/Human facts review before any data change
+- **State:** IN_PROGRESS · **Owner:** Arena · **Review:** Arena/Human facts review before any data change
 - **Scope:** Create a docs-only watchlist for LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 and Innovation Fund IF26/IF25.
 - **Must not:** Change `data/grants/**`, eligibility rules, deadlines, amounts or tests.
 - **Acceptance criteria:**

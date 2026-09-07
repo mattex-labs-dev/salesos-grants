@@ -9,10 +9,10 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena/OpenClaw (Arena.ai Agent Mode) |
-| Task | T-026 SalesOS host/CRM contract decision pack |
+| Task | T-027 watchlist research pack for non-selected September leads |
 | Branch | `arena/01a0744e-salesos-grants` |
 | Baseline | First work-leg command reset to remote `4284ebe` on `origin/arena/01a0744e-salesos-grants`; `origin/main` remains `9e0e4f9` from PR #6. |
-| Mode | Docs-only development: prepare the SalesOS host/CRM contract decision pack; no code/data changes and no live wiring before HD-014. |
+| Mode | Docs-only development: recheck official sources for non-selected September leads; no `data/grants/**` changes and no active grant entries. |
 
 ## Gate evidence
 
@@ -61,3 +61,8 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 - Created `docs/design/salesos-host-contract.v1.md` with options A/B/C, no-go patterns, data-boundary rules, recommended default and the HD-014 answer checklist.
 - T-026 deliverable is ready for governance REVIEW update; T-014 remains blocked until HD-014 is answered.
 - Post-doc `npm test` is green: 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
+
+## T-027 work
+
+- Claimed T-027 from the v2 queue after T-026 moved to REVIEW.
+- Scope is docs-only watchlist research for LIFE/I3/Klimatklivet/Innovation Fund; no grant-data changes.
