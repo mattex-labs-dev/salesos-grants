@@ -9,10 +9,10 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena/OpenClaw (Arena.ai Agent Mode) |
-| Task | T-022 task register v2 reset after PR #4/PR #7 analysis |
+| Task | T-026 SalesOS host/CRM contract decision pack |
 | Branch | `arena/01a0744e-salesos-grants` |
 | Baseline | First work-leg command reset to remote `4284ebe` on `origin/arena/01a0744e-salesos-grants`; `origin/main` remains `9e0e4f9` from PR #6. |
-| Mode | Governance/docs only: archive verbose legacy `TASKS.md`, create compact authoritative v2 register, preserve PR #4/T-021 and PR #7/T-023 state, and keep BL-014 as delegated/admin-only. |
+| Mode | Docs-only development: prepare the SalesOS host/CRM contract decision pack; no code/data changes and no live wiring before HD-014. |
 
 ## Gate evidence
 
@@ -53,3 +53,8 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 - Replaced `TASKS.md` with a compact v2 board and explicit selection order for `fortsätt`.
 - Opened HD-014 for SalesOS host/CRM contract; retargeted BL-015 to T-024/future Nordic encoding.
 - No product code or grant data changed in T-022.
+
+## T-026 work
+
+- Claimed T-026 from the v2 queue (first READY task) on the fixed Arena branch.
+- Scope is docs-only: `docs/design/salesos-host-contract.v1.md`; no product code, no grant data, no secrets, no customer data transmission.
