@@ -33,7 +33,7 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (PR #4; HD-005 Q6 still pending for Göteborg-exclusion only) |
-| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan + Danish source sheet, no catalog encoding | DONE | Arena (PR #5 merged by Human 2026-09-06) | Human merge review | T-005 ✅, T-007 ✅ | HD-012 still gates future encoding only |
+| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan + Danish source sheet, no catalog encoding | DONE | Arena (PR #5 merged by Human 2026-09-06) | Human merge review | T-005 ✅, T-007 ✅ | — (HD-012 gates future encoding only) |
 | T-021 | Catalog expansion: September 2026 sourced opportunities | REVIEW | Arena (impl. after HD-013 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — (PR #4 updated) |
 
 Owners in parentheses are *recommended*, not yet claimed.
@@ -393,7 +393,7 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 - **Owner:** Arena (PR #5 merged by Human 2026-09-06) · **State:** DONE · **Review:** Human merge review
 - **Why:** D11 needs a governed route for Denmark/Norway/Finland catalog expansion without inventing facts or overloading the language track (T-016).
-- **Depends on:** T-005 ✔, T-007 ✔ · **Blocked by:** HD-012 gates future catalog encoding/schema deltas only; WP0/WP1 docs are complete.
+- **Depends on:** T-005 ✔, T-007 ✔ · **Blocked by:** — (HD-012 gates future catalog encoding/schema deltas only; WP0/WP1 docs are complete).
 - **Files:** `docs/design/d11-nordic-catalog-investigation.v1.md`, `docs/design/d11-sources-dk.md`, governance docs. **No** `data/grants/**` changes in PR #5.
 - **Acceptance criteria:**
   - [x] WP0 investigation plan documents file layout (`dk|no|fi-2026.json`), schema gaps (DKK/NOK, SEK profile thresholds, Finland timezone), EU de-dup policy and no invented facts.
