@@ -30,4 +30,5 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 ## Handoff
 
 - Next in-order step after WP3 is **WP4 / HD-012** unless Human redirects.
+- `docs/design/d11-hd012-decision-pack.md` now summarizes the recommended HD-012 outcome after WP0–WP3.
 - HD-012 still blocks any `data/grants/{dk,no,fi}-2026.json` encoding.

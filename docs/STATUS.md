@@ -14,7 +14,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Guardrails kept | Altinn marked as **index only**; NORSIS remains **closed as a source**; HD-012 / BL-015 still block only WP5/WP6 (schema + encoding), not the source-sheet investigation track. |
 | Verification | Post-merge local verification rerun this session after conflict resolution: `npm ci --silent`, `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` — green. |
 | PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifacts (WP2 + WP3). |
-| Next | **WP4 / HD-012** decision point, then WP5 schema-only or WP6 first encoded rows depending on the Human’s answers. |
+| Next | **WP4 / HD-012** decision point. A compact decision pack now exists in `docs/design/d11-hd012-decision-pack.md`; after Human answers, the next step is WP5 schema-only or WP6 first encoded rows depending on that outcome. |
 
 ## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
 

@@ -161,7 +161,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 ## HD-012 — D11 nordic catalogs: file layout, currency, first encoding batch (T-020)
 
 - **Gates:** T-020 WP5–WP6 (encoding + any schema delta). WP0 (utredningsupplägg) och WP1–WP3 (källblad) är **inte** gated — de skriver inget i `data/`.
-- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0), `docs/design/d11-sources-dk.md` (WP1), `docs/design/d11-sources-no.md` (WP2), `docs/design/d11-sources-fi.md` (WP3). Validatorn avvisar `amount.currency` ∉ {SEK, EUR}; profilfält och de minimis är SEK; deadlines räknas i Europe/Stockholm; `test/catalog.test.mjs` låser `grants.length === 14`.
+- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0), `docs/design/d11-sources-dk.md` (WP1), `docs/design/d11-sources-no.md` (WP2), `docs/design/d11-sources-fi.md` (WP3), `docs/design/d11-hd012-decision-pack.md` (sammanfattat beslutsunderlag). Validatorn avvisar `amount.currency` ∉ {SEK, EUR}; profilfält och de minimis är SEK; deadlines räknas i Europe/Stockholm; `test/catalog.test.mjs` låser `grants.length === 14`.
 - **Questions:**
   1. **SE-filnamn:** behåll `data/grants/2026.json` och lägg till `dk|no|fi-2026.json`, eller döp om SE till `se-2026.json` nu?
   2. **Valuta i `amount`:** (a) utöka enum med `DKK`/`NOK` i en schema-PR före första posten, (b) skriv lokala belopp bara i `amount.note` tills vidare, (c) tvinga EUR med agent-omräkning (avråds — påhittad FX)?
