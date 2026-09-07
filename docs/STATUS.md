@@ -2,6 +2,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-030 exact ICS deadline dates implemented; T-029 claimed
+
+| Item | State |
+|---|---|
+| User-visible fix | `DeadlineReminder.closesOn` now carries the exact catalog close date; `toIcs()` uses it rather than reconstructing a date from rounded `daysToClose`. Legacy hand-built reminders keep the old fallback. |
+| Regression proof | At fixed `now=2026-09-04T12:00Z`: Test/demo → `20260908`, Eurostars → `20260910`, Interreg → `20260911`; all were one day late before the fix. |
+| Verification | Build + focused ICS/API tests (17/17) + full `npm test` under UTC, Europe/Stockholm and Pacific/Auckland: **66 pass / 0 fail / 0 todo** + explicit smoke in each zone. |
+| Commit | `83e5915` — `fix: preserve exact deadline dates in ICS`; pushed to the fixed session branch. |
+| Task state | T-030 → REVIEW. T-029 → IN_PROGRESS under the Human's explicit audit-and-continuation request; no Nordic grant rows may be added in T-029. |
+| Next | Implement one additive currency/profile/timezone model, fail closed on incompatible monetary data, remove brittle exact catalog-count lock, then run the full matrix. |
+
 ## 2026-09-07 — Arena Audit #2: post-PR #4 truth + T-030 P0 claimed
 
 | Item | State |

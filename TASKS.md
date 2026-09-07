@@ -42,8 +42,8 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-030 exact ICS deadline dates | **P0** | IN_PROGRESS | Direct missed-deadline/customer-loss risk; no blocker |
-| 2 | T-029 Nordic full-model prerequisites | **P1** | READY | Unlocks decided DK/NO/FI business expansion |
+| 1 | T-030 exact ICS deadline dates | **P0** | REVIEW | Fixed in `83e5915`; Human merge review remains |
+| 2 | T-029 Nordic full-model prerequisites | **P1** | IN_PROGRESS | Claimed next; unlocks decided DK/NO/FI business expansion |
 | 3 | T-031 runtime-state durability | **P1/P2** | READY | Prevent hidden state loss before local pipeline is trusted beyond demo |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
 | 5 | T-033 complete optional catalog validation | **P2** | READY | Data-integrity leverage; sequence after T-029 because files overlap |
@@ -83,8 +83,8 @@ are closed.
 | T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
-| T-029 | Nordic full-model prerequisites before first country rows | READY | — | Arena | T-023, HD-012 | — | — | P1: DKK/NOK, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup. |
-| T-030 | Preserve exact deadline dates in ICS | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | — | — | `arena/01a07be0-salesos-grants` | P0: calendar events are one day late on audited HEAD; carry source close date instead of reconstructing from rounded days. |
+| T-029 | Nordic full-model prerequisites before first country rows | IN_PROGRESS | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | `arena/01a07be0-salesos-grants` | P1: DKK/NOK, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup. |
+| T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | `83e5915` / current branch | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
 | T-031 | Runtime-state durability and validation | READY | — | Arena | — | — | — | P1/P2: fail loudly/recover safely on corruption; validate/version state; prevent lost read-modify-write updates. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
 | T-033 | Complete optional catalog-block validation | READY | — | Arena | T-029 | — | — | P2: amount/duration/window/range/date/set/URL validation + negative fixtures. |
@@ -185,7 +185,7 @@ are closed.
 
 ### T-029 — Nordic full-model prerequisites before first country rows
 
-- **State:** READY · **Owner:** — · **Review:** Arena
+- **State:** IN_PROGRESS · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
 - **Why:** HD-012 chose the full-model path before Nordic encoding. PR #7 documented this as `docs/design/t021-nordic-model-prereqs.v1.md`; this v2 register remaps it to T-029 to avoid colliding with PR #4's T-021 September expansion.
 - **Scope:** Type/validator support for `DKK` and `NOK`; additive local-currency profile fields; fail-closed monetary rule/profile semantics; optional IANA timezone on `applicationWindow`; test cleanup away from brittle exact global grant-count locks; README/DATA-MODEL/ARCHITECTURE updates.
 - **Acceptance criteria:**
@@ -197,7 +197,7 @@ are closed.
 
 ### T-030 — Preserve exact deadline dates in ICS
 
-- **Priority/state:** P0 · IN_PROGRESS
+- **Priority/state:** P0 · REVIEW · implementation commit `83e5915`
 - **Owner:** Arena on explicit Human audit-and-continuation request · **Review:** Human merge review
 - **Finding:** A2-R1 in `docs/ai-development/audits/2026-09-07-arena-audit-02.md`.
 - **Scope:** Add the catalog close date to `DeadlineReminder`; make `toIcs()` use that exact date.
@@ -205,12 +205,15 @@ are closed.
 - **Must not:** Change any grant fact/date, urgency countdown semantics, API route, timezone policy,
   auth behavior or catalog row.
 - **Acceptance criteria:**
-  - [ ] A grant with `applicationWindow.closes: 2026-09-08` emits
-    `DTSTART;VALUE=DATE:20260908`, never `20260909`.
-  - [ ] `/v1/calendar.ics` uses the same source close date exposed by `/v1/reminders`.
-  - [ ] Existing callers without the additive close-date field retain legacy fallback behavior.
-  - [ ] Build and full tests pass under UTC and Pacific/Auckland; targeted API/ICS probe passes.
-  - [ ] README/DATA-MODEL/ARCHITECTURE are updated only where the public reminder contract changed.
+  - [x] A grant with `applicationWindow.closes: 2026-09-08` emits
+    `DTSTART;VALUE=DATE:20260908`, never `20260909`. Evidence: `test/ics.test.mjs` + exact probe.
+  - [x] `/v1/calendar.ics` uses the same source close date exposed by `/v1/reminders`.
+    Evidence: `test/api.test.mjs` T-030 contract test.
+  - [x] Existing callers without the additive close-date field retain legacy fallback behavior.
+    Evidence: targeted legacy-reminder test.
+  - [x] Build and full tests pass under UTC and Pacific/Auckland; targeted API/ICS probe passes.
+    Evidence: 66 pass / 0 fail / 0 todo under UTC, Europe/Stockholm and Pacific/Auckland.
+  - [x] README/DATA-MODEL/ARCHITECTURE updated only for the additive reminder/calendar contract.
 
 ### T-031 — Runtime-state durability and validation
 
