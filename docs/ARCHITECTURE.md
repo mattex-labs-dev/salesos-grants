@@ -14,7 +14,7 @@
 
 ```
 data/                       innehåll (bidragskatalog, företagsprofiler, mallar)
-  ├── grants/<år>.json      katalogposter med behörighetsregler + källor
+  ├── grants/*.json         katalogposter (idag `2026.json`; D11 planerar `<land>-<år>.json`)
   ├── companies/*.json      exempel-/kundprofiler (seed)
   └── runtime/              skrivbar persistens (gitignore: ansökningar, profil-edits)
 
@@ -122,10 +122,10 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 Infört i kodbasen via PR #2/PR #3 och T-019 — motsvarande tasks speglas i TASKS.md:
 
 - [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
-- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default) — T-015
+- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default; 429/5xx retry lokalt) — T-015
 - [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
 - [x] Poängvikter (ScoreWeights-parametrar) — T-018
-- [x] Motorstöd för regionvillkor via strikt sträng-`eq` — T-019 (Göteborg-exklusion väntar fortfarande på HD-005 Q6)
+- [x] Motorstöd för regionvillkor via strikt sträng-`eq` — T-019 (Göteborg-exklusion är inte kodad: saknas på 2026-sidan enligt HD-005 Q6)
 
 Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
 Human prioriterar dem):

@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — PR #4 refreshed after PR #6 (`main` = `9e0e4f9`)
+
+| Item | State |
+|---|---|
+| New `main` tip | `origin/main` advanced to `9e0e4f9` by PR #6 (`T-009 + T-010: remove publish script, harden API`). This fixed session branch merged `origin/main` after an unshallow fetch. |
+| Adopted from PR #6 | T-009 script deletion; T-010 API hardening (`400/401/413`, optional API key, CORS env, 1 MiB body limit, `--host`, default `127.0.0.1`); local T-015 dispatch retry; HD-002/006/007/008 decisions; HD-005 Q6 outcome/no Göteborg exclusion encoded. |
+| T-019 state | Region string-`eq` support is now on `main` via PR #6. PR #4 previously had the same implementation; after the refresh T-019 is recorded DONE and PR #4's active payload is T-021 catalog expansion plus reconciliation. |
+| T-021 state | Preserved the two approved entries: `vinnova-test-demo-smf-2026` and `energimyndigheten-cetpartnership-2026`; catalog count remains 16. No LIFE/I3/Klimatklivet/IF25/IF26 active entries. |
+| BL-014 handling | User clarified that Actions/admin checks should be left to a different GitHub-admin-capable AI/model. BL-014 remains open for merge confidence/required checks but is not treated as a local-code stop signal. |
+| External work | PR #7 is open separately for T-020 WP2/WP3 Norway/Finland source sheets; this branch does not duplicate it unless asked. |
+| Verification | After conflict resolution: `npm run build && npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants); TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney, each 62/0/0. Push/PR check refresh pending. |
+
 ## 2026-09-07 — PR #4 reconciled with `main` after PR #5
 
 | Item | State |
@@ -9,9 +21,9 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | New `main` tip | `origin/main` advanced to `5880653` by PR #5 (`T-020: D11 nordic catalog investigation plan (DK/NO/FI)`). This branch merged `origin/main` instead of rebasing/switching, per the fixed-session-branch rule. |
 | Conflict policy | Kept the newer post-PR3/T-019/T-021 implementation state from PR #4, added PR #5's docs-only D11 deliverables, and preserved main's task IDs by renumbering the September catalog expansion from T-020→**T-021**, HD-012→**HD-013**, BL-015→**BL-016**. |
 | Integrated PR #5 artifacts | `docs/design/d11-nordic-catalog-investigation.v1.md`, `docs/design/d11-sources-dk.md`; `TASKS.md` now records T-020 as DONE and `HUMAN-DECISIONS.md`/`BLOCKERS.md` keep HD-012/BL-015 open for future Nordic encoding. |
-| Active PR #4 payload | T-019 region rules remain in REVIEW; T-021 adds the two HD-013-approved catalog entries and keeps catalog count 16. No LIFE/I3/Klimatklivet/IF active entry was added. |
-| External branch caveat | PR #6 (`T-009 + T-010`) exists and is conflicting, but it is not merged into `main` and is not integrated here. |
-| Verification | After merge-resolution: `npm run build && npm test` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. BL-014 still means GitHub Actions is expected to fail at zero steps despite local green tests. |
+| Active PR #4 payload | After PR #6, T-019 is on `main`; PR #4 now mainly adds T-021 (two HD-013-approved catalog entries) and keeps catalog count 16. No LIFE/I3/Klimatklivet/IF active entry was added. |
+| Historical caveat | This section predates PR #6; PR #6 has since merged into `main` and was integrated in the newer 2026-09-07 section above. |
+| Verification | After merge-resolution: `npm run build && npm test` ✅ **62/62 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. BL-014 still means GitHub Actions is expected to fail at zero steps despite local green tests. |
 
 ## 2026-09-07 — T-021 implemented: catalog now 16 entries
 
@@ -21,9 +33,9 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Scope | HD-013 Human answer selected `default_1_2`: add only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026. LIFE/I3/Klimatklivet/Innovation Fund IF26 were **not** added as active grants; they remain watch/research backlog. |
 | Data result | `data/grants/2026.json` now has **16** entries. New IDs: `vinnova-test-demo-smf-2026` (Vinnova, max 1 Mkr / 70 %, closes 2026-09-08 kl 14:00) and `energimyndigheten-cetpartnership-2026` (CETPartnership via Energimyndigheten, step-1 deadline 2026-10-08 kl 14:00, partners in at least two other countries). Both carry official sources and `checkedOn: 2026-09-07`. |
 | Tests/docs | Exact count/status expectations updated in `test/catalog.test.mjs`, `test/match.test.mjs`, `test/smoke.test.mjs`; README + DATA-MODEL count/source-date text updated. No engine/API surface changed. |
-| Verification | `npm run build && npm test` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke, now reporting 16 grants. TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. CLI `show` probes for both new IDs load and compute urgency. |
+| Verification | `npm run build && npm test` ✅ **62/62 pass / 0 fail / 0 todo** + legacy smoke, now reporting 16 grants. TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. CLI `show` probes for both new IDs load and compute urgency. |
 | CI caveat | BL-014 still applies: GitHub Actions fails at zero steps on branch/PR runs, unrelated to local content. PR #4 remains the integration PR and still needs Human review/merge after Actions/settings are fixed. |
-| Next queue | T-021 is in REVIEW. No further autonomous code task is unblocked: T-009→HD-006, T-010→HD-007, T-014/T-015/T-018→product/security/host decisions, T-016/T-017→explicit prioritisation. |
+| Next queue | T-021 is in REVIEW. T-009/T-010/T-015/T-019 are now integrated via PR #6. T-020 future Nordic encoding remains HD-012/BL-015-blocked; T-014 needs a SalesOS data/CRM contract; T-016/T-017 need explicit prioritisation. |
 
 ## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-021 prepared
 

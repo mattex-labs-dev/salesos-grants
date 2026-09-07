@@ -16,23 +16,23 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 |---|---|---|---|---|---|---|
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — |
 | T-002 | Deterministic, timezone-safe deadlines + test harness | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-001 ✅ | — |
-| T-003 | Node version policy + `prepare` script | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-001 ✅ | HD-002 remains open for distribution model; implemented default `prepare` landed |
+| T-003 | Node version policy + `prepare` script | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-001 ✅ | — (HD-002 decided; git dependency + tight package) |
 | T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-002 ✅, T-003 ✅ | HD-004 required checks pending after BL-014 |
 | T-005 | Catalog validator = `Grant` type = README | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | T-002 ✅ | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅ | — (HD-005 rows 1–5 ✔; row 6 n/a here) |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅ | HD-005 Q6 remains for a future Göteborg-exclusion follow-up, not for the merged D-11 split |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | DONE | Arena (PR #3 merged; Q6 notice updated via PR #6) | Human merge review | T-005 ✅ | — (HD-005 Q6 resolved: no Göteborg exclusion encoded) |
 | T-008 | Customer data & PII handling | DONE | Arena (impl. on explicit Human direction; PR #3 merged) | Human merge review | — | — |
-| T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
-| T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
+| T-009 | Remove/replace `scripts/publish-github.sh` | DONE | Arena (PR #6 merged) | Human merge review | — | — |
+| T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | DONE | Arena (PR #6 merged) | Human merge review | T-005 ✅ | — |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | DONE | Arena (PR #3 merged) | Human merge review | T-005 ✅, T-006 ✅ | D-3/D-6 stängda; roadmap → T-014…T-019 |
 | T-012 | Dead-code cleanup | DONE | Arena (PR #3 merged) | Human merge review | T-006 ✅ | fyra poster borttagna, exportsurface orörd, svit grön |
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 | T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | DONE | Arena (local retry via PR #6) | Human merge review | — | — (future SalesOS-host channel belongs to T-014/host contract) |
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. on explicit Human queue order 2026-09-06) | Human merge review | T-006 ✅ | — (PR #4; HD-005 Q6 still pending for Göteborg-exclusion only) |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | DONE | Arena (PR #6 merged; PR #4 had earlier duplicate implementation) | Human merge review | T-006 ✅ | — (HD-005 Q6 resolved: no Göteborg exclusion encoded) |
 | T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan + Danish source sheet, no catalog encoding | DONE | Arena (PR #5 merged by Human 2026-09-06) | Human merge review | T-005 ✅, T-007 ✅ | — (HD-012 gates future encoding only) |
 | T-021 | Catalog expansion: September 2026 sourced opportunities | REVIEW | Arena (impl. after HD-013 default approval) | Human merge review | T-005 ✅, T-006 ✅ | — (PR #4 updated) |
 
@@ -169,21 +169,21 @@ Owners in parentheses are *recommended*, not yet claimed.
 
 ## T-007 — Catalog data correction
 
-- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06; Q6-delposten fortsatt öppen — Göteborg-exklusionen är medvetet **inte** kodad) · **Review:** Human merge review
+- **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06; Q6-notis updated via PR #6 — Göteborg-exklusionen är medvetet **inte** kodad) · **Review:** Human merge review
 - **Why:** D-1 (Eurostars call 11 in past tense, no window), D-2 (EIC/affärsutvecklingscheck deadlines only in prose), R-7 (label "< 10" vs `lte 10`).
 - **Depends on:** T-005 ✔ · **Blocked by:** HD-005 **Q6 only** (VGR Göteborg-area exclusion — Human e-mails VGR; every other fact in this task was confirmed 2026-09-05 ✔). Implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt"; T-005/T-006-innehåll komplett på branchen).
 - **Files:** `data/grants/2026.json`
 - **Acceptance criteria:**
   - [x] Every grant whose prose mentions a dated deadline has a matching `applicationWindow`: `eurostars` `{opens: 2026-07-09, closes: 2026-09-10}` + note (rad 3b); `eic-accelerator` `{closes: 2026-11-04}` + note listing all six 2026 cut-offs (rad 5); VGR-checkarna är löpande → `note`-lös handläggningspaus, inget fönster (korrekt per AC).
   - [x] **D-8:** `vinnova-innovativa-startups-2026` `opens` → `2026-10-12` (syns i summary + window-note, sv/en, inkl. beslut 23 mar 2027 / projektstart 1 apr 2027). T-002:s TODO-test ersatt med verkliga assertioner: `windowOpen === false` vid NOW=2026-09-04 + noten innehåller "2026-10-12 (om 38 dagar)" / "in 38 days". TODO-räknaren är nu **0**.
-  - [x] **D-9:** EIC equity 1–10 M€ (summary + amount.note, sv/en, med STEP Scale-Up-uppmaning om 15 M€). **D-10:** Interreg `fundingRate` → 0.6 + not om 50 % NO (+ watchFor: ~1 M€ kvar i innovationspotten). **D-11:** `affarsutvecklingscheckar` splittad → `vgr-digitaliseringscheck` + `vgr-internationaliseringscheck` (region-scoped, rolling, katalogräkning 13 → 14 netto +1); Stockholmsfakta borttagna; **Göteborg-exklusionen är medvetet INTE kodad — HD-005 Q6 fortfarande öppen** (Humans mejl till foretagsfinansiering@vgregion.se avgör).
+  - [x] **D-9:** EIC equity 1–10 M€ (summary + amount.note, sv/en, med STEP Scale-Up-uppmaning om 15 M€). **D-10:** Interreg `fundingRate` → 0.6 + not om 50 % NO (+ watchFor: ~1 M€ kvar i innovationspotten). **D-11:** `affarsutvecklingscheckar` splittad → `vgr-digitaliseringscheck` + `vgr-internationaliseringscheck` (region-scoped, rolling, katalogräkning 13 → 14 netto +1); Stockholmsfakta borttagna; **Göteborg-exklusionen är medvetet INTE kodad — HD-005 Q6 2026-09-07: den syns inte på 2026-sidan; notis i `watchFor`** (Humans mejl till foretagsfinansiering@vgregion.se avgör).
   - [x] Innovativa Startups: label → "Max 10 anställda"/"At most 10 employees"; ny hård regel `is-company-age` (`foundedYear gte 2016`) + checkedOn-förbehåll i watchFor (explicit `value: 2016` — T-006 tillförde ingen relativ-års-op, så AC:s alternativ med uttrycklig källa/förbehåll används).
   - [x] Eurostars summary-tempus korrigerat mot `checkedOn: 2026-09-05` ("öppnade 9 jul … stänger 10 sep 2026 kl 14:00; beslut 17 dec 2026").
   - [x] Labels och operatorer överensstämmer (`is-employees`: etikett ≤ 10 ↔ `lte 10`, enl. rad 1b – sekundärkällornas "färre än 10" var fel).
   - [x] `checkedOn: 2026-09-05` på varje rörd post (startups, eurostars, eic, interreg, båda VGR); `sources` ≥ 1 per post (strikta validatorn passerar 14/14).
   - [x] Inga regelsemantiker ändrade (inga nya ops — alla kodningar använder lte/gte/eq/between/countIn från T-006); inga nya bidrag utöver D-11-splitten (dokumenterad som 13 − 1 + 2 = 14).
   - [x] Arena review-verdict i PR #3 — **PASS** med två uttryckligen Human-förbehållna punkter (HD-005 Q6-exklusion, TRL 5→6) — T-007-sektion tillagd 2026-09-05; CI 7/7 gröna (push-run `33986654775` + PR-run `33986656638`), mergeable CLEAN.
-- **2026-09-05 Arena — REVIEW-bevis:** svit **49 pass / 0 fail / 0 todo** × 5 TZ (UTC/Stockholm/N.Y./Tokyo/Sydney); kat.test-räkning 13→14 med kommentar; Formköks-probe (privat profil) = **11 eligible / 2 needs-review (startups, eic) / 1 ineligible (interreg-oks) / 0 conditional** — CLI visar nu kundrelevant sanning: startups "Öppnar senare 2026-10-12 (om 37 dagar)", eurostars "Ansökan är öppen – stänger 2026-09-10 (6 dagar kvar)", eic "stänger 2026-11-04 (61 dagar kvar)". P-5 uppdaterad till 11/2/1/0 (needs-review-listan sorterad), P-2:s SE-lista 7→8 id:n (DK → båda VGR-checkar ineligible via geografi), P-1:s basprofil fick `foundedYear: 2023` + åldersregeltester (unknown / pass 2023 / ineligible 2010). BINDING-femman (example-sme) orörd grön. **Ärliga gränser (loggat, ej dolt):** (a) motorn kan inte pröva `company.region` (ingen skalär sträng-op) — VGR:s regionsvillkor är kodat i text (watchFor) med uttrycklig kundsynlig markering; nytt fynd **D-12** nedan; (b) `vgr-internationaliseringscheck` belopp (25–250 kkr) + 50 %-match bygger på Västsvenska handelskammaren 2024-08-29 (VGR-sidan anger inga belopp i hämtad text) — källraden pekar ut båda; (c) TRL-gränsen 5 → 6 lämnas medvetet orörd som Human-beslut (HD-005 rad 5), flaggat i postens watchFor + PR-text enligt beslutet "the Human's call in T-007's PR".
+- **2026-09-05 Arena — REVIEW-bevis:** svit **49 pass / 0 fail / 0 todo** × 5 TZ (UTC/Stockholm/N.Y./Tokyo/Sydney); kat.test-räkning 13→14 med kommentar; Formköks-probe (privat profil) = **11 eligible / 2 needs-review (startups, eic) / 1 ineligible (interreg-oks) / 0 conditional** — CLI visar nu kundrelevant sanning: startups "Öppnar senare 2026-10-12 (om 37 dagar)", eurostars "Ansökan är öppen – stänger 2026-09-10 (6 dagar kvar)", eic "stänger 2026-11-04 (61 dagar kvar)". P-5 uppdaterad till 11/2/1/0 (needs-review-listan sorterad), P-2:s SE-lista 7→8 id:n (DK → båda VGR-checkar ineligible via geografi), P-1:s basprofil fick `foundedYear: 2023` + åldersregeltester (unknown / pass 2023 / ineligible 2010). BINDING-femman (example-sme) orörd grön. **Ärliga gränser (loggat, ej dolt):** (a) regionvillkoret prövas maskinellt efter T-019; Göteborgsområdesexklusionen prövas inte eftersom den inte syns på 2026-sidan (HD-005 Q6); (b) `vgr-internationaliseringscheck` belopp (25–250 kkr) + 50 %-match bygger på Västsvenska handelskammaren 2024-08-29 (VGR-sidan anger inga belopp i hämtad text) — källraden pekar ut båda; (c) TRL-gränsen 5 → 6 lämnas medvetet orörd som Human-beslut (HD-005 rad 5), flaggat i postens watchFor + PR-text enligt beslutet "the Human's call in T-007's PR".
 - **Nytt fynd D-12:** motorn saknar skalär strängjämförelse (`region` kan inte prövas mot ett värde; `eq` är number/boolean-strikt). Regionvillkor (VGR, Region Stockholm-motsvarigheter) kodas tills vidare i text. Kandidat för framtida motoruppgift (ej T-006/T-007-scope).
 
 ## T-008 — Customer data & PII handling
@@ -252,34 +252,38 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Blocked by:** HD-006
+- **Owner:** Arena (PR #6 merged 2026-09-07) · **State:** DONE · **Review:** Human merge review · **Blocked by:** — (HD-006 decided)
 - **Why:** B-3: one-shot bootstrap with hard-coded absolute paths and PAT push; target repo already exists; sibling repo does not.
 - **Acceptance criteria:**
-  - [ ] Per HD-006: script deleted (Human-approved destructive change) **or** rewritten to be idempotent, path-agnostic and token-free (uses `gh auth`).
-  - [ ] README no longer implies a publish flow that does not exist.
+  - [x] Per HD-006: script deleted (`git rm scripts/publish-github.sh`).
+  - [x] README no longer implies a publish flow that does not exist; distribution is the HD-002 git-dependency flow.
+- **Notes:**
+  - 2026-09-07 Arena: PR #6 merged into `main` as `9e0e4f9`; this branch then merged `origin/main` and kept the deletion. AGENTS.md rule 6 is updated to past tense.
 
 ## T-010 — API hardening
 
-- **Owner:** — (recommended **Codex**) · **State:** BLOCKED · **Review:** Arena · **Blocked by:** HD-007
+- **Owner:** Arena (PR #6 merged 2026-09-07) · **State:** DONE · **Review:** Human merge review · **Blocked by:** — (HD-007 decided)
 - **Why:** R-6: no auth, CORS `*`, unbounded body, 500 on malformed JSON, non-object `company` accepted.
-- **Depends on:** T-005 (reuse the validation approach for `CompanyProfile`)
+- **Depends on:** T-005 ✅
 - **Acceptance criteria:**
-  - [ ] Malformed JSON → 400 with `{ error }`; non-object/ missing `id|name|country` → 400; unknown `lang` → 400 (or documented fallback — decide in HD-007).
-  - [ ] Body limit (default 1 MB, env-configurable) → 413.
-  - [ ] CORS origin configurable via env (`SALESOS_GRANTS_CORS_ORIGIN`, default unchanged `*` only if HD-007 says so).
-  - [ ] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`) enforced when set.
-  - [ ] Tests for each status code; README API table updated.
-  - [ ] **Bind address (from BL-011):** `cli.ts server` accepts `--host`; `startServer` default stays `0.0.0.0` only if HD-007 says so, otherwise `127.0.0.1`; `deploy/salesos-grants.service` passes `--host 127.0.0.1`; a test starts the server via the CLI path and asserts `server.address().address === '127.0.0.1'`. Only then may the deploy script (reverted in T-013) be re-landed.
+  - [x] Malformed JSON → 400 with `{ error }`; non-object/incomplete `company` → 400 (`id|name|country` required); unknown `lang` → 400 on `/v1/*` while the console root keeps the documented Swedish fallback.
+  - [x] Body limit: 1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES`; oversized requests return 413 without client `ECONNRESET`.
+  - [x] CORS origin configurable via `SALESOS_GRANTS_CORS_ORIGIN`; `X-Api-Key` is allowed in preflight.
+  - [x] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`, header `x-api-key`) enforced on `/v1/*` when set; `/` and `/health` remain open.
+  - [x] Tests cover 400/401/404/413/CORS and CLI bind behaviour; README documents API security.
+  - [x] `cli.ts server` accepts `--host`; `startServer` defaults to `127.0.0.1` per HD-007 sidecar outcome, with `SALESOS_GRANTS_HOST` override. The deploy script is **not** re-landed; production deploy stays Human-owned.
+- **Notes:**
+  - 2026-09-07 Arena: PR #6 merged into `main` as `9e0e4f9`; this branch merged it. Local PR #6 evidence was 59/59 tests × five TZs plus legacy smoke; after merging with T-021 this branch verifies 62/62 tests × five TZs plus legacy smoke.
 
 ## T-011 — Docs alignment
 
 - **Owner:** Arena · **State:** DONE (PR #3 merged 2026-09-06) · **Depends on:** T-005 ✔, T-006 ✔ — implementerad på omergad PR #3 enligt sittande undantagsmönster (Human-direktiv "fortsätt").
 - **Acceptance criteria:**
   - [x] README/DATA-MODEL/ARCHITECTURE beskriver exakt vad som är implementerat: validatorns kontrakt (README "Lägg till ett nytt bidrag" listar obligatoriska fält + op-krav inkl. `countIn` min ≥ 1 — verifierat mot `validateGrant` i `catalog.ts` rad för rad, D-3 stängd); ops med strikt `eq` + närvaro-bara `exists` (D-6, T-005-pass); implicit geografiregel + geo.ts-mängder; `unknownSoftRules`; rekommendation per språk (T-006-pass); katalogräkning 14 (T-007-pass). README "Hur matchningen fungerar"-avsnittet omskrivet till faktiskt beteende.
-  - [x] README "VS Code": påstod `http://127.0.0.1:3100` — korrigerat till `http://0.0.0.0:3100` (vad CLI:n faktiskt skriver ut; `startServer` binder 0.0.0.0). T-010 är inte gjort, så anspråket fick följa verkligheten, inte tvärtom.
+  - [x] README "VS Code": följde först den dåvarande `0.0.0.0`-bindningen; efter T-010/HD-007 är standarden loopback igen (`127.0.0.1`) med `--host 0.0.0.0` som explicit override.
   - [x] "Framtida utbyggnad"-bullets konverterade till **T-014…T-018** (BLOCKED, ägarlösa) + fyndet D-12 blev **T-019**; ARCHITECTURE:s roadmap-avsnitt pekar numera på dem.
   - [x] Arena review-verdict i PR #3 — **PASS** (T-011/T-012-gemensam sektion, 2026-09-05; push-run `33996780510` grön, PR-checks 7/7, mergeable CLEAN).
-- **Notes:** README:s engelska avslut redan uppdaterat till 14 bidrag (T-007). Statusrader i STATUS.md uppdaterade (19 definierade poster).
+- **Notes:** README:s engelska avslut är uppdaterat till 16 bidrag efter T-021. Statusrader i STATUS.md uppdaterade.
 
 ## T-012 — Dead-code cleanup
 
@@ -318,10 +322,14 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-015 — Deadline reminders (webhook)
 
-- **Owner:** — · **State:** BLOCKED (delvis löst i main via PR #2: `reminders.ts` + `ics.ts` + `dispatch.ts` dryRun + `/v1/reminders` + `/v1/calendar.ics`) · **Review:** Arena
-- **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered the preview/dryRun machinery (2026-09-06).
-- **Återstående omfang:** skarp dispatch-policy (icke-dryRun, 429/retry, säkerhetsytor) — direkt kopplad till HD-007:s exponeringsbeslut.
-- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+- **Owner:** Arena (local retry via PR #6) · **State:** DONE · **Review:** Human merge review
+- **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered preview/dry-run machinery.
+- **Scope closed here:** local reminder preview/ICS/dispatch semantics. A future live SalesOS CRM/webhook contract belongs under T-014/host-integration once the host code location and payload contract exist.
+- **Acceptance criteria:**
+  - [x] Preview + ICS + `/v1/reminders` exist (PR #2/PR #3 integration).
+  - [x] `fireDispatch` retries 429/500/502/503/504 up to 3 attempts with backoff; other 4xx are not retried; empty reminder list returns 204 without fetch (`test/dispatch.test.mjs`).
+- **Notes:**
+  - 2026-09-07 Arena: PR #6 merged into `main`; this branch carries `src/engine/dispatch.ts` and `test/dispatch.test.mjs` after merging `origin/main`.
 
 ## T-016 — More countries and languages
 
@@ -343,19 +351,20 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-019 — Engine: region conditions (D-12)
 
-- **Owner:** Arena (impl. on explicit Human queue order 2026-09-06) · **State:** REVIEW · **Review:** Human merge review · **PR:** #4 https://github.com/GuyverX2/salesos-grants/pull/4
-- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions were expressed in customer-visible prose only, never as enforceable rules before this task. A small `eq`-for-strings extension (or a dedicated `region` rule type) makes VGR/Region-Stockholm-style scopes machine-checkable. HD-005 Q6's Göteborg-area exclusion remains Human-only and is **not** encoded here.
+- **Owner:** Arena (PR #6 merged; earlier duplicate implementation exists in PR #4 history) · **State:** DONE · **Review:** Human merge review · **PR:** #6 merged; PR #4 now carries T-021 as active payload
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions were expressed in customer-visible prose only, never as enforceable rules before this task. A small `eq`-for-strings extension (or a dedicated `region` rule type) makes VGR/Region-Stockholm-style scopes machine-checkable. HD-005 Q6 is resolved for now: the older Göteborg-area exclusion is **not** encoded because it is absent from the 2026 VGR pages; both VGR entries carry a `watchFor` notice.
 - **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts`, `src/catalog.ts`, `data/grants/2026.json`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`, `README.md`, `test/{match,catalog,smoke}.test.mjs`
 - **Acceptance criteria:**
   - [x] `eq` supports string operands in addition to number/boolean with strict equality only: a profile field must be the same primitive type as `rule.value`; mismatched/missing values return `unknown`, never coerced. Existing T-006 invariant preserved (`distributedProfits: 0` → `unknown`, not false). Evidence: `src/engine/match.ts`; `test/match.test.mjs` P-1 + P-2/T-019.
   - [x] `EligibilityRule.value` type + validator contract accept non-empty string values for `eq`; numeric comparisons still require numeric operands and reject strings. Evidence: `src/types.ts`, `src/catalog.ts`, `test/catalog.test.mjs` subtest “validator accepts set ops + strict eq values (boolean/string); numeric ops reject strings”.
-  - [x] VGR Digitaliseringscheck + Internationaliseringscheck encode the already-sourced `company.region === "Västra Götaland"` hard rule. The customer-visible caveat is updated from "engine checks country only" to "engine checks region, but Göteborg-area exclusion awaits HD-005 Q6". `checkedOn` remains the source verification date; no new funding fact is invented. Evidence: `data/grants/2026.json` (`vgdc-region`, `vgic-region`, watchFor text).
+  - [x] VGR Digitaliseringscheck + Internationaliseringscheck encode the already-sourced `company.region === "Västra Götaland"` hard rule. The customer-visible caveat now says the engine checks region and does not encode the older Göteborg-area exclusion because it is absent from the 2026 VGR pages (HD-005 Q6). `checkedOn` remains the source verification date; no new funding fact is invented. Evidence: `data/grants/2026.json` (`vgdc-region`, `vgic-region`, watchFor text).
   - [x] Regression tests cover region `pass` / `fail` / `unknown` for VGR and confirm the Göteborg-area exclusion is still not encoded. A Swedish company outside Västra Götaland becomes `ineligible` for both VGR vouchers; missing `region` becomes `needs-review`. Evidence: `test/match.test.mjs` P-2/T-019 and `test/smoke.test.mjs` (Nordic Spark Stockholm → VGR ineligible; sparse profile → VGR needs-review).
   - [x] Existing binding probes remain true, including the T-006 no-coercion boolean test and the five synthetic `example-sme` status assertions. Evidence: `npm test --silent` 50/50; Formkök private probe remains 11/2/1/0 because region is `Västra Götaland` and Göteborg-exclusion is not encoded.
   - [x] README + DATA-MODEL + ARCHITECTURE describe strict string `eq`, region rules, and the HD-005 Q6 boundary. Evidence: `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`.
   - [x] Verification: `npm run build && npm test` = 50/50 + legacy-smoke; 5-TZ matrix (UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney) green. Evidence commands run 2026-09-06: `npm run build`, `npm test --silent`, and the five `TZ=… npm test --silent` runs all pass 50/0/0. GitHub Actions still fails at 0 steps due BL-014, not content.
 - **Notes:**
-  - 2026-09-06 OpenClaw/Arena: BL-014 is Human-only (Actions settings/billing/rerun). HD-006/HD-007 still block T-009/T-010. Human's queue order therefore prioritises T-019; claimed on fixed Arena branch `arena/01a0744e-salesos-grants` before code.
+  - 2026-09-06 OpenClaw/Arena: Historical at claim time: BL-014 was Human-only (Actions settings/billing/rerun) and HD-006/HD-007 still blocked T-009/T-010, so Human's queue order prioritised T-019; claimed on fixed Arena branch `arena/01a0744e-salesos-grants` before code.
+  - 2026-09-07 Arena: PR #6 merged an equivalent T-019 implementation to `main` together with T-009/T-010/T-015. PR #4 was refreshed on top of `origin/main`; T-019 is now DONE and the active PR #4 delta is T-021 catalog expansion plus reconciliation.
   - 2026-09-06 Arena: implementation commit `c0fdb01` pushed; PR #4 opened. Push run `34003981054` and PR run `34003987317` both reproduce BL-014 (all six `build-test` jobs fail in ~2–4 s with zero steps); GitGuardian passes; PR is mergeable according to GitHub metadata pending checks/Human review. Follow-up governance head `4382df7` also reproduces BL-014: push run `34004531777`, PR run `34004534379` (6/6 zero-step failures). API diagnostics: workflow is active, failed check-runs expose no output summary, Actions permissions endpoint is 403.
 
 ---
@@ -418,11 +427,11 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
   - [x] Every new catalog entry follows the data protocol: official `sources[]`, `checkedOn: 2026-09-07`, bilingual `name/summary/bestFor/watchFor`, accurate sourced `applicationWindow` dates/notes, and no private/customer data.
   - [x] Eligibility encoding uses existing strict T-006/T-019 semantics only: Vinnova has an obvious-SME employee hard gate plus prototype-readiness soft gate; CETPartnership uses `countIn(partnersCountries, [ANY], min: 2, excludeApplicantCountry: true)`. Requirements not modelled by `CompanyProfile` (EU SME turnover/balance, Art. 28 cap, Swedish non-research organisation, module restrictions) are explicit in `watchFor`.
   - [x] Exact test expectations intentionally updated: catalog count 16; SE-only geography list includes both new entries; P-5 histogram becomes `eligible: 12`, `needs-review: 3`, `ineligible: 1`; T-006 no-coercion/geography/bilingual and T-019 region invariants remain green.
-  - [x] `npm run build && npm test` stays at **50 pass / 0 fail / 0 todo** plus legacy smoke (now reports 16 grants). TZ matrix green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney.
+  - [x] `npm run build && npm test` is green. After PR #6 is integrated the current suite is **62 pass / 0 fail / 0 todo** plus legacy smoke (16 grants); TZ matrix green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney.
   - [x] README and `docs/DATA-MODEL.md` updated for catalog count/source-date wording; no data-contract semantics changed.
 - **Notes:**
   - 2026-09-07 Arena/OpenClaw: created from official-source reconnaissance only; no data/code change made until HD-013 was answered. Human then selected the recommended default (`default_1_2`): implement candidates 1–2 only. T-021 claimed by Arena on the fixed session branch.
-  - 2026-09-07 Arena: implementation commit `e15897a`; local verification `npm run build && npm test` → 50/0/0 + legacy smoke with 16 grants; TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney all green. First TZ-loop attempt used slash-containing `/tmp` filenames and failed before running non-UTC tests; rerun with sanitized names was green.
+  - 2026-09-07 Arena: implementation commit `e15897a`; local verification before PR #6 merge `npm run build && npm test` → 50/0/0 + legacy smoke with 16 grants; after integrating PR #6, `npm run build && npm test` and TZ matrix UTC/Stockholm/New_York/Tokyo/Sydney are 62/0/0 + legacy smoke. First TZ-loop attempt used slash-containing `/tmp` filenames and failed before running non-UTC tests; rerun with sanitized names was green.
 
 ## Dropped / superseded
 

@@ -30,9 +30,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** T-003 (wider distribution model), BL-013(3) (`web/` package shipping) · **Finding:** B-2 / BL-013
 - **Evidence:** T-003's safe default has already landed (`"prepare": "npm run build"`) and works for git installs. PR #2 later added the agent console under `web/` including ~2.9 MB of media; T-008's tightened `package.json.files[]` still publishes only `lib`, `data/grants`, `README.md`, `LICENSE`, so `web/`, `docs/`, runtime data and company profiles are currently **not** included in npm/git-install tarballs unless a consumer installs from the full repository checkout.
 - **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Should the browser agent console assets in `web/` be shipped in the npm package, or remain repo/runtime-only until a host packaging story exists?
-- **Recommended default:** keep `prepare`; keep `package.json.files[]` tight (do **not** ship `web/` or `docs/` in npm yet); revisit when a registry/host exists and web asset delivery is specified.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Recommended default:** keep `prepare`; keep `package.json.files[]` tight (do **not** ship `web/` or `docs` in npm yet); revisit when a registry/host exists and web asset delivery is specified.
+- **Status:** DECIDED (2026-09-06, Human via Arena session — “godkänn allt”)
+- **Outcome:** Approved: SalesOS consumes the module via git dependency (`npm i github:GuyverX2/salesos-grants`); `prepare` builds `lib/` on install. Packaging sub-question from BL-013: keep `package.json.files[]` tight (`lib`, `data/grants`, README, LICENSE); do **not** ship `web/` or `docs/` in npm yet. Console assets remain repo/runtime-only until a host packaging story exists.
 
 ## HD-003 — Node.js support policy
 
@@ -75,40 +75,40 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. Accept 5 (EIC window 4 Nov; equity 1–10 M€; TRL rule 5 → 6?)
   6. **Does the VGR Göteborg-area exclusion still apply in 2026?** (Decides whether affärsutvecklingscheck is a phase-1 recommendation for Göteborg customers at all.)
 - **Recommended default:** accept rows 1–5 as verified against primary sources; row 6 requires a call/e-mail to `foretagsfinansiering@vgregion.se` — agents cannot resolve it.
-- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session 01a071b9) — rows 1–5 ✔; row 6 still OPEN
+- **Status:** DECIDED (rows 1–5 on 2026-09-05; row 6 on 2026-09-07 via PR #6)
 - **Outcome (rows 1–5, confirmed):**
   1. ✔ Innovativa Startups: opening **2026-10-12**, label ≤ 10 anställda, add ≤ 10-years company-age rule.
   2. ✔ Interreg ÖKS: partner from **another** programme country (SE/DK/NO ∖ applicant), hard; `fundingRate` 0.6 for SE (+ note 50 % NO).
   3. ✔ Eurostars: consortium encoding per 3a; window 2026-07-09 → 2026-09-10.
   4. ✔ Horizon Europe: 3-country rule (consortiumSize ≥ 3 ∧ ≥ 2 partner countries in EU ∪ HE-associated besides applicant).
   5. ✔ EIC Accelerator: cut-off 2026-11-04 as window; equity 1–10 M€; TRL rule 5 → 6 is the Human's call in T-007's PR.
-- **Outcome (row 6):** _(pending)_ — **action for the Human:** e-mail `foretagsfinansiering@vgregion.se` asking whether the Göteborg-area exclusion (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö) still applies to VGR's checks in 2026. Until answered, T-007 performs the D-11 split but encodes **no** geographic exclusion.
-- **Gating consequence:** T-006 is no longer gated by facts (rows 1–5 gave it everything it needs; its binding spec is in TASKS.md). T-007 is gated only on Q6, and only for the exclusion encoding sub-item.
+- **Outcome (row 6):** Göteborg-area exclusion is **not** encoded. Evidence recorded via PR #6: the older exclusion wording is absent from the 2026 VGR pages that were used for the current catalog rows. Both VGR entries keep a customer-visible `watchFor` notice telling the user to verify with the case officer; revisit only if VGR publishes/answers a current exclusion rule.
+- **Gating consequence:** T-006/T-007/T-019 are no longer fact-blocked by HD-005. No Göteborg exclusion is encoded in current rules.
 
 ## HD-006 — `scripts/publish-github.sh`
 
 - **Gates:** BL-007 → T-009 · **Finding:** B-3
 - **Question:** Delete the script (its job is done; it hard-codes `/home/user/...` paths and pushes with a PAT), or keep a rewritten token-free version?
 - **Recommended default:** delete; document "how to publish" in README only when HD-002 is decided.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — “godkänn allt”)
+- **Outcome:** Approved: delete the script. Implemented by T-009/PR #6 (`git rm scripts/publish-github.sh`). README contains no obsolete publish flow; distribution is the HD-002 git-dependency flow.
 
 ## HD-007 — Deployment & API exposure model
 
 - **Gates:** BL-008 → T-010 · **Findings:** R-6, D-4
 - **Question:** Will the HTTP API ever be reachable from outside a trusted network (browser → API directly), or always in-process / behind SalesOS's own backend? Determines CORS default, whether an API key is mandatory, and the priority of T-010.
 - **Recommended default:** treat as internal sidecar: CORS restricted to a configured origin, optional API key, 1 MB body limit, 400/413 error codes. Priority medium until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — “godkänn allt”)
+- **Outcome:** Approved as internal sidecar. Implemented by T-010/PR #6: malformed JSON/non-object/incomplete `company`/unknown `lang` on `/v1/*` → 400; default 1 MiB body limit via `SALESOS_GRANTS_MAX_BODY_BYTES` → 413; CORS via `SALESOS_GRANTS_CORS_ORIGIN`; optional `SALESOS_GRANTS_API_KEY` enforced on `/v1/*` with `x-api-key` when set; `/` and `/health` exempt; default bind `127.0.0.1` with `--host`/`SALESOS_GRANTS_HOST` override. Deploy script is not re-landed; production deployment stays Human-owned.
 
 ## HD-008 — Where is SalesOS (the host)?
 
 - **Gates:** priority of T-010, T-011 roadmap items; informs HD-002/HD-007
-- **Evidence:** `scripts/publish-github.sh` expects `GuyverX2/salesos`; it does not exist on GitHub, and no `/home/user/salesos` checkout exists.
+- **Evidence:** `scripts/publish-github.sh` expected `GuyverX2/salesos`; it does not exist on GitHub, and no `/home/user/salesos` checkout exists in this sandbox.
 - **Question:** Does a SalesOS host codebase exist elsewhere (another org, local only, not yet started)? Is this module still intended to be embedded in it, or is standalone API/CLI the product for now?
 - **Recommended default:** assume standalone for the next 5 tasks; do not build host-integration code until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — “godkänn allt”)
+- **Outcome:** Approved: standalone API/console/CLI is the product for now; no host-integration code until the host codebase location and a CRM contract (schema, payload example, contract test) exist. Evidence also recorded 2026-09-06: SalesOS host runs on a Hetzner VPS, but its code location is still unknown. Keep the plugin/API surface stable.
 
 ## HD-009 — `main` was force-rewritten; how do we integrate?
 
@@ -207,5 +207,9 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
-| HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
+| HD-005 | 2026-09-05 / 2026-09-07 | Rows 1–5 ✔; row 6: no Göteborg exclusion encoded (absent from 2026 VGR pages); notice in catalog |
+| HD-002 | 2026-09-06 | Git dependency + `prepare`; keep `web/`/`docs` out of npm package for now |
+| HD-006 | 2026-09-06 | Delete `scripts/publish-github.sh` |
+| HD-007 | 2026-09-06 | Internal sidecar API: 400/401/413, optional key, CORS env, loopback default |
+| HD-008 | 2026-09-06 | Standalone API/console/CLI for now; SalesOS host code/CRM contract still unknown |
 | HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

@@ -1,6 +1,6 @@
 {
   "grants": [
-    {
+{
       "id": "vinnova-innovativa-startups-2026",
       "provider": "Vinnova",
       "name": { "sv": "Innovativa Startups 2026", "en": "Innovative Startups 2026" },
@@ -28,7 +28,7 @@
       "sources": ["https://www.vinnova.se/e/innovativa-startups/", "https://www.innovation.lu.se/evenemang/infotraff-om-vinnovas-utlysning-innovativa-startups-2026"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "vinnova-test-demo-smf-2026",
       "provider": "Vinnova",
       "name": { "sv": "Test och demo för SMF 2026", "en": "Test and demo for SMEs 2026" },
@@ -53,7 +53,7 @@
       "sources": ["https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026"],
       "checkedOn": "2026-09-07"
     },
-    {
+{
       "id": "vinnova-avancerad-digitalisering",
       "provider": "Vinnova / Avancerad digitalisering",
       "name": { "sv": "Tillämpad AI för industrin (Avancerad digitalisering)", "en": "Applied AI for industry (Advanced Digitalisation)" },
@@ -79,7 +79,7 @@
       "sources": ["https://www.vinnova.se/e/avancerad-digitalisering-industriell-2024-04161/tillampad-ai-for-industrin-genom-2025-03809", "https://www.avanceraddigitalisering.se/stora-satsningar-beslutade-for-2026/"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "vinnova-planning-grant",
       "provider": "Vinnova",
       "name": { "sv": "Förberedelseprojekt inför internationell EU-ansökan", "en": "Planning grant for international EU proposals" },
@@ -102,7 +102,7 @@
       "sources": ["https://www.vinnova.se/en/p/planning-project-horizon-cl5-2026-02-d3-12"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "energimyndigheten-cetpartnership-2026",
       "provider": "Clean Energy Transition Partnership / Energimyndigheten",
       "name": { "sv": "Clean Energy Transition Partnership 2026", "en": "Clean Energy Transition Partnership 2026" },
@@ -125,7 +125,7 @@
       "sources": ["https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/", "https://cetpartnership.eu/index.php/calls/joint-call-2026"],
       "checkedOn": "2026-09-07"
     },
-    {
+{
       "id": "eurostars",
       "provider": "EUREKA / EU / Vinnova (nationell medfinansiering)",
       "name": { "sv": "Eurostars – internationella FoU-projekt för SMF", "en": "Eurostars – international R&D projects for SMEs" },
@@ -151,7 +151,7 @@
       "sources": ["https://www.vinnova.se/e/eurostars/eurostars-hosten-2026-call-11", "https://myeurekaproject.org/competition/26/overview"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "eic-accelerator",
       "provider": "European Innovation Council (Horisont Europa)",
       "name": { "sv": "EIC Accelerator", "en": "EIC Accelerator" },
@@ -176,7 +176,7 @@
       "sources": ["https://www.usi.ch/en/feeds/33615", "https://www.catalyze-group.com/fund/eic-accelerator/"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "eu-digital-programme",
       "provider": "EU (DIGITAL) / Digg + Vinnova (svensk medfinansiering)",
       "name": { "sv": "DIGITAL – EU-programmet för ett digitalt Europa", "en": "DIGITAL – the EU programme for a digital Europe" },
@@ -198,7 +198,7 @@
       "sources": ["https://www.vinnova.se/nyheter/2026/01/sverige-vaxlar-upp-europeisk-satsning-pa-ai-cybersakerhet-och-digitalisering-med-600-miljoner2/"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "vgr-digitaliseringscheck",
       "provider": "Västra Götalandsregionen (VGR)",
       "name": { "sv": "Digitaliseringscheck (Västra Götaland)", "en": "Digitalisation voucher (Västra Götaland)" },
@@ -218,14 +218,14 @@
         { "id": "vgdc-revenue", "field": "revenue", "op": "gte", "value": 3000000, "severity": "soft", "label": { "sv": "Nettoomsättning minst 3 Mkr (tumregel)", "en": "Net revenue of at least SEK 3M (rule of thumb)" } }
       ],
       "bestFor": { "sv": "Att köpa in extern digitaliseringskompetens (analys, strategi, genomförande) i ett etablerat bolag i Västra Götaland.", "en": "Buying in external digitalisation expertise (analysis, strategy, implementation) for an established company in Västra Götaland." },
-      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas nu maskinellt när profilen har regionfält. Göteborgsområdets eventuella exklusion är inte kodad; HD-005 Q6 inväntar VGR-svar. Bifoga årsredovisningar och revisionsberättelser för de två senaste åren samt offerter. Handläggningspaus 15 jun–15 aug och 15 dec–15 jan; ansökan via Tillväxtverkets portal Min ansökan.", "en": "A place of business in Västra Götaland is required and is now checked by the engine when the profile has a region field. Any Gothenburg-area exclusion is not encoded; HD-005 Q6 awaits VGR's answer. Attach annual reports and audit reports for the last two years plus quotations. No processing 15 Jun–15 Aug and 15 Dec–15 Jan; apply via Tillväxtverket's portal Min ansökan." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas maskinellt. Notis (HD-005 Q6, 2026-09-07): äldre VGR-sidor nämnde att checken främst gick till företag utanför Göteborgsområdet (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). Det syns inte på 2026-sidan, så motorn exkluderar inte Göteborg — verifiera mot handläggaren vid ansökan. Bifoga årsredovisningar och revisionsberättelser för de två senaste åren samt offerter. Handläggningspaus 15 jun–15 aug och 15 dec–15 jan; ansökan via Tillväxtverkets portal Min ansökan.", "en": "A place of business in Västra Götaland is required and is checked by the engine. Notice (HD-005 Q6, 2026-09-07): older VGR pages said the voucher mainly targeted companies outside the Gothenburg area (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). That is not on the 2026 page, so the engine does not exclude Gothenburg — confirm with the case officer when applying. Attach annual reports and audit reports for the last two years plus quotations. No processing 15 Jun–15 Aug and 15 Dec–15 Jan; apply via Tillväxtverket's portal Min ansökan." },
       "fitTags": ["digitalisering", "ai", "externkompetens", "sme", "vgr"],
       "phase": 1,
       "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/digitaliseringscheck/",
       "sources": ["https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/digitaliseringscheck/"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "vgr-internationaliseringscheck",
       "provider": "Västra Götalandsregionen (VGR)",
       "name": { "sv": "Internationaliseringscheck (Västra Götaland)", "en": "Internationalisation voucher (Västra Götaland)" },
@@ -244,15 +244,14 @@
         { "id": "vgic-staff", "field": "employees", "op": "gte", "value": 1, "severity": "soft", "label": { "sv": "Minst en helårsanställd", "en": "At least one full-year employee" } }
       ],
       "bestFor": { "sv": "Marknadsundersökningar och strategiarbete inför etablering på nya exportmarknader (t.ex. Danmark/Norge).", "en": "Market studies and strategy work ahead of entry into new export markets (e.g. Denmark/Norway)." },
-      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas nu maskinellt när profilen har regionfält. Göteborgsområdets eventuella exklusion är inte kodad; HD-005 Q6 inväntar VGR-svar. Bifoga årsredovisningar för de två senaste åren samt offert från konsulten. Helhetsbedömning görs; hållbarhetsnytta prioriteras. Löpande ansökan via portalen Min ansökan.", "en": "A place of business in Västra Götaland is required and is now checked by the engine when the profile has a region field. Any Gothenburg-area exclusion is not encoded; HD-005 Q6 awaits VGR's answer. Attach the last two annual reports plus the consultant's quotation. Applications are judged as a whole; sustainability benefits are prioritised. Rolling applications via the Min ansökan portal." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas maskinellt. Notis (HD-005 Q6, 2026-09-07): äldre VGR-sidor nämnde att checken främst gick till företag utanför Göteborgsområdet (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). Det syns inte på 2026-sidan, så motorn exkluderar inte Göteborg — verifiera mot handläggaren vid ansökan. Bifoga årsredovisningar för de två senaste åren samt offert från konsulten. Helhetsbedömning görs; hållbarhetsnytta prioriteras. Löpande ansökan via portalen Min ansökan.", "en": "A place of business in Västra Götaland is required and is checked by the engine. Notice (HD-005 Q6, 2026-09-07): older VGR pages said the voucher mainly targeted companies outside the Gothenburg area (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). That is not on the 2026 page, so the engine does not exclude Gothenburg — confirm with the case officer when applying. Attach the last two annual reports plus the consultant's quotation. Applications are judged as a whole; sustainability benefits are prioritised. Rolling applications via the Min ansökan portal." },
       "fitTags": ["internationalisering", "export", "externkompetens", "sme", "vgr"],
       "phase": 1,
       "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/internationaliseringscheck/",
       "sources": ["https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/internationaliseringscheck/", "https://www.vastsvenskahandelskammaren.se/exportcentervast/artiklar/sa-fungerar-exportfinansiering-fran-vastra-gotalandsregionen/"],
       "checkedOn": "2026-09-05"
     },
-
-    {
+{
       "id": "interreg-oks",
       "provider": "Interreg Öresund-Kattegat-Skagerrak",
       "name": { "sv": "Interreg ÖKS – Innovation och entreprenörskap", "en": "Interreg ÖKS – Innovation and entrepreneurship" },
@@ -278,7 +277,7 @@
       "sources": ["https://interreg-oks.eu/larkannaoss/kalender/evenemang/ansokningsomgang20262.3889.html"],
       "checkedOn": "2026-09-05"
     },
-    {
+{
       "id": "eruf-regionala-projekt",
       "provider": "Tillväxtverket (ERUF)",
       "name": { "sv": "ERUF-projekt för digitalisering (regionalt)", "en": "ERDF digitalisation projects (regional)" },
@@ -301,7 +300,7 @@
       "sources": ["https://tillvaxtverket.se/tillvaxtverket/sokfinansiering/utlysningar/utlysningar/okadigitaliseringeniforetagochoffentligsektorismalandochoarna.11968.html"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "fou-avdrag",
       "provider": "Skatteverket",
       "name": { "sv": "Forskningavdraget (FoU-avdrag)", "en": "R&D tax relief" },
@@ -322,7 +321,7 @@
       "sources": ["https://www.skatteverket.se/foretag/arbetsgivare/arbetsgivaravgifterochskatteavdrag/forskningsavdrag.4.8dcbbe4142d38302d7cb4.html"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "almi-finansiering",
       "provider": "Almi Företagspartner",
       "name": { "sv": "Almi – förstudiemedel, lån och riskkapital", "en": "Almi – feasibility grants, loans and venture capital" },
@@ -342,7 +341,7 @@
       "sources": ["https://www.stipendielistan.se/stipendier-smaforetagare-entreprenorer/"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "edih-sverige",
       "provider": "EU (DIGITAL) / svenska EDIH-hubbar",
       "name": { "sv": "EDIH – europeiska digitala innovationshubbar (kostnadsfritt)", "en": "EDIH – European Digital Innovation Hubs (free of charge)" },
@@ -361,7 +360,7 @@
       "sources": ["https://european-digital-innovation-hubs.ec.europa.eu/edih-catalogue/countries/sweden", "https://www.healthdatasweden.eu/"],
       "checkedOn": "2026-09-04"
     },
-    {
+{
       "id": "horizon-europe",
       "provider": "EU (Horisont Europa)",
       "name": { "sv": "Horisont Europa – kluster 4 (digital industri)", "en": "Horizon Europe – Cluster 4 (digital industry)" },

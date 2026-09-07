@@ -37,41 +37,120 @@ import { resolveStatic, sendFile } from './static';
 export interface ServerOptions {
   port?: number;
   host?: string;
+  /** Exact value for `Access-Control-Allow-Origin` (default `'*'`). Env: `SALESOS_GRANTS_CORS_ORIGIN`. */
+  corsOrigin?: string;
+  /** When set, every `/v1/*` route requires header `x-api-key` with this value. Env: `SALESOS_GRANTS_API_KEY`. */
+  apiKey?: string;
+  /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
+  maxBodyBytes?: number;
 }
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
+/** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
+export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
-function json(res: http.ServerResponse, status: number, body: unknown): void {
-  const data = JSON.stringify(body, null, 2);
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    ...CORS,
-  });
-  res.end(data);
+export interface ResolvedServerConfig {
+  corsOrigin: string;
+  apiKey?: string;
+  maxBodyBytes: number;
 }
 
-function readBody(req: http.IncomingMessage): Promise<string> {
+/** Resolve effective server config: explicit options win, then env, then safe defaults. */
+export function resolveServerConfig(options: ServerOptions = {}): ResolvedServerConfig {
+  const maxRaw = options.maxBodyBytes ?? Number(process.env.SALESOS_GRANTS_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES);
+  const apiKeyRaw = options.apiKey ?? process.env.SALESOS_GRANTS_API_KEY;
+  return {
+    corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
+    apiKey: apiKeyRaw ? apiKeyRaw : undefined,
+    maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
+  };
+}
+
+function corsHeaders(cfg: ResolvedServerConfig): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Origin': cfg.corsOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key',
+  };
+  if (cfg.corsOrigin !== '*') headers['Vary'] = 'Origin';
+  return headers;
+}
+
+function readBody(req: http.IncomingMessage, maxBytes: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    let data = '';
-    req.on('data', (chunk) => (data += chunk));
-    req.on('end', () => resolve(data));
-    req.on('error', reject);
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+    const fail = (err: unknown): void => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    };
+    req.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buf.length;
+      if (size > maxBytes) {
+        // Stop accumulating and drain the rest so the socket stays usable;
+        // the caller then answers 413 on a clean connection (no ECONNRESET).
+        const err = Object.assign(new Error(`request body exceeds ${maxBytes} bytes`), { status: 413 });
+        settled = true;
+        req.removeAllListeners('data');
+        req.resume();
+        req.once('end', () => reject(err));
+        req.once('error', (e) => reject(e));
+        return;
+      }
+      chunks.push(buf);
+    });
+    req.on('end', () => {
+      if (!settled) {
+        settled = true;
+        resolve(Buffer.concat(chunks).toString('utf8'));
+      }
+    });
+    req.on('error', fail);
   });
 }
 
-async function readJson<T>(req: http.IncomingMessage): Promise<T> {
-  const raw = await readBody(req);
-  if (!raw) return {} as T;
-  return JSON.parse(raw) as T;
+/** Require the parsed JSON body to be an object (JSON strings/arrays → 400, never 500). */
+function asObjectBody<T>(input: unknown): T {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw Object.assign(new Error('request body must be a JSON object'), { status: 400 });
+  }
+  return input as T;
+}
+
+/** Validate an inline company profile the same way the engine expects it (T-005 approach). */
+function requireProfile(input: unknown): CompanyProfile {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw Object.assign(new Error('body must contain a company profile object with id, name and country'), { status: 400 });
+  }
+  const c = input as CompanyProfile;
+  if (typeof c.id !== 'string' || c.id === '' || typeof c.name !== 'string' || c.name === '' || typeof c.country !== 'string' || c.country === '') {
+    throw Object.assign(new Error('company profile requires non-empty string id, name and country'), { status: 400 });
+  }
+  return c;
 }
 
 function parseLang(url: URL): Lang {
   const q = url.searchParams.get('lang');
   return q === 'en' ? 'en' : 'sv';
+}
+
+/** Strict lang for `/v1/*`: unknown values are a 400 (T-010/HD-007), not a silent fallback. */
+function parseLangStrict(url: URL): Lang {
+  const q = url.searchParams.get('lang');
+  if (q === null) return 'sv';
+  if (q === 'sv' || q === 'en') return q;
+  throw Object.assign(new Error(`unsupported lang '${q}' (expected sv|en)`), { status: 400 });
+}
+
+/** Validate an optional `lang` field in a JSON body against the query fallback. */
+function bodyLang(input: unknown, fallback: Lang): Lang {
+  if (input === undefined) return fallback;
+  if (input === 'sv' || input === 'en') return input;
+  throw Object.assign(new Error(`unsupported lang '${String(input)}' (expected sv|en)`), { status: 400 });
 }
 
 function parseNow(url: URL): Date {
@@ -93,21 +172,52 @@ function requireCompany(id: string | undefined): CompanyProfile {
 const PIPELINE_SET = new Set<string>(PIPELINE_STATUSES);
 
 /** Create (but do not start) the standalone HTTP API + console server. */
-export function createServer(_options: ServerOptions = {}): http.Server {
+export function createServer(options: ServerOptions = {}): http.Server {
+  const cfg = resolveServerConfig(options);
+  const cors = corsHeaders(cfg);
   const grants = loadGrants();
+
+  function json(res: http.ServerResponse, status: number, body: unknown): void {
+    const data = JSON.stringify(body, null, 2);
+    res.writeHead(status, {
+      'Content-Type': 'application/json; charset=utf-8',
+      ...cors,
+    });
+    res.end(data);
+  }
+
+  async function readJson(req: http.IncomingMessage): Promise<unknown> {
+    const raw = await readBody(req, cfg.maxBodyBytes);
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw);
+    } catch {
+      throw Object.assign(new Error('invalid JSON body'), { status: 400 });
+    }
+  }
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
-    const lang = parseLang(url);
-    const now = parseNow(url);
     const method = req.method ?? 'GET';
     const p = url.pathname;
+    const now = parseNow(url);
 
     try {
+      // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
+      // (Parsed inside try: a strict-lang throw must become a 400 response, never a hung socket.)
+      const lang = p.startsWith('/v1') ? parseLangStrict(url) : parseLang(url);
       if (method === 'OPTIONS') {
-        res.writeHead(204, CORS);
+        res.writeHead(204, cors);
         res.end();
         return;
+      }
+
+      // Optional shared secret (HD-007): enforced on /v1/* when configured; / and /health stay open.
+      if (cfg.apiKey && p.startsWith('/v1')) {
+        if (req.headers['x-api-key'] !== cfg.apiKey) {
+          json(res, 401, { error: 'missing or invalid x-api-key' });
+          return;
+        }
       }
 
       if (method === 'GET' && p === '/health') {
@@ -188,14 +298,14 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
-        const body = await readJson<CompanyProfile>(req);
+        const body = asObjectBody<CompanyProfile>(await readJson(req));
         const existing = getCompany(companyMatch[1]);
         const merged: CompanyProfile = { ...(existing ?? { id: companyMatch[1], name: body.name, country: body.country ?? 'SE' }), ...body, id: companyMatch[1] };
         json(res, 200, upsertCompany(merged));
         return;
       }
       if (method === 'POST' && p === '/v1/companies') {
-        const body = await readJson<CompanyProfile>(req);
+        const body = asObjectBody<CompanyProfile>(await readJson(req));
         if (!body.id || !body.name || !body.country) {
           json(res, 400, { error: 'id, name and country are required' });
           return;
@@ -217,9 +327,9 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/match') {
-        const body = await readJson<{ company?: CompanyProfile; companyId?: string; lang?: Lang }>(req);
-        const l: Lang = body.lang ?? lang;
-        const company = body.company ?? requireCompany(body.companyId);
+        const body = asObjectBody<{ company?: CompanyProfile; companyId?: string; lang?: Lang }>(await readJson(req));
+        const l: Lang = bodyLang(body.lang, lang);
+        const company = body.company !== undefined ? requireProfile(body.company) : requireCompany(body.companyId);
         if (!company) {
           json(res, 400, { error: 'body must contain a company profile or companyId' });
           return;
@@ -241,13 +351,13 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/draft') {
-        const body = await readJson<{ company?: CompanyProfile; companyId?: string; grantId: string; lang?: Lang }>(req);
-        const l: Lang = body.lang ?? lang;
+        const body = asObjectBody<{ company?: CompanyProfile; companyId?: string; grantId: string; lang?: Lang }>(await readJson(req));
+        const l: Lang = bodyLang(body.lang, lang);
         if (!body.grantId) {
           json(res, 400, { error: 'body must contain company and grantId' });
           return;
         }
-        const company = body.company ?? requireCompany(body.companyId);
+        const company = body.company !== undefined ? requireProfile(body.company) : requireCompany(body.companyId);
         const g = getGrant(grants, body.grantId);
         if (!g) {
           json(res, 404, { error: 'grant not found', id: body.grantId });
@@ -263,9 +373,9 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/orchestrate') {
-        const body = await readJson<{ company?: CompanyProfile; companyId?: string; lang?: Lang }>(req);
-        const l: Lang = body.lang ?? lang;
-        const company = body.company ?? requireCompany(body.companyId);
+        const body = asObjectBody<{ company?: CompanyProfile; companyId?: string; lang?: Lang }>(await readJson(req));
+        const l: Lang = bodyLang(body.lang, lang);
+        const company = body.company !== undefined ? requireProfile(body.company) : requireCompany(body.companyId);
         json(res, 200, orchestrate(company, grants, l, now));
         return;
       }
@@ -301,7 +411,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/applications') {
-        const body = await readJson<Partial<ApplicationRecord>>(req);
+        const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
         if (!body.companyId || !body.grantId) {
           json(res, 400, { error: 'companyId and grantId are required' });
           return;
@@ -324,7 +434,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
             ...existing,
             status,
             notes: body.notes ?? existing.notes,
-            lang: body.lang ?? existing.lang,
+            lang: bodyLang(body.lang, existing.lang),
             requestedSEK: body.requestedSEK ?? existing.requestedSEK,
             checklist: body.checklist ?? existing.checklist,
             updatedAt: stamp,
@@ -339,7 +449,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
           grantId: body.grantId,
           status,
           notes: body.notes,
-          lang: body.lang ?? lang,
+          lang: bodyLang(body.lang, lang),
           createdAt: stamp,
           updatedAt: stamp,
           submittedAt: status === 'submitted' ? stamp : undefined,
@@ -357,7 +467,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
           json(res, 404, { error: 'application not found', id: appMatch[1] });
           return;
         }
-        const body = await readJson<Partial<ApplicationRecord>>(req);
+        const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
         const stamp = new Date().toISOString();
         const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : current.status) as PipelineStatus;
         const updated: ApplicationRecord = {
@@ -383,7 +493,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/webhooks') {
-        const body = await readJson<{ url?: string; thresholdDays?: number }>(req);
+        const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
         if (!body.url) {
           json(res, 400, { error: 'url is required' });
           return;
@@ -419,7 +529,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         res.writeHead(200, {
           'Content-Type': 'text/calendar; charset=utf-8',
           'Content-Disposition': 'attachment; filename="salesos-grants-deadlines.ics"',
-          ...CORS,
+          ...cors,
         });
         res.end(body);
         return;
@@ -429,7 +539,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         res.writeHead(200, {
           'Content-Type': 'text/markdown; charset=utf-8',
           'Content-Disposition': `attachment; filename="${company.id}-strategy.md"`,
-          ...CORS,
+          ...cors,
         });
         res.end(orchestrate(company, grants, lang, now).strategy.reportMarkdown);
         return;
@@ -447,7 +557,7 @@ export function createServer(_options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/reminders/dispatch') {
-        const body = await readJson<{ dryRun?: boolean }>(req);
+        const body = asObjectBody<{ dryRun?: boolean }>(await readJson(req));
         const payloads = previewDispatch(grants, listWebhooks(), lang, now);
         if (body.dryRun !== false) {
           json(res, 200, { dryRun: true, payloads });
@@ -475,10 +585,15 @@ export function createServer(_options: ServerOptions = {}): http.Server {
   return server;
 }
 
-/** Start the API server; resolves when listening. */
+/**
+ * Start the API server; resolves when listening.
+ * Default bind is loopback (T-010/HD-007: the API is an internal sidecar until
+ * a public deployment model is decided); override with `--host`, the
+ * `host` option or `SALESOS_GRANTS_HOST`.
+ */
 export function startServer(options: ServerOptions = {}): Promise<http.Server> {
   const port = options.port ?? Number(process.env.PORT ?? 3000);
-  const host = options.host ?? '0.0.0.0';
+  const host = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
   const server = createServer(options);
   return new Promise((resolve, reject) => {
     server.once('error', reject);

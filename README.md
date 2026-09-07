@@ -34,7 +34,7 @@ Vid git-beroende (`npm i github:GuyverX2/salesos-grants`) bygger `prepare`-stege
 
 Öppna repot i VS Code ("File → Open Folder…") — `.vscode/` innehåller:
 
-- **F5** = bygg + starta API:et med debug på `http://0.0.0.0:3100` (servern binder 0.0.0.0 och skriver ut sin adress — webbläsaren öppnar den)
+- **F5** = bygg + starta API:et med debug på `http://127.0.0.1:3100` (servern binder loopback som standard och skriver ut sin adress — webbläsaren öppnar den; `--host 0.0.0.0` exponerar vid behov)
 - **Task: build / test** (`Ctrl+Shift+B`, `Terminal → Run Task…`)
 - Två CLI-debugprofiler (matcha exempelbolag / generera utkast)
 - Rekommenderade tillägg föreslås automatiskt (GitLens m.fl.)
@@ -94,6 +94,14 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
 
+### API-säkerhet (T-010 / HD-007: intern sidecar)
+
+- Felkoder: felaktig JSON → `400`, icke-objekt-body eller ofullständig `company`-profil (`id`/`name`/`country`) → `400`, okänt `lang` → `400` på `/v1/*` (konsolens `/` behåller sv-fallback), saknad/fel `x-api-key` → `401`, okänt bidrag/företag → `404`, för stor body → `413`.
+- Body-gräns: 1 MiB som standard, via `SALESOS_GRANTS_MAX_BODY_BYTES` (byte).
+- CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
+- API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
+- Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
+
 Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och
 enkelpråkiga där `lang` valts.
 
@@ -107,7 +115,8 @@ enkelpråkiga där `lang` valts.
   på ett enda ställe: `src/engine/geo.ts`.
 - Regionala villkor kan uttryckas som hård `eq` mot `CompanyProfile.region` (t.ex.
   `Västra Götaland`). Saknas region blir utfallet `unknown`; fel region blir `ineligible`.
-  Göteborgsområdets eventuella VGR-exklusion är **inte** kodad förrän HD-005 Q6 besvarats.
+  Äldre VGR-texter nämnde en Göteborgsområdesexklusion, men den syns inte på 2026-sidan;
+  motorn exkluderar därför inte Göteborg utan visar en `watchFor`-notis.
 - Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal,
   sträng mot sträng), `countIn`/`includesAny` räknar distinkta partnerländer och kan
   exkludera sökandens eget land (`excludeApplicantCountry`).

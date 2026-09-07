@@ -67,7 +67,8 @@ Regionvillkor kodas som vanliga `EligibilityRule`-poster med `field: "region"`,
 `op: "eq"` och ett exakt strängvärde, t.ex. `"Västra Götaland"`. Regeln kan vara
 `hard`: fel region gör bidraget `ineligible`, saknad region gör det `needs-review`.
 VGR-checkarna använder detta för arbetsställe i Västra Götaland. Göteborgsområdets
-eventuella exklusion (HD-005 Q6) är fortfarande Human-pending och är inte kodad.
+äldre exklusionsnotis är inte kodad: 2026-sidan nämner den inte (HD-005 Q6,
+2026-09-07). En notis ligger i båda VGR-posternas `watchFor`; verifiera vid ansökan.
 
 ### Implicit geografiregel (T-006)
 
