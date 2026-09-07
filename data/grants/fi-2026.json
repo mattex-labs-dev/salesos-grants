@@ -1,0 +1,77 @@
+{
+  "grants": [
+    {
+      "id": "fi-sprint-grant-2026",
+      "provider": "Business Finland",
+      "name": {
+        "sv": "Sprint Grant – tillväxtbidrag för små finska företag",
+        "en": "Sprint Grant – growth funding for small Finnish companies"
+      },
+      "summary": {
+        "sv": "De minimis-bidrag på 75 000–100 000 EUR (75 % av godtagbara kostnader; projektets uppskattade kostnad 100 000–133 334 EUR) till små finländska företag som utvecklar innovativa lösningar för internationella marknader. Sprint ersätter den stängda Tempo-callen och har kontinuerlig ansökan från 1 september 2026 med fortlöpande behandling och beslut. Bidraget behöver inte betalas tillbaka och minst två tredjedelar av projektkostnaden måste vara forskning och utveckling.",
+        "en": "De minimis grant of EUR 75,000–100,000 (75% of eligible costs; the project's estimated cost EUR 100,000–133,334) for small Finnish companies developing innovative solutions for international markets. Sprint replaces the closed Tempo call and has a continuous application period from 1 September 2026 with ongoing processing and decisions. The grant does not need to be repaid and at least two-thirds of the project cost must be research and development."
+      },
+      "type": "national",
+      "geography": ["FI"],
+      "amount": {
+        "min": 75000,
+        "max": 100000,
+        "currency": "EUR",
+        "note": {
+          "sv": "Projektets uppskattade kostnad ska vara 100 000–133 334 EUR och Business Finland täcker 75 % av godtagbara kostnader, vilket ger 75 000–100 000 EUR i bidrag. 70 % betalas ut i förskott till företag yngre än fem år (utan koncernbolag som är fem år eller äldre); i övriga fall betalas hela bidraget ut efter projektets slut.",
+          "en": "The project's estimated cost must be EUR 100,000–133,334 and Business Finland covers 75% of eligible costs, giving a grant of EUR 75,000–100,000. 70% is paid in advance to companies under five years old (with no group companies aged five or older); in other cases the entire grant is paid after the project ends."
+        }
+      },
+      "fundingRate": 0.75,
+      "applicationWindow": {
+        "opens": "2026-09-01",
+        "timeZone": "Europe/Helsinki",
+        "note": {
+          "sv": "Kontinuerlig call från 1 september 2026 – ansökningar behandlas och beslut fattas fortlöpande. Registrera företaget i My Business Finland, fyll i bakgrundsuppgifterna och boka möte med en Business Finland-expert; ansökan lämnas in först efter mötet via den digitala finansieringstjänsten.",
+          "en": "Continuous call from 1 September 2026 – applications are processed and decisions made on an ongoing basis. Register the company with My Business Finland, fill in the background information and schedule a meeting with a Business Finland expert; the application is submitted only after the meeting via the online funding service."
+        }
+      },
+      "eligibility": [
+        {
+          "id": "fi-small-employees",
+          "field": "employees",
+          "op": "lt",
+          "value": 50,
+          "severity": "hard",
+          "label": {
+            "sv": "Litet företag enligt EU-definitionen: färre än 50 anställda",
+            "en": "Small company per the EU definition: fewer than 50 employees"
+          }
+        },
+        {
+          "id": "fi-small-financials",
+          "field": "derived.revenueOrBalance",
+          "op": "lte",
+          "value": 10000000,
+          "currency": "EUR",
+          "severity": "soft",
+          "label": {
+            "sv": "Litet företag enligt EU-definitionen: årsomsättning eller balansomslutning högst 10 M€ (kräver EUR-uppgifter i profilen)",
+            "en": "Small company per the EU definition: annual turnover or balance sheet total not exceeding EUR 10M (requires EUR figures in the profile)"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar små finländska aktiebolag i ett tidigt skede som validerar teknisk genomförbarhet, kundbehov och marknadspotential för en lösning med tydlig internationell konkurrensfördel – och som behöver bygga underlag för privat kapital och större FoU-projekt.",
+        "en": "Fits small Finnish limited companies at an early stage validating the technical feasibility, customer need and market potential of a solution with a clear international competitive advantage – and that need to build the basis for private investment and larger R&D projects."
+      },
+      "watchFor": {
+        "sv": "Förutsättningar vid anhängiggörandet: finländsk Business ID, aktiebolag som verkar i Finland, minst 50 000 EUR eget kapital på balansräkningen (inbetalt kontant; tidigare beviljad finansiering räknas, och signerade investeringsåtaganden kan godtas), tillräcklig likviditet (för ett fullskaligt projekt på 133 334 EUR krävs 63 334 EUR för företag under fem år med förskottsbetalning, annars 133 334 EUR) samt ett team på minst två personer i Finland där minst en arbetar heltid. Företag yngre än fem år får inte tidigare ha bevilgats Sprint-, Tempo-, FoU-, Young Innovative Companies- eller Deep Tech Accelerator-finansiering (samma hinder gäller för alla bolag avseende samma lösning); företag fem år eller äldre ska sikta på en betydande omläggning av verksamheten baserad på innovation. De minimis-ramen för koncernen får inte vara överskriden, och lösningen måste kräva betydande fortsatt FoU efter Sprint-projektet. Uteslutna bland annat: enskilda näringsidkare, handels- och kommanditbolag, kooperativ, ideella organisationer och stiftelser, på Åland registrerade bolag utan fast driftställe och verksamhet på fastlandet samt primärproduktion inom jordbruk, fiske och vattenbruk. Upphandlingar får göras först när ansökan blivit anhängig; upphandlingslagen gäller vid anskaffningar på minst 60 000 EUR exkl. moms.",
+        "en": "Prerequisites when the application becomes pending: a Finnish Business ID, a limited liability company operating in Finland, at least EUR 50,000 of equity on the balance sheet (paid in in cash; previously received funding counts, and signed investment commitments can be accepted), sufficient financial resources (for a full-scale EUR 133,334 project, EUR 63,334 is required for companies under five years old with advance payment, otherwise EUR 133,334) and a team of at least two people in Finland with at least one working full-time. Companies under five years old must not previously have been granted Sprint, Tempo, R&D, Young Innovative Companies or Deep Tech Accelerator funding (the same obstacle applies to all companies regarding the same solution); companies five years old or over must aim for a significant change of direction based on innovation. The group's de minimis quota must not be exceeded, and the solution must still require significant further R&D after the Sprint project. Excluded include sole proprietors, general and limited partnerships, cooperatives, non-profit organisations and foundations, companies registered in the Åland Islands without a permanent establishment and operations in mainland Finland, and primary production in agriculture, fisheries and aquaculture. Procurements may be made only once the application has become pending; the Act on Public Procurement applies to purchases of at least EUR 60,000 excluding VAT."
+      },
+      "fitTags": ["startup", "innovation", "internationalisering", "mvp", "fou", "sme"],
+      "phase": 1,
+      "url": "https://www.businessfinland.fi/en/services/funding/calls/2026/ongoing-sprint-grant-funding/",
+      "sources": [
+        "https://www.businessfinland.fi/en/services/funding/calls/2026/ongoing-sprint-grant-funding/",
+        "https://www.businessfinland.fi/en/whats-new/news/2026/what-do-business-finlands-funding-services-look-like-at-the-beginning-of-2026/"
+      ],
+      "checkedOn": "2026-09-07"
+    }
+  ]
+}

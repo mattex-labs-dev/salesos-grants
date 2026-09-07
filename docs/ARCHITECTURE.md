@@ -139,12 +139,16 @@ Verifierat infört via PR #2–#7 och PR #4-merge `a84cd6e`:
 - [x] Regionvillkor via strikt sträng-`eq` — T-019. Göteborgsexklusion är inte kodad enligt HD-005 Q6.
 - [x] T-021:s två godkända septemberposter; katalogen har 16 poster.
 - [x] DK/NO/FI-källutredning och HD-012-beslut — T-020/T-023.
+- [x] T-029:s fullmodellkrav (DKK/NOK, fail-closed monetära regler, IANA-window-zoner)
+      är MERGED via PR #8; katalogen har nu **20 poster** med T-024:s första nordiska
+      batch: DK Innobooster, NO Innovasjonskontrakter + SkatteFUNN, FI Sprint.
 
 Canonical prioritering finns endast i `TASKS.md`:
 
-- **T-029 READY:** strukturerad DKK/NOK- och lokal profilekonomi, fail-closed monetära
-  jämförelser och valfri window-tidszon.
-- **T-024 BLOCKED:** första DK/NO/FI-katalograderna får kodas först efter T-029.
+- **T-024 REVIEW:** första DK/NO/FI-katalograderna är kodade enligt HD-012-shortlisten
+  och väntar på Human fakta-granskning i PR.
+- **T-029 DONE (PR #8):** strukturerad DKK/NOK- och lokal profilekonomi, fail-closed
+  monetära jämförelser och valfri window-tidszon.
 - **T-014 BLOCKED av HD-014:** riktig SalesOS host/CRM-kanal; dagens filstate är inte den integrationen.
 - **T-016/T-017/T-018:** fler språk, AI-autofyll och outcome-kalibrering kräver fortsatt produkt-/databeslut.
 - **T-031/T-032:** runtime-durability respektive outbound webhook-säkerhet före produktionsbruk.

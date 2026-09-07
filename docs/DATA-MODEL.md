@@ -23,6 +23,17 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `phase` | 1\|2\|3 | Redaktionell rekommendation: nu / i vinter / långsiktigt |
 | `url`, `sources`, `checkedOn` | — | Officiell länk, källor och senaste kontroll datum |
 
+#### Katalogfil-layout (HD-012 / T-024)
+
+`data/grants/` läses i sin helhet: `2026.json` behåller svenska nationella/regionala
+poster **och** delade EU-program; nationella per-land-poster ligger i
+`dk-2026.json`, `no-2026.json` och `fi-2026.json`. Delade EU-program (Eurostars,
+EIC, Horisont m.fl.) dupliceras aldrig till landfiler. `loadGrants()` validerar
+varje rad och kräver unika `id` mellan alla filer. Landfilerna använder strukturerade
+lokala valutor (`amount.currency` = `DKK`/`NOK`), valuta-taggade monetära regler
+mot `localFinancials` och per-fönster IANA-zoner (`Europe/Copenhagen`,
+`Europe/Oslo`, `Europe/Helsinki`) — aldrig FX-omräkning eller note-only-genvägar.
+
 #### Datumsemantik för `applicationWindow` (T-002 / T-029 / R-10)
 
 `opens` och `closes` är **kalenderdatum i fönstrets lokala tidszon**: `opens`

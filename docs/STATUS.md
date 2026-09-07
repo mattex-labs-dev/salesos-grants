@@ -2,6 +2,19 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — PR #8 merged; T-024 first Nordic batch encoded; PR #9 open
+
+| Item | State |
+|---|---|
+| Merge reconciliation | PR #8 is **MERGED** to `main` (`2dc7f37`): T-030, T-029, T-031, T-033, T-034 are DONE. Baseline re-verified on the fresh session branch `arena/01a07d4b-salesos-grants`: 119/119 + smoke in UTC, Europe/Stockholm, Pacific/Auckland. BL-015 closed (T-029 prerequisite merged). |
+| T-024 encoding | HD-012 first shortlist added as country files: `dk-2026.json` (Innobooster 200k–5M DKK, 35 %, period 4 window 2026-08-20→2026-10-15 Europe/Copenhagen), `no-2026.json` (Innovasjonskontrakter min 1M NOK rolling; SkatteFUNN 19 %, 1–48 months, rolling with 1 Sep guarantee note, Europe/Oslo), `fi-2026.json` (Sprint 75k–100k EUR, 75 %, continuous from 2026-09-01, Europe/Helsinki). `2026.json` and all 16 established rows untouched. |
+| Fact stewardship | All four primary pages re-fetched 2026-09-07; the two binding Innobooster guideline PDFs read (closing the WP1 gap); new confirmed facts encoded (SkatteFUNN latest project start 31 Dec 2026, IN 45 % small-company share + ≥20 % pilot contribution, BF team/equity prerequisites, DK 750 DKK hour rate + 32/36/32 theme split). |
+| Model usage | Structural DKK/NOK/EUR amounts, EUR-tagged soft SMV financial rules (fail-closed on missing/mismatched currency block; OR-semantics never yields false ineligible), hard headcount rules where categorical, per-window IANA zones. No FX, no note-only workarounds. |
+| Verification | New `test/nordic-catalog.test.mjs` 11/11; `test/match.test.mjs` P-5 histogram updated (ineligible 1 → 5) with justification; full `npm test` **130/130** under UTC, Europe/Stockholm and Pacific/Auckland; `npm ci` + build clean; `node lib/cli.js list` OK; secret scan clean. |
+| Commit/PR | Product + governance on `arena/01a07d4b-salesos-grants`; PR #9 open for **Human facts review** (per-row fact table in the PR description). T-024 → REVIEW. |
+| External CI | BL-014 zero-step Actions failures remain external/admin-level; local gates all green. |
+| Queue | After T-024: no implementation task READY. Nordic second batch needs new sourcing + Human facts review; T-032/T-014 await HD-014; T-018 needs T-014; T-016/T-017 need product scope. |
+
 ## 2026-09-07 — T-034 deterministic strategy/reporting complete; PR #8 open
 
 | Item | State |
