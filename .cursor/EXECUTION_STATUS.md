@@ -37,7 +37,7 @@ Result: node-test 50/50 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 
 - `npm run build && npm test` → 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
 - TZ matrix green: UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney → 62/0/0 each + legacy smoke.
-- Pushed merge commit `4464dbd` to `origin/arena/01a0744e-salesos-grants`; PR #4 is open and `MERGEABLE`. GitHub Actions still reproduces BL-014 at job-launch level on head `4464dbd`: push run `34074315060`, PR run `34074316536`; GitGuardian passes.
+- Pushed merge commit `4464dbd` plus governance status to `origin/arena/01a0744e-salesos-grants`; PR #4 is open and `MERGEABLE`. GitHub Actions continues to reproduce BL-014 at job-launch level on refreshed PR #4 heads; GitGuardian passes. See PR #4 checks for the newest run IDs.
 
 ## Current queue expectation
 
