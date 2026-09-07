@@ -31,7 +31,7 @@ are closed.
    `origin/arena/01a0744e-salesos-grants`, then merge `origin/main` and resolve conflicts before any
    new task.
 2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-024.
-3. If no Human decision has changed, pick the first `READY` task in numeric order. T-028 is now IN_PROGRESS; no additional READY task is defined in this register reset.
+3. If no Human decision has changed, pick the first `READY` task in numeric order. T-028 is now in REVIEW; no additional READY task is defined in this register reset.
 4. Do **not** start T-014/T-016/T-017/T-018/T-024 while their blocker/decision column is still open.
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for the current Arena integration unless
    its GitHub permissions change.
@@ -69,7 +69,7 @@ are closed.
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
 | T-026 | SalesOS host/CRM contract decision pack | REVIEW | Arena | Human | T-010, T-015 | — | this branch / PR #4 | Decision pack added at `docs/design/salesos-host-contract.v1.md`; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | REVIEW | Arena | Arena/Human facts review | — | — | this branch / PR #4 | Added docs-only watchlist at `docs/design/september-watchlist-2026-09.md`; no active grants. |
-| T-028 | Catalog freshness and rollover report | IN_PROGRESS | Arena | Arena | T-005 | — | this branch | Docs/report-only audit of `checkedOn`, imminent/closed windows, recurring-window gaps; no data changes without Human fact approval. |
+| T-028 | Catalog freshness and rollover report | REVIEW | Arena | Arena | T-005 | — | this branch / PR #4 | Added report at `docs/design/catalog-freshness-2026-09.md`; no catalog data changes. |
 
 ---
 
@@ -154,13 +154,14 @@ are closed.
 
 ### T-028 — Catalog freshness and rollover report
 
-- **State:** IN_PROGRESS · **Owner:** Arena · **Review:** Arena
+- **State:** REVIEW · **Owner:** Arena · **Review:** Arena
 - **Scope:** Audit the current catalog as data, without changing it: `checkedOn` ages, windows closing within 30/60/90 days, already-closed windows, recurring-window notes and source-review priorities.
+- **Evidence:** docs commit `2dccf40`; required reset/install/test leg and post-report `npm test` were both 62/0/0 + smoke.
 - **Acceptance criteria:**
-  - [ ] Produce `docs/design/catalog-freshness-2026-09.md` or equivalent.
-  - [ ] Use `loadGrants()` rather than raw `JSON.parse(data/grants/2026.json)`.
-  - [ ] Report-only: no catalog facts changed without Human confirmation.
-  - [ ] Include command/evidence that the report script/probe ran on the current catalog.
+  - [x] Produce `docs/design/catalog-freshness-2026-09.md` or equivalent.
+  - [x] Use `loadGrants()` rather than raw `JSON.parse(data/grants/2026.json)`. Evidence: report §Probe evidence.
+  - [x] Report-only: no catalog facts changed without Human confirmation. Evidence: only docs/governance files touched; no `data/grants/**`.
+  - [x] Include command/evidence that the report script/probe ran on the current catalog. Evidence: report §Probe evidence and local `npm test`.
 
 ---
 

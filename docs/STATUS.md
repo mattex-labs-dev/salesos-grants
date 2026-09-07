@@ -2,6 +2,16 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-028 catalog freshness report prepared
+
+| Item | State |
+|---|---|
+| Task | T-028 picked after T-027 moved to REVIEW; report-only catalog audit. |
+| Deliverable | Added `docs/design/catalog-freshness-2026-09.md` using `loadGrants()` evidence: 16/16 rows have `sources` + `checkedOn`, all checked within 3 days, 3 rows close within 7 days, 10 rows are rolling/no-window, and no row is stale >30/60/90 days. |
+| Governance | T-028 moved to REVIEW. No additional READY task is defined in the v2 register; blocked work remains gated by HD-012/HD-014/BL-015/BL-014. |
+| Verification | Required reset/install/test leg before work and post-report `npm test` both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
+| Data policy | No `data/grants/**` changes; any future source/date correction still needs source evidence and Human approval. |
+
 ## 2026-09-07 — T-027 September watchlist prepared
 
 | Item | State |

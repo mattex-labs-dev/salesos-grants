@@ -74,3 +74,6 @@ Result: node-test 62/62 pass, 0 fail, 0 todo + legacy smoke green (16 grants).
 
 - Claimed T-028 from the v2 queue after T-027 moved to REVIEW.
 - Scope is report-only catalog freshness/rollover analysis using `loadGrants()`; no grant-data changes.
+- Generated `docs/design/catalog-freshness-2026-09.md` from a `loadGrants()`/`computeUrgency()` probe: 16 rows, sources+checkedOn complete, 3 urgent closers, 10 rolling/no-window rows, 0 stale >30/60/90 days.
+- T-028 deliverable is ready for REVIEW update; no `data/grants/**` changes.
+- Post-freshness-report `npm test` is green: 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
