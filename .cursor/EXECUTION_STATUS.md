@@ -9,14 +9,14 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena (session `01a078e3`) |
-| Task | T-020 WP2 + governance refresh |
+| Task | T-020 WP2 + WP3 + governance refresh |
 | Branch | `arena/01a078e3-salesos-grants` |
 | Mode | merge `origin/main`, continue queue in order, docs-only investigation |
 
 ## Working notes
 
 - `origin/main` advanced to `9e0e4f9` (PR #6 merged) after the previous governance-only push.
-- This branch is being refreshed by merging `origin/main` and then continuing **T-020 WP2** (`docs/design/d11-sources-no.md`).
+- This branch was refreshed by merging `origin/main` and then continuing **T-020 WP2/WP3** (`docs/design/d11-sources-no.md`, `docs/design/d11-sources-fi.md`).
 - GitHub Actions / billing remains BL-014, but the Human explicitly instructed: continue the queue and ignore that as a stop signal.
 
 ## Verification (this session)
@@ -29,5 +29,5 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 
 ## Handoff
 
-- Next in-order step after WP2 is **WP3 Finland** unless Human redirects.
+- Next in-order step after WP3 is **WP4 / HD-012** unless Human redirects.
 - HD-012 still blocks any `data/grants/{dk,no,fi}-2026.json` encoding.

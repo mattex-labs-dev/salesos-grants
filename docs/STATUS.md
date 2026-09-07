@@ -2,18 +2,19 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
-## 2026-09-07 — Arena session `01a078e3`: T-020 WP2 Norge + branch refreshed to current `main`
+## 2026-09-07 — Arena session `01a078e3`: T-020 WP2 Norge + WP3 Finland, branch refreshed to current `main`
 
 | Item | Value |
 |---|---|
 | Branch / base | `arena/01a078e3-salesos-grants`, refreshed by merging `origin/main` = **`9e0e4f9`** (PR #6 merged after the previous governance-only push). |
 | Queue decision | Per Human instruction (**ignore GitHub Actions/billing as a stop signal**), next in-order work continued under **T-020** rather than pausing on BL-014. |
-| Scope | **WP2** delivered: `docs/design/d11-sources-no.md`. **No** `data/grants/` edits, no schema edits, no invented catalog facts. |
+| Scope | **WP2 + WP3** delivered: `docs/design/d11-sources-no.md` and `docs/design/d11-sources-fi.md`. **No** `data/grants/` edits, no schema edits, no invented catalog facts. |
 | Norway findings | Strong first NO candidates documented from primärkällor: **Innovasjon Norge innovasjonskontrakter** (rolling, min 1 MNOK, pilotkundssamarbete) and **SkatteFUNN** (`type: tax`, 19 %, guarantee date 2026-09-01, rolling call). **Forskningsrådet IPN industri og tjenestenæringer 2026** documented as a plausible third NO row, but not default in the first batch because partner/FoU-supplier logic is harder to encode safely. |
+| Finland findings | **Business Finland Sprint** documented from the active call opened 2026-09-01 and positioned as the first FI flagship. **Tempo** is explicitly closed and must not be resurrected from old guides. `yrityksen kehittämisavustus` is documented as a **regional** FI path, not a falsely national one. |
 | Guardrails kept | Altinn marked as **index only**; NORSIS remains **closed as a source**; HD-012 / BL-015 still block only WP5/WP6 (schema + encoding), not the source-sheet investigation track. |
-| Verification | Post-merge local verification rerun this session after conflict resolution: `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` — green. |
-| PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifact (WP2). |
-| Next | **WP3 Finland** (`docs/design/d11-sources-fi.md`) unless Human redirects. |
+| Verification | Post-merge local verification rerun this session after conflict resolution: `npm ci --silent`, `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` — green. |
+| PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifacts (WP2 + WP3). |
+| Next | **WP4 / HD-012** decision point, then WP5 schema-only or WP6 first encoded rows depending on the Human’s answers. |
 
 ## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
 
