@@ -2,6 +2,27 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
+
+| Item | Value |
+|---|---|
+| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 |
+| T-015 local | `fireDispatch` retries 429/5xx (3 attempts); other 4xx not retried |
+| Verification | `tsc` clean; `npm test` **62/62** + smoke |
+| Still Human | Merge PR #6 (and close/merge PR #4); BL-014 Actions; HD-005 Q6; T-014 host channel; T-016/T-017/T-018 outcomes |
+
+## 2026-09-06 — Arena session `01a073a4`: T-009 + T-010 implemented (REVIEW); HD-002/006/007/008 recorded; tree-synced to `main` = `0278e33`
+
+| Item | Value |
+|---|---|
+| Baseline | This branch was cut from `51596ad`, but `origin/main` has since moved to `0278e33` (PR #3 merged: T-002…T-012 REVIEW, v0.3.0) — which is a NEW unrelated root (same rewrite pattern as BL-010). Synced via tree copy (`git read-tree --reset -u origin/main`), no history merge, no force-push. Local implementation work (T-009/T-010) committed on top. Human: please confirm the rewrite was intentional (HD-009(1) said the tooling was retired) |
+| HD outcomes (Human "godkänn allt" 2026-09-06) | **HD-002** git-dependency + `prepare` (already on `main`); `web/` stays out of the npm package → BL-013(3) closed. **HD-006** delete publish script → T-009. **HD-007** internal sidecar → T-010. **HD-008** standalone is the product; host runs on a Hetzner VPS (code location unknown) |
+| T-009 | `scripts/publish-github.sh` removed (`git rm`); README has no publish flow; AGENTS.md rule 6 updated → REVIEW (PR to be opened from this branch) |
+| T-010 | 400 (bad JSON / non-object body / incomplete profile / unknown lang on `/v1/*`), 401 (`x-api-key` on `/v1/*` when set), 413 (1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES`), CORS env (`SALESOS_GRANTS_CORS_ORIGIN`, default `*`), `--host` + `127.0.0.1` default (`SALESOS_GRANTS_HOST`); 9 new tests in `test/api.test.mjs`; README "API-säkerhet" subsection; deploy script NOT re-landed (production = Human); `deploy/*.service` no longer exists (bind AC ticked with that caveat) → REVIEW |
+| T-019 | NOT reimplemented here (one owner per task): PR #4 (`arena/01a0744e`, other session) implements it; its CI red = BL-014 infra, verified green locally in a detached worktree (`npm test` 50/50 + smoke). Awaiting Human merge of PR #4 |
+| Verification (this session) | `tsc` clean; `node --test test/*.test.mjs` **59/59** × 5 TZ (`UTC`, `Europe/Stockholm`, `Pacific/Auckland`, `Etc/GMT-14`, `Etc/GMT+12`); `test/smoke.test.mjs` green × 2 TZ; CLI smoke (`list`, `match example-sme.json`) green. New tests caught + fixed 2 real bugs (strict-`lang` throw outside `try` → hung socket; 413-via-`destroy` → client ECONNRESET) |
+| T-014…T-018 | Still BLOCKED (unchanged): partially delivered via PR #2; remainder needs product/host/external inputs (T-017 credentials, T-018 outcome data, T-016 translations, T-014/015 host decisions) |
+| Pending Human | Merge PR #4 (T-019); merge this branch PR (T-009/T-010); HD-005 Q6 (VGR e-mail); BL-014 (Actions settings/billing/rerun); HD-004 required checks; confirm `main` rewrite intentional |
 ## 2026-09-06 (pm) — Arena session `01a07461`: T-020 WP1 källblad DK
 
 | Item | Value |

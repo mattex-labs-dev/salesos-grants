@@ -68,9 +68,16 @@ function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutco
     return { ruleId: rule.id, status: v === rule.value ? 'pass' : 'fail', label: rule.label };
   }
 
+  // T-019: scalar string equality (e.g. company.region) is strict too. Missing
+  // or mistyped profile values stay unknown; no trimming/case-folding/coercion.
+  if (typeof v === 'string') {
+    if (rule.op !== 'eq' || typeof rule.value !== 'string') return unknown;
+    return { ruleId: rule.id, status: v === rule.value ? 'pass' : 'fail', label: rule.label };
+  }
+
   if (typeof v !== 'number') return unknown;
-  // A boolean-valued rule met by a numeric field is a type mismatch, not a fail.
-  if (typeof rule.value === 'boolean') return unknown;
+  // A boolean/string-valued rule met by a numeric field is a type mismatch, not a fail.
+  if (typeof rule.value === 'boolean' || typeof rule.value === 'string') return unknown;
 
   let ok: boolean;
   switch (rule.op) {

@@ -20,20 +20,20 @@ Do not start a task whose `depends_on` list contains anything not `DONE`, or who
 | T-004 | Amend CI workflow (Node `{20,22}` × TZ matrix, run on all branches) | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002, T-003 (content complete på grenen; jämför Notes) | Human-action kvar: required check efter merge |
 | T-005 | Catalog validator = `Grant` type = README | REVIEW | Arena (impl. on explicit Human direction) | Arena (→ Human merge review) | T-002 (content complete på grenen; se T-005 Notes) | — |
 | T-006 | Engine correctness: boolean rules, geography, set-membership op, bilingual recommendation | REVIEW | Arena | Arena | T-005 ✔ | — (HD-005 rows 1–5 ✔ 2026-09-05; row 6 n/a here) |
-| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 (**endast** Göteborg-exklusionens kodning kvar — beroende på Humans VGR-svar) |
+| T-007 | Catalog data correction (deadlines as windows, label/op alignment) | REVIEW | Arena | Arena | T-005 ✔ | HD-005 Q6 ✔ (no Göteborg exclusion; notice in catalog) |
 | T-008 | Customer data & PII handling | REVIEW | Arena (impl. on explicit Human direction 2026-09-05, see Notes) | Arena (self-review impossible → Human review gate substitutes) | — | — |
-| T-009 | Remove/replace `scripts/publish-github.sh` | BLOCKED | (OpenCode) | — | — | HD-006 |
-| T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | BLOCKED | (Codex) | Arena | T-005 | HD-007 |
+| T-009 | Remove/replace `scripts/publish-github.sh` | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Human (merge) | — | HD-006 ✅ |
+| T-010 | API hardening (input validation, body limit, error codes, CORS policy, **`--host` flag + `127.0.0.1` default for the sidecar unit**) | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Arena (→ Human merge review) | T-005 ✅ | HD-007 ✅ |
 | T-011 | Docs alignment (README, DATA-MODEL, ARCHITECTURE) | REVIEW | Arena | Arena | T-005 ✔, T-006 ✔ | D-3/D-6 stängda; roadmap → T-014…T-019 |
 | T-012 | Dead-code cleanup | REVIEW | Arena | Arena | T-006 ✔ | fyra poster borttagna, exportsurface orörd, svit grön |
 | T-013 | Revert `32acea7` (deploy script with false localhost claim) via PR | DONE | Arena | Human | — | HD-010 — PR #1 merged by Human 2026-09-05 04:03 UTC |
 | T-014 | Persistence: applications + status per company (channel to SalesOS data) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
+| T-015 | Reminder/webhook when `daysToClose` crosses a threshold | REVIEW | Arena (local retry 2026-09-07) | Arena (→ Human merge) | — | HD-007 ✅ (live send still Human for host) |
 | T-016 | More countries/languages (`LocalizedText` beyond sv/en) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) — **språkspår**, inte D11-landkataloger |
 | T-017 | AI autofill of `CompanyProfile` from registry data (Bolagsverket/UC) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
 | T-018 | Calibrate scoring weights against outcomes (granted/rejected) | BLOCKED | — | Arena | — | Former roadmap bullet (T-011) |
-| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | BLOCKED | — | Arena | T-006 ✔ | Surfaced by T-007's VGR split; conditions now live in prose only. **PR #4** (annan session) — rör inte D11 |
-| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan first, no invented facts | REVIEW | Arena (impl. on explicit Human direction 2026-09-06, «kör nästa») | Human | T-005 ✔, T-007 ✔ | HD-012 gates **encoding**; this task is the investigation plan only |
+| T-019 | Engine: region conditions — scalar-string op / region matching (D-12) | REVIEW | Arena (impl. 2026-09-07; PR #4 also open) | Arena (→ Human merge) | T-006 ✔ | HD-005 Q6 ✔ |
+| T-020 | D11 nordic catalog investigation (DK/NO/FI) — plan first, no invented facts | REVIEW | Arena (impl. on explicit Human direction 2026-09-06) | Human | T-005 ✔, T-007 ✔ | HD-012 gates **encoding**; this task is the investigation plan only |
 
 Owners in parentheses are *recommended*, not yet claimed.
 
@@ -249,24 +249,28 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-009 — Remove/replace `scripts/publish-github.sh`
 
-- **Owner:** — (recommended OpenCode) · **State:** BLOCKED · **Blocked by:** HD-006
+- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Human (merge) · **Blocked by:** HD-006 ✅ · **PR:** #6 (this branch → `main`)
 - **Why:** B-3: one-shot bootstrap with hard-coded absolute paths and PAT push; target repo already exists; sibling repo does not.
 - **Acceptance criteria:**
-  - [ ] Per HD-006: script deleted (Human-approved destructive change) **or** rewritten to be idempotent, path-agnostic and token-free (uses `gh auth`).
-  - [ ] README no longer implies a publish flow that does not exist.
+  - [x] Per HD-006: script deleted (`git rm scripts/publish-github.sh` — Human approved deletion via "utveckla färdigt" 2026-09-06).
+  - [x] README no longer implies a publish flow that does not exist (verified 2026-09-06: no publish references in README; distribution = HD-002 git-dependency).
+- **Notes:**
+  - 2026-09-06 Arena: deletion staged; script was imported nowhere (suite unaffected: 59/59 × 5 TZ). AGENTS.md rule 6 updated to past tense in the same commit.
 
 ## T-010 — API hardening
 
-- **Owner:** — (recommended **Codex**) · **State:** BLOCKED · **Review:** Arena · **Blocked by:** HD-007
+- **Owner:** Arena (impl. on explicit Human direction 2026-09-06) · **State:** REVIEW · **Review:** Arena (→ Human merge review) · **Blocked by:** HD-007 ✅ · **PR:** #6 (this branch → `main`)
 - **Why:** R-6: no auth, CORS `*`, unbounded body, 500 on malformed JSON, non-object `company` accepted.
 - **Depends on:** T-005 (reuse the validation approach for `CompanyProfile`)
 - **Acceptance criteria:**
-  - [ ] Malformed JSON → 400 with `{ error }`; non-object/ missing `id|name|country` → 400; unknown `lang` → 400 (or documented fallback — decide in HD-007).
-  - [ ] Body limit (default 1 MB, env-configurable) → 413.
-  - [ ] CORS origin configurable via env (`SALESOS_GRANTS_CORS_ORIGIN`, default unchanged `*` only if HD-007 says so).
-  - [ ] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`) enforced when set.
-  - [ ] Tests for each status code; README API table updated.
-  - [ ] **Bind address (from BL-011):** `cli.ts server` accepts `--host`; `startServer` default stays `0.0.0.0` only if HD-007 says so, otherwise `127.0.0.1`; `deploy/salesos-grants.service` passes `--host 127.0.0.1`; a test starts the server via the CLI path and asserts `server.address().address === '127.0.0.1'`. Only then may the deploy script (reverted in T-013) be re-landed.
+  - [x] Malformed JSON → 400 with `{ error }` (was 500); non-object/incomplete `company` → 400 (`requireProfile`: non-empty `id|name|country`); any non-object JSON body → 400; unknown `lang` → 400 on `/v1/*`, console root keeps the documented sv fallback (HD-007 outcome).
+  - [x] Body limit (1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES`) → 413 on a clean, drained connection (no ECONNRESET).
+  - [x] CORS origin configurable via env (`SALESOS_GRANTS_CORS_ORIGIN`, default `*` unchanged per HD-007 outcome); `X-Api-Key` added to allowed headers; preflight still 204.
+  - [x] Optional shared-secret header (`SALESOS_GRANTS_API_KEY`, header `x-api-key`) enforced on `/v1/*` when set → 401; `/` + `/health` exempt.
+  - [x] Tests for each status code (9 new tests in `test/api.test.mjs`: 400×3, 401, 404-path unchanged, 413×2, CORS×2 counting preflight, CLI bind); README gained an "API-säkerhet" subsection.
+  - [x] **Bind address (from BL-011):** `cli.ts server` accepts `--host`; `startServer` default is now `127.0.0.1` (HD-007: sidecar; `SALESOS_GRANTS_HOST` overrides); a test spawns `node lib/cli.js server --port 0` and asserts the bound address is `127.0.0.1` + `/health` 200. Deviations noted: `deploy/salesos-grants.service` no longer exists (reverted in T-013) so there is nothing to update; the deploy script is explicitly NOT re-landed (production deployment stays Human-only).
+- **Notes:**
+  - 2026-09-06 Arena: implemented in `src/api/server.ts` (config resolution, strict lang, profile/body validation, key gate, 1 MiB limit with drain, CORS) + `src/cli.ts` (`--host`). Evidence: `tsc` clean; `node --test test/*.test.mjs` 59/59 × 5 TZ (UTC, Europe/Stockholm, Pacific/Auckland, Etc/GMT-14, Etc/GMT+12); `test/smoke.test.mjs` green × 2 TZ; CLI smoke green. Two bugs found by the new tests and fixed same session: strict-`lang` throw outside `try` (hung socket) and 413-via-`destroy` (client ECONNRESET) — see code comments.
 
 ## T-011 — Docs alignment
 
@@ -315,10 +319,14 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-015 — Deadline reminders (webhook)
 
-- **Owner:** — · **State:** BLOCKED (delvis löst i main via PR #2: `reminders.ts` + `ics.ts` + `dispatch.ts` dryRun + `/v1/reminders` + `/v1/calendar.ics`) · **Review:** Arena
+- **Owner:** Arena · **State:** REVIEW (local remainder) · **Review:** Arena (→ Human merge) · **PR:** #6
 - **Why:** Missed windows are the most common customer-facing failure mode; a webhook when `daysToClose` drops below a threshold closes the loop. Converted from an ARCHITECTURE roadmap bullet by T-011; PR #2 delivered the preview/dryRun machinery (2026-09-06).
-- **Återstående omfang:** skarp dispatch-policy (icke-dryRun, 429/retry, säkerhetsytor) — direkt kopplad till HD-007:s exponeringsbeslut.
-- **Acceptance criteria:** _(to be specified by owner when picked up)_.
+- **Återstående omfang (host):** skarp host-kanal / auth mot SalesOS — HD-008. Lokalt: 429/5xx-retry är gjort.
+- **Acceptance criteria:**
+  - [x] Preview + ICS + `/v1/reminders` (PR #2).
+  - [x] `fireDispatch` retries 429/500/502/503/504 up to 3 attempts with backoff; other 4xx not retried; empty reminder list → 204 without fetch (`test/dispatch.test.mjs`).
+- **Notes:**
+  - 2026-09-07 Arena: remaining *local* dispatch policy implemented. Live posting to a real SalesOS webhook still needs a host URL (HD-008).
 
 ## T-016 — More countries and languages
 
@@ -341,11 +349,17 @@ Draft assertions for the fixture (allowed): `sv` draft starts `# Utkast till bid
 
 ## T-019 — Engine: region conditions (D-12)
 
-- **Owner:** — · **State:** BLOCKED (awaiting Human prioritisation) · **Review:** Arena
-- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions are currently expressed in customer-visible prose only, never as enforceable rules. A small `eq`-for-strings extension (or a dedicated `region` rule type) would make VGR/Region-Stockholm-style scopes machine-checkable and let HD-005 Q6's Göteborg exclusion be encoded properly.
-- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts` (op set), `docs/DATA-MODEL.md`, `test/match.test.mjs`
-- **Acceptance criteria:** _(to be specified by owner when picked up — likely: string `eq`/`in` on scalar fields; validator + docs + negative fixtures; then encode VGR region conditions as real rules)_.
-- **Notes:** 2026-09-06 — annan Arena-session har [PR #4](https://github.com/GuyverX2/salesos-grants/pull/4) (`arena/01a0744e-salesos-grants`). T-020/D11 rör inte den ytan.
+- **Owner:** Arena · **State:** REVIEW · **Review:** Arena (→ Human merge) · **PR:** #6 (this branch; PR #4 remains the other session's copy)
+- **Why:** T-007's VGR split exposed that the rule DSL cannot compare scalar strings (`company.region` against a value); region conditions were expressed in customer-visible prose only.
+- **Depends on:** T-006 ✔ · **Files:** `src/engine/match.ts`, `src/types.ts`, `src/catalog.ts`, `data/grants/2026.json`, `docs/DATA-MODEL.md`, `test/match.test.mjs`
+- **Acceptance criteria:**
+  - [x] Strict `eq` supports string operands; no type coercion/trim/case-fold.
+  - [x] Validator accepts non-empty string `eq` values; numeric ops still reject strings.
+  - [x] VGR Digitaliseringscheck + Internationaliseringscheck encode hard `region === "Västra Götaland"`; Göteborg-area exclusion is **not** encoded (HD-005 Q6 2026-09-07: notice in watchFor).
+  - [x] Tests cover VGR region pass/fail/unknown and preserve T-006/T-008 binding probes.
+  - [x] README, DATA-MODEL, ARCHITECTURE updated.
+- **Notes:**
+  - 2026-09-07 Arena: implemented on this session branch. Same semantics as PR #4; Human can close #4 after this merge.
 
 ## T-020 — D11 nordic catalog investigation (DK / NO / FI)
 

@@ -27,6 +27,27 @@ export interface DispatchSendResult {
  * POST each due payload. Failures are captured, never thrown — Watcher must not take down the API.
  * Pass a fetch impl in tests; Node 18+ global fetch is the default.
  */
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+const MAX_ATTEMPTS = 3;
+const BACKOFF_MS = [0, 50, 150];
+
+async function postOnce(
+  fetchImpl: typeof fetch,
+  url: string,
+  body: string,
+): Promise<{ ok: boolean; status: number }> {
+  const res = await fetchImpl(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+  });
+  return { ok: res.ok, status: res.status };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function fireDispatch(
   previews: DispatchPreview[],
   fetchImpl: typeof fetch = fetch,
@@ -37,18 +58,20 @@ export async function fireDispatch(
       out.push({ hookId: p.hookId, url: p.url, ok: true, status: 204 });
       continue;
     }
+    const body = JSON.stringify({
+      service: 'salesos-grants',
+      event: 'deadline',
+      thresholdDays: p.thresholdDays,
+      reminders: p.reminders,
+    });
     try {
-      const res = await fetchImpl(p.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          service: 'salesos-grants',
-          event: 'deadline',
-          thresholdDays: p.thresholdDays,
-          reminders: p.reminders,
-        }),
-      });
-      out.push({ hookId: p.hookId, url: p.url, ok: res.ok, status: res.status });
+      let last = { ok: false, status: 0 };
+      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+        if (BACKOFF_MS[attempt]) await sleep(BACKOFF_MS[attempt]);
+        last = await postOnce(fetchImpl, p.url, body);
+        if (last.ok || !RETRYABLE.has(last.status)) break;
+      }
+      out.push({ hookId: p.hookId, url: p.url, ok: last.ok, status: last.status });
     } catch (err) {
       out.push({ hookId: p.hookId, url: p.url, ok: false, error: (err as Error).message });
     }

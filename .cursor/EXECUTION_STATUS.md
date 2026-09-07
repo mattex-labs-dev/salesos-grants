@@ -1,26 +1,6 @@
-# EXECUTION_STATUS — active session scratchpad
+# Execution status
 
-_Overwritten by the active implementation owner at the start of each session. History lives in
-`docs/STATUS.md` and `TASKS.md`, not here._
-
-## Session
-
-| Field | Value |
-|---|---|
-| Date | 2026-09-06 |
-| Agent | Arena (session `01a07461`) |
-| Task | T-020 WP1 — D11 källblad Danmark |
-| Branch | `arena/01a07461-salesos-grants` (PR #5) |
-| Mode | docs only; **no code / test / data changes** |
-
-## WP1 AC
-
-- [x] `docs/design/d11-sources-dk.md`
-- [x] Innobooster from primary pulje page (not hub «lukket»)
-- [x] SMV:Digital recorded as gap
-- [x] Eurostars not duplicated
-- [x] `data/grants/` untouched
-
-## Handoff
-
-Next «kör nästa» → WP2 källblad Norge. Encoding still gated by HD-012.
+| Date | 2026-09-07 |
+| Agent | Arena |
+| Tasks | Merging PR #6 (T-009/T-010/T-015/T-019 + HD-005 Q6 notice) onto main (includes T-020 from PR #5) |
+| Branch | arena/01a073a4-salesos-grants |

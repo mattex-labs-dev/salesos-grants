@@ -46,8 +46,10 @@ for (const [id, want] of BINDING) {
 test('example-sme: entries with no rules or satisfied soft rules stay eligible', () => {
   assert.equal(byId['fou-avdrag'].status, 'eligible');
   assert.equal(byId['edih-sverige'].status, 'eligible');
-  // DK partner satisfies the ÖKS partner rule today (exists); after T-006 via countIn
+  // DK partner satisfies the ÖKS partner rule via countIn; region in the fixture satisfies both VGR vouchers (T-019).
   assert.equal(byId['interreg-oks'].status, 'eligible');
+  assert.equal(byId['vgr-digitaliseringscheck'].status, 'eligible');
+  assert.equal(byId['vgr-internationaliseringscheck'].status, 'eligible');
 });
 
 test('unknown key figures -> needs-review (synthetic minimal profile)', () => {
@@ -56,6 +58,9 @@ test('unknown key figures -> needs-review (synthetic minimal profile)', () => {
   const minById = Object.fromEntries(minResult.matches.map((m) => [m.grantId, m]));
   assert.equal(minById['vinnova-innovativa-startups-2026'].status, 'needs-review');
   assert.equal(minById['eic-accelerator'].status, 'needs-review');
+  // T-019: missing region is a hard unknown for VGR vouchers, not a silent pass.
+  assert.equal(minById['vgr-digitaliseringscheck'].status, 'needs-review');
+  assert.equal(minById['vgr-digitaliseringscheck'].ruleOutcomes.find((o) => o.ruleId === 'vgdc-region').status, 'unknown');
   assert.ok(minResult.followUpQuestions.some((q) => q.sv.includes('FoU')), 'FoU follow-up expected');
   assert.ok(minResult.followUpQuestions.length >= 2, 'expected follow-up questions');
 });
@@ -92,7 +97,7 @@ const SE_ONLY = [
 // Proxy for the real engagement profile's rule-relevant fields (country SE,
 // consortiumSize 4, partners PL/LT/LV, no employees/revenue/trl known).
 const consortiumCo = {
-  id: 'consortium-co', name: 'Consortium Co', country: 'SE',
+  id: 'consortium-co', name: 'Consortium Co', country: 'SE', region: 'Västra Götaland',
   consortiumSize: 4, partnersCountries: ['PL', 'LT', 'LV'],
 };
 
@@ -116,7 +121,7 @@ test('P-1 (R-1): boolean eq — true fails (conditional), false passes, undefine
   assert.equal(matchGrant(startups, { ...base, foundedYear: 2010, distributedProfits: false }, 'sv', NOW).status, 'ineligible');
 });
 
-test('P-2 (R-2): geography enforced — DK company ineligible for all eight SE-only grants; EU/ÖKS scopes unaffected', () => {
+test('P-2/T-019: geography enforced; VGR region eq pass/fail/unknown', () => {
   const dk = matchGrants({ id: 'dk', name: 'DK Co', country: 'DK', employees: 3, revenue: 1000000 }, grants, 'sv', NOW);
   const by = Object.fromEntries(dk.matches.map((m) => [m.grantId, m]));
   for (const id of SE_ONLY) {
@@ -129,6 +134,27 @@ test('P-2 (R-2): geography enforced — DK company ineligible for all eight SE-o
   const nc = matchGrants({ id: 'nc', name: 'NoCountry Co' }, grants, 'sv', NOW);
   assert.ok(nc.matches.every((m) => m.ruleOutcomes.find((o) => o.ruleId === 'geography').status === 'unknown'));
   assert.ok(nc.matches.every((m) => m.status !== 'ineligible'));
+
+  const vgrIds = ['vgr-digitaliseringscheck', 'vgr-internationaliseringscheck'];
+  for (const id of vgrIds) {
+    const grant = getGrant(grants, id);
+    const pass = matchGrant(grant, { id: 'vg', name: 'VG Co', country: 'SE', region: 'Västra Götaland', employees: 8, revenue: 4000000 }, 'sv', NOW);
+    assert.equal(pass.ruleOutcomes.find((o) => o.ruleId.endsWith('-region')).status, 'pass', `${id} region pass`);
+    assert.equal(pass.status, 'eligible', `${id} region pass status`);
+
+    const fail = matchGrant(grant, { id: 'sthlm', name: 'Stockholm Co', country: 'SE', region: 'Stockholm', employees: 8, revenue: 4000000 }, 'sv', NOW);
+    assert.equal(fail.ruleOutcomes.find((o) => o.ruleId.endsWith('-region')).status, 'fail', `${id} region fail`);
+    assert.equal(fail.status, 'ineligible', `${id} region fail status`);
+
+    const missing = matchGrant(grant, { id: 'missing-region', name: 'No Region Co', country: 'SE', employees: 8, revenue: 4000000 }, 'sv', NOW);
+    assert.equal(missing.ruleOutcomes.find((o) => o.ruleId.endsWith('-region')).status, 'unknown', `${id} region unknown`);
+    assert.equal(missing.status, 'needs-review', `${id} region unknown status`);
+
+    // HD-005 Q6: exclusion is not a rule; it is a catalog notice only.
+    assert.ok(!pass.ruleOutcomes.some((o) => /göteborg|gothenburg/i.test(`${o.ruleId} ${o.label.sv} ${o.label.en}`)));
+    assert.match(grant.watchFor.sv, /Notis \(HD-005 Q6/);
+    assert.match(grant.watchFor.sv, /exkluderar inte Göteborg/);
+  }
 });
 
 test('P-3 (R-3): countIn partner rules — PL/LT/LV fails ÖKS, passes Eurostars (right reason), Horizon stays eligible', () => {

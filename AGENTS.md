@@ -43,8 +43,7 @@ Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to the audit in `docs/ai-development/
    they change in `data/`. An agent may flag a discrepancy; it may not "correct" it unilaterally.
 5. **No customer PII in fixtures or docs** until HD-001 is resolved. New fixtures must be
    synthetic.
-6. **No secrets in the repo.** Tokens, `.env`, credentials — never. `scripts/publish-github.sh`
-   is frozen pending HD-006; do not run it.
+6. **No secrets in the repo.** Tokens, `.env`, credentials — never. `scripts/publish-github.sh` was removed per HD-006 (2026-09-06); GitHub access uses `gh auth`, never tokens in files.
 7. **Destructive operations are Human-only**: deleting files with history value, force-pushes,
    rewriting history, removing data entries, changing repository settings.
 8. **Pre-flight before claiming DONE** (see workflow §5): build passes, tests pass under
@@ -58,7 +57,7 @@ Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to the audit in `docs/ai-development/
 ## 4. Repository facts every agent should know
 
 - Language/tooling: TypeScript 5.9 (strict, CommonJS, `ES2022`), zero runtime dependencies, output in `lib/` (git-ignored).
-- Commands: `npm ci`, `npm run build`, `node test/smoke.test.mjs` (or `npm test`, which builds first), `npm start` (HTTP API on `PORT`/3000, binds `0.0.0.0`).
+- Commands: `npm ci`, `npm run build`, `node test/smoke.test.mjs` (or `npm test`, which builds first), `npm start` (HTTP API on `PORT`/3000, binds `127.0.0.1` by default; `--host`/`SALESOS_GRANTS_HOST` overrides).
 - Data: `data/grants/*.json` (catalog), `data/companies/*.json` (profiles). Override dir with `SALESOS_GRANTS_DATA_DIR`.
 - Layers: `src/types.ts` → `src/catalog.ts` → `src/engine/{match,deadlines}.ts` → `src/application/draft.ts` → `src/api/server.ts` / `src/cli.ts` / `src/index.ts`.
 - Known-bad at baseline `7141a6e` (do not "discover" these again — they are tracked): R-1 … R-10, B-1 … B-4, D-1 … D-7 in `docs/ai-development/audits/2026-09-05-arena-audit-01.md`.
