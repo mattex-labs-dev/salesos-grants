@@ -19,19 +19,19 @@ are closed.
 | Area | Finding |
 |---|---|
 | Local baseline | Mandatory reset/install/test leg on `arena/01a0744e-salesos-grants` is green: `npm test` → **62 pass / 0 fail / 0 todo** + legacy smoke (`16 grants`). |
-| Current branch | `arena/01a0744e-salesos-grants` head `4284ebe` before this register reset; contains PR #4/T-021 plus the PR #6 merge-refresh. |
+| Current branch | `arena/01a0744e-salesos-grants` head `5aa0b4f` before PR #7 refresh; now being reconciled with `origin/main` = `18b16f0`. |
 | Open PR #4 | `T-021: sourced September catalog expansion`; state `OPEN`, `MERGEABLE`; active product payload is exactly the two HD-013-approved catalog rows. CI still fails only via BL-014 zero-step Actions failure; GitGuardian passes. |
-| Open PR #7 | `T-020 WP2/WP3 + HD-012 pack: nordic source sheets and branch refresh`; state `OPEN`, `MERGEABLE`; docs-only continuation on a different Arena branch. This v2 register assigns that work a new active ID (**T-023**) so the already-merged T-020 remains closed. |
-| Open decisions/blockers | `HD-012`/`BL-015` block future Nordic catalog encoding; `BL-014`/`BL-003` block green GitHub merge confidence and required-check setup. |
-| Queue conclusion | No new grant-data encoding is READY. Safe next autonomous work is docs/research/maintenance only unless the Human reviews PRs, fixes BL-014, or answers HD-012/HD-014. |
+| PR #7 merged | `T-020 WP2/WP3 + HD-012 pack` merged to `main` as `18b16f0`; v2 maps that delivered work to **T-023 DONE**. Its old task id `T-021` collides with this branch's September expansion, so the Nordic model prerequisite is remapped here as **T-029 READY**. |
+| Open decisions/blockers | `HD-012` is DECIDED; `BL-015` now blocks future Nordic encoding until T-029 full-model prerequisites land. `HD-014` remains open; `BL-014`/`BL-003` still block green GitHub merge confidence and required-check setup. |
+| Queue conclusion | No new grant-data encoding is READY. The next engineering candidate after this merge is T-029 (Nordic full-model prerequisites); T-024 encoding remains blocked until T-029 is done and reviewed. |
 
 ## 2. Selection order for `fortsätt`
 
 1. If the Human has just merged a PR into `main`, first refresh this fixed Arena branch from
    `origin/arena/01a0744e-salesos-grants`, then merge `origin/main` and resolve conflicts before any
    new task.
-2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-024.
-3. If no Human decision has changed, pick the first `READY` task in numeric order. T-028 is now in REVIEW; no additional READY task is defined in this register reset.
+2. If `HD-012` is answered and PR #7/T-023 is merged, pick T-029 before any Nordic grant-data encoding.
+3. If no Human decision has changed, pick the first `READY` task in numeric order. After the PR #7 refresh, that is T-029; T-024 remains blocked until T-029 lands.
 4. Do **not** start T-014/T-016/T-017/T-018/T-024 while their blocker/decision column is still open.
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for the current Arena integration unless
    its GitHub permissions change.
@@ -64,12 +64,13 @@ are closed.
 | T-020 | D11 Nordic investigation WP0/WP1 | DONE | Arena | Human merge review | T-005, T-007 | — | PR #5 | Investigation plan + Danish source sheet; no catalog data changes. |
 | T-021 | September 2026 sourced catalog expansion | REVIEW | Arena | Human merge review | T-005, T-006 | BL-014 for CI confidence only | PR #4 / `arena/01a0744e-salesos-grants` | Adds only `vinnova-test-demo-smf-2026` + `energimyndigheten-cetpartnership-2026`. |
 | T-022 | Task register v2 reset | REVIEW | Arena | Human | — | — | this branch | Archive old verbose register; replace with compact active queue; add HD-014. |
-| T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | REVIEW | Arena session `01a078e3` | Human merge review | T-020 | BL-014 for CI confidence only | PR #7 / `arena/01a078e3-salesos-grants` | Assigns PR #7's T-020-continuation work a fresh registry ID; docs-only, no `data/grants/` changes. |
-| T-024 | Nordic catalog first-batch encoding/schema prep | BLOCKED | — | Arena + Human facts review | T-023 | HD-012, BL-015 | — | Encode only after HD-012 and per-row Human confirmation; likely first batch: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
+| T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | DONE | Arena session `01a078e3` | Human merge review | T-020 | — | PR #7 merged to `main` (`18b16f0`) | Norway/Finland source sheets, HD-012 decision pack and Nordic prereq brief are integrated; no `data/grants/` changes. |
+| T-024 | Nordic catalog first-batch encoding | BLOCKED | — | Arena + Human facts review | T-023, T-029 | BL-015 | — | Encode only after T-029 full-model prerequisites; HD-012 shortlist: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
 | T-026 | SalesOS host/CRM contract decision pack | REVIEW | Arena | Human | T-010, T-015 | — | this branch / PR #4 | Decision pack added at `docs/design/salesos-host-contract.v1.md`; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | REVIEW | Arena | Arena/Human facts review | — | — | this branch / PR #4 | Added docs-only watchlist at `docs/design/september-watchlist-2026-09.md`; no active grants. |
 | T-028 | Catalog freshness and rollover report | REVIEW | Arena | Arena | T-005 | — | this branch / PR #4 | Added report at `docs/design/catalog-freshness-2026-09.md`; no catalog data changes. |
+| T-029 | Nordic full-model prerequisites before first country rows | READY | — | Arena | T-023, HD-012 | — | — | Implement DKK/NOK support, fail-closed monetary/profile semantics, optional per-window timezone and test/docs cleanup before Nordic rows. |
 
 ---
 
@@ -93,29 +94,30 @@ are closed.
 - **Acceptance criteria:**
   - [x] Legacy detailed task register archived before replacement.
   - [x] New board separates DONE, REVIEW, BLOCKED and READY work and names the next autonomous READY tasks.
-  - [x] Open PR #4 and PR #7 are represented without reopening the already-merged T-020.
-  - [x] Existing open blockers/decisions are preserved: BL-003, BL-014, BL-015, HD-012.
+  - [x] Open PR #4 and PR #7 are represented without reopening the already-merged T-020. PR #7 later merged as T-023; this refresh records it as DONE.
+  - [x] Existing blockers/decisions are preserved: BL-003, BL-014, BL-015, HD-012. HD-012 later became DECIDED and is recorded below.
   - [x] New SalesOS host/CRM contract gate is explicit as HD-014 for T-014; T-026 prepares the decision pack without live wiring.
   - [x] No product code or grant data changes are part of this task.
   - [x] Verification after register rewrite: `npm test` → 62 pass / 0 fail / 0 todo + legacy smoke (16 grants).
 
 ### T-023 — Nordic source sheets WP2/WP3 + HD-012 decision pack
 
-- **State:** REVIEW · **PR:** #7 · **Owner:** Arena session `01a078e3` · **Review:** Human merge review
+- **State:** DONE · **PR:** #7 merged to `main` (`18b16f0`) · **Owner:** Arena session `01a078e3` · **Review:** Human merge review
 - **Why:** T-020 delivered WP0/WP1 only. PR #7 continues the investigation with Norway/Finland source sheets and a concrete HD-012 decision pack.
-- **Files on PR #7:** `docs/design/d11-sources-no.md`, `docs/design/d11-sources-fi.md`, `docs/design/d11-hd012-decision-pack.md`, governance docs.
+- **Files from PR #7:** `docs/design/d11-sources-no.md`, `docs/design/d11-sources-fi.md`, `docs/design/d11-hd012-decision-pack.md`, `docs/design/t021-nordic-model-prereqs.v1.md`, governance docs.
 - **Acceptance criteria:**
   - [x] Norway source sheet identifies Innovasjonskontrakter and SkatteFUNN as strong candidates, with IPN as harder-to-encode context.
   - [x] Finland source sheet identifies Business Finland Sprint and marks Tempo closed; regional development aid is not falsely nationalized.
   - [x] HD-012 decision pack gives a compact recommended answer for file naming, currencies, thresholds, timezone handling, EU de-dup and first batch.
+  - [x] HD-012 outcome is recorded as DECIDED in `HUMAN-DECISIONS.md`.
   - [x] No `data/grants/` changes.
-- **Merge note:** If PR #7 merges before this branch, merge `origin/main` into this branch before starting T-024.
+- **Merge note:** Integrated into this branch by merging `origin/main` before PR #4 merge.
 
-### T-024 — Nordic catalog first-batch encoding/schema prep
+### T-024 — Nordic catalog first-batch encoding
 
-- **State:** BLOCKED by `HD-012`/`BL-015` and T-023 merge.
-- **Scope after unblock:** Implement the Human-approved Nordic layout/currency/timezone/de-dup decisions and only the confirmed first-batch rows.
-- **Non-negotiables:** Official sources + `checkedOn`; no FX conversion unless HD-012 explicitly says so; unmodelled eligibility goes to `watchFor`; update validator/tests/docs in the same PR.
+- **State:** BLOCKED by `BL-015` until T-029 lands.
+- **Scope after unblock:** Encode the HD-012 first shortlist only after the full-model prerequisites are implemented and reviewed: DK Innobooster, NO Innovasjonskontrakter, NO SkatteFUNN, FI Sprint.
+- **Non-negotiables:** Official sources + `checkedOn`; no FX conversion; no note-only workaround for local currencies/profile thresholds/timezones; update validator/tests/docs in the same PR.
 
 ### T-025 — GitHub Actions/required-check admin repair
 
@@ -163,6 +165,18 @@ are closed.
   - [x] Report-only: no catalog facts changed without Human confirmation. Evidence: only docs/governance files touched; no `data/grants/**`.
   - [x] Include command/evidence that the report script/probe ran on the current catalog. Evidence: report §Probe evidence and local `npm test`.
 
+### T-029 — Nordic full-model prerequisites before first country rows
+
+- **State:** READY · **Owner:** — · **Review:** Arena
+- **Why:** HD-012 chose the full-model path before Nordic encoding. PR #7 documented this as `docs/design/t021-nordic-model-prereqs.v1.md`; this v2 register remaps it to T-029 to avoid colliding with PR #4's T-021 September expansion.
+- **Scope:** Type/validator support for `DKK` and `NOK`; additive local-currency profile fields; fail-closed monetary rule/profile semantics; optional IANA timezone on `applicationWindow`; test cleanup away from brittle exact global grant-count locks; README/DATA-MODEL/ARCHITECTURE updates.
+- **Acceptance criteria:**
+  - [ ] Existing SE/EU rows and API/CLI calls remain backward compatible.
+  - [ ] Monetary comparisons only pass/fail when the grant and profile values have explicitly compatible currencies; otherwise they return `unknown`.
+  - [ ] Existing date behavior is unchanged when no per-window timezone is set; FI/DK/NO rows can later opt in to their own IANA timezone.
+  - [ ] Tests cover DKK/NOK validation, fail-closed currency mismatch and timezone default/override behavior.
+  - [ ] No `data/grants/dk-2026.json`, `no-2026.json` or `fi-2026.json` rows are added in T-029.
+
 ---
 
 ## 5. Permanent invariants inherited from closed work
@@ -172,3 +186,4 @@ are closed.
 - **API/security (T-010):** sidecar defaults to `127.0.0.1`; `--host`/`SALESOS_GRANTS_HOST` opt in to wider binding; optional `SALESOS_GRANTS_API_KEY`; 1 MiB default body limit; CORS configurable.
 - **Packaging:** git dependency with `prepare`; package files stay tight (`lib`, `data/grants`, README, LICENSE); `web/` and `docs/` are not shipped until a host packaging decision changes that.
 - **Catalog scope after HD-013:** T-021 added only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026; LIFE/I3/Klimatklivet/Innovation Fund remain research/watch only.
+- **Nordic expansion after HD-012:** keep `data/grants/2026.json`, add country files later, no FX or note-only shortcuts for currencies/profile thresholds/timezones; T-029 must land before T-024 Nordic rows.

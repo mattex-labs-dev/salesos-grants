@@ -161,18 +161,25 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ## HD-012 — D11 nordic catalogs: file layout, currency, first encoding batch (T-020)
 
-- **Gates:** T-020 WP5–WP6 (encoding + any schema delta). WP0/WP1 source docs are **not** gated because they write no catalog JSON.
-- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` and `docs/design/d11-sources-dk.md`. Validator currently rejects `amount.currency` outside `{SEK, EUR}`; profile thresholds and de minimis are SEK-based; date calculations assume Europe/Stockholm civil dates; EU programs should not be duplicated across country files.
+- **Gates:** T-020 WP5–WP6 (encoding + any schema delta). WP0 (utredningsupplägg) och WP1–WP3 (källblad) är **inte** gated — de skriver inget i `data/`.
+- **Evidence:** `docs/design/d11-nordic-catalog-investigation.v1.md` (WP0), `docs/design/d11-sources-dk.md` (WP1), `docs/design/d11-sources-no.md` (WP2), `docs/design/d11-sources-fi.md` (WP3), `docs/design/d11-hd012-decision-pack.md` (sammanfattat beslutsunderlag). Validatorn avvisar `amount.currency` ∉ {SEK, EUR}; profilfält och de minimis är SEK; deadlines räknas i Europe/Stockholm; `test/catalog.test.mjs` låser `grants.length === 14`.
 - **Questions:**
-  1. **SE filename:** keep `data/grants/2026.json` and add `dk|no|fi-2026.json`, or rename SE to `se-2026.json` now?
-  2. **Currency in `amount`:** extend enum with `DKK`/`NOK` before first Nordic row, use local amounts only in `amount.note` for now, or force EUR with agent FX conversion (not recommended)?
-  3. **Profile thresholds in DKK/NOK vs SEK fields:** use `watchFor` text in v1, or wait with rows until currency-aware profile fields exist?
-  4. **Finland timezone:** keep Europe/Stockholm for all windows and document FI local time in `note`, or build per-window timezone support first?
-  5. **EU de-dup:** shared EU programs (Eurostars/EIC/Horizon/DIGITAL) stay in `2026.json`; country files contain national/regional/tax instruments. ✔?
-  6. **First batch after source sheets:** max three flagship rows per country, or another list?
-- **Recommended default:** keep `2026.json`; use note-only local amounts until a schema PR; put unmodelled currency thresholds in `watchFor`; keep Stockholm date engine with FI notes until timezone support is explicit; do not duplicate EU programs; first encoding batch max three per country after per-row Human confirmation.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+  1. **SE-filnamn:** behåll `data/grants/2026.json` och lägg till `dk|no|fi-2026.json`, eller döp om SE till `se-2026.json` nu?
+  2. **Valuta i `amount`:** (a) utöka enum med `DKK`/`NOK` i en schema-PR före första posten, (b) skriv lokala belopp bara i `amount.note` tills vidare, (c) tvinga EUR med agent-omräkning (avråds — påhittad FX)?
+  3. **Profiltrösklar** i DKK/NOK mot SEK-fält: text-i-`watchFor` i v1, eller vänta med hela posten tills valutafält finns?
+  4. **Finland-tidszon:** behåll Europe/Stockholm för alla windows och dokumentera FI-offset i `note`, eller bygg zonsupport i `deadlines.ts` först?
+  5. **EU-dedup:** delade program (Eurostars/EIC/Horisont/DIGITAL) stannar i `2026.json`; landfiler = nationellt/regionalt/skatt. ✔?
+  6. **Första batch efter källblad:** max tre flaggskepp per land (planen §4 Q6), eller annan lista?
+- **Recommended default:** (1) behåll `2026.json`; (2b) note-only tills schema-PR, inga FX-tal; (3) `watchFor`-text i v1, inga påhittade `lte` mot SEK; (4) Stockholm-zon + FI-not, ingen motorändring; (5) ja, duplicera inte EU; (6) ja, max tre per land efter per-rad ✔ — nuvarande rekommenderade första kandidatlista från WP1–WP3: **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN** (IPN som möjlig tredje), **FI Sprint** (regional `yrityksen kehittämisavustus` separat senare).
+- **Status:** DECIDED (2026-09-07, Human via Arena session)
+- **Outcome:**
+  1. **Filnamn:** behåll `data/grants/2026.json`; lägg till landfiler `dk|no|fi-2026.json` när modellförkraven är klara.
+  2. **Valuta i `amount`:** gå **inte** via `amount.note` eller agent-FX; vänta på en full modell för strukturerade lokala valutor.
+  3. **Profiltrösklar:** vänta på full modell; inga påhittade jämförelser mellan DKK/NOK/EUR och dagens SEK-fält.
+  4. **Finland-tidszon:** vänta på full modell; ingen note-only-genväg som ersättning för riktig tidszonsupport.
+  5. **EU-dedup:** ja — delade EU-program stannar i `2026.json`; landfiler används för nationellt/regionalt/skatt.
+  6. **Första batch när modellen är klar:** agenten väljer enligt underlaget — **DK Innobooster**, **NO Innovasjonskontrakter + SkatteFUNN**, **FI Sprint** som första rekommenderade uppsättning.
+- **Gating consequence:** HD-012 är nu stängd. I PR #7:s ursprungliga register flyttades kodningen vidare till **T-021** (modellförkrav först, därefter återupptas T-020 WP6 med första nordiska rader). I PR #4:s v2-register är samma modellförkrav remappat till **T-029** eftersom T-021 redan är September-katalogexpansionen.
 
 ---
 
@@ -229,4 +236,5 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-006 | 2026-09-06 | Delete `scripts/publish-github.sh` |
 | HD-007 | 2026-09-06 | Internal sidecar API: 400/401/413, optional key, CORS env, loopback default |
 | HD-008 | 2026-09-06 | Standalone API/console/CLI for now; SalesOS host code/CRM contract still unknown |
+| HD-012 | 2026-09-07 | Nordic catalog full-model path: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist DK/NO/FI after model prereqs |
 | HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

@@ -1,0 +1,105 @@
+# T-021 — nordiska modellförkrav före första kodade D11-poster
+
+_Status: besluts-/implementationsunderlag. Ingen kod och inga `data/grants/`-ändringar i detta dokument._
+
+Bakgrund:
+- **HD-012** har efter WP0–WP3 låsts till att nordisk kodning ska **vänta på full modell** i stället för att använda `amount.note` + `watchFor` som v1-spår.
+- Därmed behövs en explicit uppgift före första `dk|no|fi-2026.json`-posterna.
+
+Mål:
+- möjliggöra kodning av DK/NO/FI-poster utan påhittad FX-konvertering
+- behålla bakåtkompatibilitet för nuvarande SE/EU-profiler och API/CLI-anrop
+- fail-closed: valutamismatch eller saknad lokal ekonomidata ska ge `unknown`, inte falsk `pass`/`fail`
+
+---
+
+## 1. Problem som måste lösas
+
+| Problem | Var det syns | Varför T-020 inte ska kringgå det |
+|---|---|---|
+| `amount.currency` saknar `DKK`/`NOK` | DK/NO-belopp kan inte uttryckas strukturerat | note-only avvisades i HD-012 |
+| Profilen är SEK-orienterad | lokala omsättnings-/budget-/de minimis-trösklar kan inte prövas säkert | falsk SEK-jämförelse vore påhittad fakta |
+| Deadline-motorn antar Stockholm | FI-fönster kan få fel dag nära cutoff | Human valde full modell, inte textkompensation |
+| Katalogtest låser exakt `14` | första nya landpost river tester av fel skäl | behöver göras robust innan kodning |
+
+---
+
+## 2. Rekommenderad modellriktning
+
+### 2.1 Pengar i grant-katalogen
+
+- utöka `amount.currency` till att även tillåta `DKK` och `NOK`
+- **ingen** automatisk valutakonvertering i agent eller runtime
+- existerande `SEK`/`EUR`-poster förblir orörda
+
+### 2.2 Pengar i företagsprofilen
+
+Rekommenderad princip: **additiv, bakåtkompatibel lokalvalutamodell**.
+
+Det betyder:
+- nuvarande SEK-fält lämnas kvar oförändrade
+- nya frivilliga lokalvalutafält läggs till för nordisk användning
+- motorn får bara jämföra värden när rätt valuta uttrycks explicit; annars `unknown`
+
+Exakt fältnamn bör fastställas i T-021-implementationens design/PR, men riktningen är:
+- lokal rapporteringsvaluta på profilnivå
+- lokal omsättning / balans / tidigare stöd
+- lokal budget i samma valuta som posten använder för maskinell tröskel
+
+### 2.3 Monetary rules
+
+Rekommenderad princip:
+- numeriska regler som avser pengar behöver kunna bära **explicit valuta**
+- om grant-regeln säger DKK/NOK/EUR men profilen bara har SEK-uppgifter, blir utfallet `unknown`
+- ingen dold konvertering
+
+### 2.4 Per-grant tidszon för windows
+
+Rekommenderad princip:
+- `applicationWindow` får en **valfri IANA-tidszon** per post
+- default för befintliga poster förblir `Europe/Stockholm`
+- FI-poster kan använda `Europe/Helsinki` där källan kräver det
+- DK/NO kan vid behov uttryckas explicit som `Europe/Copenhagen` / `Europe/Oslo`
+
+### 2.5 Tester
+
+- exakta katalogantal får inte vara ett globalt kontrakt för alltid
+- tester ska i stället låsa:
+  - unika id:n
+  - validatorn accepterar de nya valutorna
+  - gamla poster laddas fortsatt grönt
+  - nya landfiler kan läggas till utan att en hårdkodad totalsiffra måste bytas överallt
+
+---
+
+## 3. Vad T-021 bör leverera
+
+1. typ-/validatorstöd för `DKK` och `NOK`
+2. additive profilfält för lokalvalutaekonomi, utan att ta bort dagens SEK-fält
+3. explicit valutastöd i pengarelaterade regler eller motsvarande fail-closed mekanism
+4. valfri tidszon på `applicationWindow`
+5. testomläggning bort från exakt global grant-count som blockerar nya landposter
+6. docs-uppdateringar i `README.md`, `docs/DATA-MODEL.md`, `docs/ARCHITECTURE.md`
+
+---
+
+## 4. Medvetna skyddsräcken
+
+- ingen FX-konvertering
+- inga tysta ändringar av nuvarande API/CLI-beteende
+- inga omskrivningar av existerande SE-poster utan källskäl
+- inga nordiska JSON-poster innan T-021 är klar
+
+---
+
+## 5. Föreslagen ordning efter beslutet
+
+1. **T-021** — modellförkrav
+2. verifiering / docs
+3. därefter återuppta **T-020 WP6** med den shortlist som redan finns i HD-012:
+   - DK Innobooster
+   - NO Innovasjonskontrakter
+   - NO SkatteFUNN
+   - FI Sprint
+
+Det regionala finska `yrityksen kehittämisavustus`-spåret bör fortfarande vänta tills regionspråket är stabilt även efter T-021.
