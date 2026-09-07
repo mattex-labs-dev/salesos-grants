@@ -58,8 +58,10 @@ assert.equal(byId['edih-sverige'].status, 'eligible');
 // eurostars: partnersCountries missing -> countIn hard-rule unknown (T-006) -> needs-review
 assert.equal(byId['eurostars'].status, 'needs-review');
 
-// eic: trl unknown -> needs-review
+// eic and new T-020 entries: missing key fields -> needs-review
 assert.equal(byId['eic-accelerator'].status, 'needs-review');
+assert.equal(byId['vinnova-test-demo-smf-2026'].status, 'needs-review');
+assert.equal(byId['energimyndigheten-cetpartnership-2026'].status, 'needs-review');
 
 // interreg: oks-partners is countIn since T-006 -> missing partner array = hard unknown
 assert.equal(byId['interreg-oks'].status, 'needs-review');
@@ -81,6 +83,7 @@ const bigCo = { ...sparseCo, id: 'big', name: 'BigCo', region: 'Västra Götalan
 const bigResult = matchGrants(bigCo, grants, 'en', NOW);
 const bigById = Object.fromEntries(bigResult.matches.map((m) => [m.grantId, m]));
 assert.equal(bigById['vinnova-innovativa-startups-2026'].status, 'ineligible');
+assert.equal(bigById['vinnova-test-demo-smf-2026'].status, 'ineligible');
 // T-019: VGR region passes here; caps are soft priorities, so a 500-employee profile -> conditional
 assert.equal(bigById['vgr-digitaliseringscheck'].status, 'conditional');
 assert.equal(bigById['vgr-internationaliseringscheck'].status, 'conditional');
@@ -122,6 +125,8 @@ assert.ok(profileCompleteness(spark).score >= 90, 'spark should be nearly comple
 const sparkMatch = matchGrants(spark, grants, 'sv', NOW);
 const sparkById = Object.fromEntries(sparkMatch.matches.map((m) => [m.grantId, m]));
 assert.equal(sparkById['vinnova-innovativa-startups-2026'].status, 'eligible', 'complete small startup should be eligible');
+assert.equal(sparkById['vinnova-test-demo-smf-2026'].status, 'eligible', 'complete prototype-stage SME should fit Vinnova test/demo');
+assert.equal(sparkById['energimyndigheten-cetpartnership-2026'].status, 'eligible', 'DE+NL partners satisfy CETPartnership country rule');
 // T-019: Nordic Spark is a Stockholm profile, so Västra Götaland vouchers fail the hard region rule.
 assert.equal(sparkById['vgr-digitaliseringscheck'].status, 'ineligible');
 assert.equal(sparkById['vgr-digitaliseringscheck'].ruleOutcomes.find((o) => o.ruleId === 'vgdc-region').status, 'fail');

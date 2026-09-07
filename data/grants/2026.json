@@ -29,6 +29,31 @@
       "checkedOn": "2026-09-05"
     },
     {
+      "id": "vinnova-test-demo-smf-2026",
+      "provider": "Vinnova",
+      "name": { "sv": "Test och demo för SMF 2026", "en": "Test and demo for SMEs 2026" },
+      "summary": {
+        "sv": "Upp till 1 Mkr och högst 70 % stöd för små och medelstora företag som köper externa test- och demotjänster för att verifiera en innovativ lösning i realistisk miljö inför marknadsintroduktion. Utlysningen stänger 8 sep 2026 kl 14:00.",
+        "en": "Up to SEK 1M and max 70 % support for SMEs buying external test and demonstration services to verify an innovative solution in a realistic environment before market introduction. The call closes 8 Sep 2026 at 14:00."
+      },
+      "type": "national",
+      "geography": ["SE"],
+      "amount": { "max": 1000000, "currency": "SEK", "note": { "sv": "Bidraget kan täcka högst 70 % av stödberättigande kostnader och får inte överstiga 220 000 euro innovationsstöd under tre år enligt GBER art. 28.4.", "en": "The grant can cover max 70 % of eligible costs and must not exceed €220,000 innovation support over three years under GBER Art. 28.4." } },
+      "fundingRate": 0.7,
+      "applicationWindow": { "opens": "2026-06-02", "closes": "2026-09-08", "note": { "sv": "Ansökan öppnade 2 jun 2026 och stänger 8 sep 2026 kl 14:00. Beslut meddelas 3 nov 2026; projekt får starta 10 nov och ska starta senast 24 nov 2026 samt avslutas senast 15 dec 2027.", "en": "Applications opened 2 Jun 2026 and close 8 Sep 2026 at 14:00. Decisions are announced 3 Nov 2026; projects may start 10 Nov and must start by 24 Nov 2026 and end by 15 Dec 2027." } },
+      "eligibility": [
+        { "id": "td-sme-employees", "field": "employees", "op": "lte", "value": 250, "severity": "hard", "label": { "sv": "Sökande är ett små eller medelstort företag (högst 250 anställda)", "en": "Applicant is a small or medium-sized enterprise (max 250 employees)" } },
+        { "id": "td-ready-to-test", "field": "hasPrototype", "op": "eq", "value": true, "severity": "soft", "label": { "sv": "Lösningen är redo att testas eller demonstreras i relevant miljö", "en": "The solution is ready to be tested or demonstrated in a relevant environment" } }
+      ],
+      "bestFor": { "sv": "Snabb riskreducering före marknadsintroduktion: labbtest, certifiering, demonstration eller verifiering hos extern testbädd/forskningsinstitut.", "en": "Fast risk reduction before market entry: lab testing, certification, demonstration or verification via an external testbed/research institute." },
+      "watchFor": { "sv": "Företaget ska vara ensam projektpart och köpa test-/demotjänster externt. Motorn prövar endast den uppenbara SMF-gränsen via anställda; omsättnings-/balansdel av EU:s SMF-definition, tidigare innovationsstöd och Art. 28-intyg måste kontrolleras manuellt. Egen medfinansiering ska avse samma typ av stödberättigande kostnader.", "en": "The company must be the sole project party and buy test/demo services externally. The engine checks only the obvious SME threshold via employees; the turnover/balance part of the EU SME definition, prior innovation support and the Art. 28 certificate must be checked manually. Own co-funding must concern the same type of eligible costs." },
+      "fitTags": ["test", "demo", "innovation", "digitalisering", "ai", "sme", "marknadsintroduktion", "produktutveckling"],
+      "phase": 1,
+      "url": "https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026",
+      "sources": ["https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026"],
+      "checkedOn": "2026-09-07"
+    },
+    {
       "id": "vinnova-avancerad-digitalisering",
       "provider": "Vinnova / Avancerad digitalisering",
       "name": { "sv": "Tillämpad AI för industrin (Avancerad digitalisering)", "en": "Applied AI for industry (Advanced Digitalisation)" },
@@ -76,6 +101,29 @@
       "url": "https://www.vinnova.se/m/eu-samarbete",
       "sources": ["https://www.vinnova.se/en/p/planning-project-horizon-cl5-2026-02-d3-12"],
       "checkedOn": "2026-09-05"
+    },
+    {
+      "id": "energimyndigheten-cetpartnership-2026",
+      "provider": "Clean Energy Transition Partnership / Energimyndigheten",
+      "name": { "sv": "Clean Energy Transition Partnership 2026", "en": "Clean Energy Transition Partnership 2026" },
+      "summary": {
+        "sv": "Internationellt forsknings- och innovationssamarbete för energi- och klimatomställning. Svenska företag och andra aktörer söker tillsammans med partners i minst två andra länder; Energimyndigheten har avsatt 100 Mkr (10 M€) för svenska sökande. Föransökan stänger 8 okt 2026 kl 14:00.",
+        "en": "International research and innovation collaboration for the energy and climate transition. Swedish companies and other actors apply with partners in at least two other countries; the Swedish Energy Agency has set aside SEK 100M (€10M) for Swedish applicants. Pre-proposals close 8 Oct 2026 at 14:00."
+      },
+      "type": "eu",
+      "geography": ["SE"],
+      "applicationWindow": { "closes": "2026-10-08", "note": { "sv": "Steg 1/föransökan stänger 8 okt 2026 kl 14:00 CEST. Endast inbjudna lämnar fullständig ansökan i steg 2 senast 11 mar 2027 kl 14:00 CEST; nationell ansökan till Energimyndigheten lämnas därefter vid rekommenderad finansiering.", "en": "Step 1/pre-proposal closes 8 Oct 2026 at 14:00 CEST. Only invited applicants submit the full step-2 proposal by 11 Mar 2027 at 14:00 CEST; a national application to the Swedish Energy Agency follows for projects recommended for funding." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "cet-partner-countries", "field": "partnersCountries", "op": "countIn", "values": ["ANY"], "min": 2, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Samarbete med aktörer i minst två andra länder", "en": "Collaboration with actors in at least two other countries" } }
+      ],
+      "bestFor": { "sv": "Större energi-/klimatprojekt med tydliga internationella partners, exempelvis flexibilitet, batterier, vätgas, industriell energiomställning eller integrerade regionala energisystem.", "en": "Larger energy/climate projects with clear international partners, e.g. flexibility, batteries, hydrogen, industrial energy transition or integrated regional energy systems." },
+      "watchFor": { "sv": "Svenska ansökningar måste innehålla minst en svensk icke-forskningsorganisation, t.ex. företag/offentlig aktör/NGO. Energimyndigheten stödjer vissa moduler men inte CM2026-03A/03B (advanced renewable power) eller CM2026-04 (industrial carbon management). Ingen fördefinierad maxbudget per projekt; historiskt har svenska beviljade ansökningar ofta legat kring 3–9 Mkr i stöd. Ansökan skrivs i CETPartnerships internationella portal med partners från minst två andra länder.", "en": "Swedish applications must include at least one Swedish non-research organisation, e.g. a company/public actor/NGO. The Swedish Energy Agency supports selected modules but not CM2026-03A/03B (advanced renewable power) or CM2026-04 (industrial carbon management). No predefined maximum project budget; historically Swedish approved applications often received around SEK 3–9M. The proposal is written in the CETPartnership international portal with partners from at least two other countries." },
+      "fitTags": ["energi", "klimat", "fou", "internationalisering", "konsortium", "vätgas", "batterier", "industri", "flexibilitet", "sme"],
+      "phase": 3,
+      "url": "https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/",
+      "sources": ["https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/", "https://cetpartnership.eu/index.php/calls/joint-call-2026"],
+      "checkedOn": "2026-09-07"
     },
     {
       "id": "eurostars",
