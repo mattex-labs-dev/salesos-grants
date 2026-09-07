@@ -7,7 +7,7 @@
  *   draft <company.json> <id>  – generate an application draft (markdown)
  *   briefing <company.json>    – spoken/written agent briefing
  *   reminders                  – upcoming application windows
- *   server [--port 3000]       – run the HTTP API + agent console
+ *   server [--port 3000] [--host 127.0.0.1] – run the HTTP API + agent console
  * Common flags: --lang sv|en (default sv), --out <file>
  */
 import * as fs from 'fs';
@@ -35,6 +35,7 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
     if (a === '--lang') flags.lang = argv[++i];
     else if (a === '--out') flags.out = argv[++i];
     else if (a === '--port') flags.port = argv[++i];
+    else if (a === '--host') flags.host = argv[++i];
     else if (a === '--days') flags.days = argv[++i];
     else pos.push(a);
   }
@@ -55,7 +56,7 @@ Usage:
   salesos-grants draft <company.json> <grantId> [--lang sv|en] [--out file.md]
   salesos-grants briefing <company.json> [--lang sv|en]
   salesos-grants reminders [--days 45]
-  salesos-grants server [--port 3000]
+  salesos-grants server [--port 3000] [--host 127.0.0.1]
   salesos-grants help
 `);
 }
@@ -180,11 +181,13 @@ function main(): void {
 
     case 'server': {
       const port = flags.port ? Number(flags.port) : undefined;
-      startServer({ port }).then((server) => {
+      const host = flags.host ?? undefined;
+      startServer({ port, host }).then((server) => {
         const addr = server.address();
         const p = typeof addr === 'object' && addr ? addr.port : port;
-        console.log(`SalesOS Grants console listening on http://0.0.0.0:${p}`);
-        console.log(`UI:  http://0.0.0.0:${p}/`);
+        const h = typeof addr === 'object' && addr ? addr.address : host;
+        console.log(`SalesOS Grants console listening on http://${h}:${p}`);
+        console.log(`UI:  http://${h}:${p}/`);
         console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders');
       }).catch((err) => {
         console.error('Failed to start server:', err.message);

@@ -2,17 +2,39 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
-## 2026-09-07 — Arena session `01a078e3`: inventory synced to `main`, BL-014 verified
+## 2026-09-07 — Arena session `01a078e3`: T-020 WP2 Norge + branch refreshed to current `main`
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | `arena/01a078e3-salesos-grants`, synkad till `origin/main` = **`5880653`** (PR #5 / T-020 merged on `main`). Sandlådan var shallow → `git fetch --unshallow origin` krävdes innan fast-forward. |
-| Inventory verdict | Startinstruktionen från 2026-09-06 var delvis inaktuell: `main` är inte längre `0278e33` utan `5880653`; öppna PR:ar är nu **#4** (`T-019 + T-021`) och **#6** (`T-009 + T-010`). Denna branch innehöll först bara PR #3 och behövde synkas innan ny köbedömning. |
-| Local verification | `npm ci --silent && npm run build --silent` clean; `for tz in UTC Europe/Stockholm America/New_York Asia/Tokyo Australia/Sydney; do TZ=$tz npm test --silent; done` → **50/50 pass, 0 fail, 0 todo + legacy smoke** i alla fem tidszoner på samma träd som `main`. Katalogen på `main` är fortfarande **14 grants**. |
-| BL-014 | Bekräftad med GitHub-bevis: run `34066287585` på `main` (`5880653`) och senare körningar på PR #4 / PR #6 faller efter ~2 s med **noll steg**. Check-run-annotationen säger: **"The job was not started because recent account payments have failed or your spending limit needs to be increased"**. Workflow `CI` är fortfarande `active`; `gh api .../actions/permissions` är 403. Slutsats: repo-/konto-/Actions-problem, inte workflow-YAML. |
-| Queue effect | Ingen ny koduppgift är rent claimbar från denna branch utan att duplicera out-of-band-arbete: `T-019` lever redan i PR #4; `T-009`/`T-010` lever i PR #6 men deras HD-006/007/008-utfall finns ännu inte på `main`; `T-020` är mergad på `main` men board-flippen till `DONE` återstår i registren; nordisk katalogkodning är fortsatt spärrad av **HD-012 / BL-015**. |
-| Next | Logga BL-014 i `BLOCKERS.md`, pusha denna governance-sync på den fasta Arena-branchen och invänta Human-åtgärd i GitHub Actions innan CI åter kan användas som merge-signal. När Actions är frisk: slutför HD-004 required checks och ta därefter nästa köpunkt utifrån öppna PR:ar + HD-012/BL-013. |
+| Branch / base | `arena/01a078e3-salesos-grants`, refreshed by merging `origin/main` = **`9e0e4f9`** (PR #6 merged after the previous governance-only push). |
+| Queue decision | Per Human instruction (**ignore GitHub Actions/billing as a stop signal**), next in-order work continued under **T-020** rather than pausing on BL-014. |
+| Scope | **WP2** delivered: `docs/design/d11-sources-no.md`. **No** `data/grants/` edits, no schema edits, no invented catalog facts. |
+| Norway findings | Strong first NO candidates documented from primärkällor: **Innovasjon Norge innovasjonskontrakter** (rolling, min 1 MNOK, pilotkundssamarbete) and **SkatteFUNN** (`type: tax`, 19 %, guarantee date 2026-09-01, rolling call). **Forskningsrådet IPN industri og tjenestenæringer 2026** documented as a plausible third NO row, but not default in the first batch because partner/FoU-supplier logic is harder to encode safely. |
+| Guardrails kept | Altinn marked as **index only**; NORSIS remains **closed as a source**; HD-012 / BL-015 still block only WP5/WP6 (schema + encoding), not the source-sheet investigation track. |
+| Verification | Post-merge local verification rerun this session after conflict resolution: `npm run build --silent`, `TZ=UTC npm test --silent`, `TZ=Pacific/Auckland npm test --silent` — green. |
+| PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifact (WP2). |
+| Next | **WP3 Finland** (`docs/design/d11-sources-fi.md`) unless Human redirects. |
 
+## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
+
+| Item | Value |
+|---|---|
+| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 at the time |
+| T-015 local | `fireDispatch` retries 429/5xx (3 attempts); other 4xx not retried |
+| Verification | `tsc` clean; `npm test` **62/62** + smoke |
+| Still Human (at that point) | Merge PR #6 (now done on `main`); resolve/close PR #4; BL-014 Actions; host/data decisions for later tasks |
+
+## 2026-09-06 — Arena session `01a073a4`: T-009 + T-010 implemented (REVIEW); HD-002/006/007/008 recorded; tree-synced to `main` = `0278e33`
+
+| Item | Value |
+|---|---|
+| Baseline | This branch was cut from `51596ad`, but `origin/main` had moved to `0278e33` (PR #3 merged: T-002…T-012 REVIEW, v0.3.0) — a new unrelated root in that earlier session. Synced via tree copy (`git read-tree --reset -u origin/main`), no history merge, no force-push. Local implementation work (T-009/T-010) committed on top. |
+| HD outcomes (Human "godkänn allt" 2026-09-06) | **HD-002** git-dependency + `prepare` (already on `main`); `web/` stays out of the npm package → BL-013 closed. **HD-006** delete publish script → T-009. **HD-007** internal sidecar → T-010. **HD-008** standalone is the product; host runs on a Hetzner VPS (code location unknown) |
+| T-009 | `scripts/publish-github.sh` removed (`git rm`); README has no publish flow; AGENTS.md rule 6 updated → REVIEW |
+| T-010 | 400/401/404/413 handling, 1 MiB body limit, CORS env, API key, `--host` + `127.0.0.1` default; README/API docs updated → REVIEW |
+| T-019 | Not reimplemented in that session because PR #4 already owned it |
+| Verification (that session) | `tsc` clean; `node --test test/*.test.mjs` **59/59** × 5 TZ; `test/smoke.test.mjs` green × 2 TZ; CLI smoke green |
+| Pending Human (then) | Merge PR #4; merge PR #6; BL-014; HD-004 required checks |
 ## 2026-09-06 (pm) — Arena session `01a07461`: T-020 WP1 källblad DK
 
 | Item | Value |

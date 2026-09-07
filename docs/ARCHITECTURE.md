@@ -37,7 +37,7 @@ src/
                             HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
                             implicit geografiregel + countIn/includesAny +
-                            strikt boolesk eq (ingen 0/1-tvingning);
+                            strikt eq (number/boolean/string, ingen 0/1-tvingning);
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar
@@ -77,6 +77,7 @@ Grant[] ─────────┘     0. implicit geografiregel (hård): gr
                             aldrig 0/1-tvingning mot booleska regler)
                           - countIn/includesAny: mängder expanderas via geo.ts;
                             excludeApplicantCountry = partner måste sitta i annat land
+                          - strikt string-eq (T-019): t.ex. region === "Västra Götaland"
                           - hard + fail   → ineligible
                           - hard + unknown→ needs-review
                           - soft + fail   → conditional
@@ -128,5 +129,10 @@ Human prioriterar dem):
 
 - **T-016** fler *språk* (`LocalizedText` är redo för fler nycklar än sv/en) — inte samma sak som landkataloger
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
-- **T-019** motorstöd för regionvillkor (skalär sträng-op — fynd D-12)
+
+T-019 (skalär sträng-`eq` / VGR-regionregler) är implementerat. Göteborg-exklusionen
+är **inte** kodad (HD-005 Q6 2026-09-07: saknas på 2026-sidan; notis i `watchFor`).
+T-015-dispatch retrys 429/5xx (3 försök) lokalt; skarp host-kanal (T-014) och
+Bolagsverket (T-017) kräver Human-input.
+
 - **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg i `docs/design/d11-nordic-catalog-investigation.v1.md`; kodning gated av HD-012

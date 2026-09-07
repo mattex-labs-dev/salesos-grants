@@ -30,8 +30,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** T-003 · **Finding:** B-2
 - **Question:** Will SalesOS consume this module via git dependency (`npm i github:GuyverX2/salesos-grants`), a private npm registry, or vendored source? Determines whether a `prepare` script (build on install) or `publishConfig`/release process is needed.
 - **Recommended default:** add `"prepare": "npm run build"` now (works for git installs, harmless otherwise); revisit when a registry exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: SalesOS consumes the module via git dependency (`npm i github:GuyverX2/salesos-grants`); `prepare` builds `lib/` on install (already on `main` via PR #3/T-003, verified by git-install into a scratch project). Packaging sub-question (from BL-013): `web/` (≈2.9 MB console assets) stays OUT of the npm package — `files[]` unchanged (`lib`, `data/grants`, README, LICENSE); the console remains repo/runtime-only. Revisit on a private registry.
 
 ## HD-003 — Node.js support policy
 
@@ -74,7 +74,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   5. Accept 5 (EIC window 4 Nov; equity 1–10 M€; TRL rule 5 → 6?)
   6. **Does the VGR Göteborg-area exclusion still apply in 2026?** (Decides whether affärsutvecklingscheck is a phase-1 recommendation for Göteborg customers at all.)
 - **Recommended default:** accept rows 1–5 as verified against primary sources; row 6 requires a call/e-mail to `foretagsfinansiering@vgregion.se` — agents cannot resolve it.
-- **Status:** PARTIALLY DECIDED (2026-09-05, Human via Arena session 01a071b9) — rows 1–5 ✔; row 6 still OPEN
+- **Status:** DECIDED (rows 1–5 2026-09-05; row 6 2026-09-07, Human: encode 2026 pages, revisit later)
 - **Outcome (rows 1–5, confirmed):**
   1. ✔ Innovativa Startups: opening **2026-10-12**, label ≤ 10 anställda, add ≤ 10-years company-age rule.
   2. ✔ Interreg ÖKS: partner from **another** programme country (SE/DK/NO ∖ applicant), hard; `fundingRate` 0.6 for SE (+ note 50 % NO).
@@ -89,16 +89,16 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Gates:** BL-007 → T-009 · **Finding:** B-3
 - **Question:** Delete the script (its job is done; it hard-codes `/home/user/...` paths and pushes with a PAT), or keep a rewritten token-free version?
 - **Recommended default:** delete; document "how to publish" in README only when HD-002 is decided.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: script deleted (`git rm scripts/publish-github.sh`, T-009). README contains no publish flow (verified 2026-09-06 — nothing to document beyond the HD-002 git-dependency line already in README); AGENTS.md rule 6 updated to past tense.
 
 ## HD-007 — Deployment & API exposure model
 
 - **Gates:** BL-008 → T-010 · **Findings:** R-6, D-4
 - **Question:** Will the HTTP API ever be reachable from outside a trusted network (browser → API directly), or always in-process / behind SalesOS's own backend? Determines CORS default, whether an API key is mandatory, and the priority of T-010.
 - **Recommended default:** treat as internal sidecar: CORS restricted to a configured origin, optional API key, 1 MB body limit, 400/413 error codes. Priority medium until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved as internal sidecar (implemented in T-010): malformed JSON → 400; non-object/incomplete `company` → 400; unknown `lang` → 400 on `/v1/*` (console root keeps sv fallback, documented); body limit 1 MiB default via `SALESOS_GRANTS_MAX_BODY_BYTES` → 413; CORS origin via `SALESOS_GRANTS_CORS_ORIGIN` (default `*` unchanged for standalone/dev — production must set it); optional shared secret via `SALESOS_GRANTS_API_KEY` (header `x-api-key`, enforced on `/v1/*`, `/` + `/health` exempt); default bind `127.0.0.1` (`--host` flag / `SALESOS_GRANTS_HOST` to override). The deploy script is NOT re-landed (production deployment stays Human-only).
 
 ## HD-008 — Where is SalesOS (the host)?
 
@@ -106,8 +106,8 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Evidence:** `scripts/publish-github.sh` expects `GuyverX2/salesos`; it does not exist on GitHub, and no `/home/user/salesos` checkout exists.
 - **Question:** Does a SalesOS host codebase exist elsewhere (another org, local only, not yet started)? Is this module still intended to be embedded in it, or is standalone API/CLI the product for now?
 - **Recommended default:** assume standalone for the next 5 tasks; do not build host-integration code until a host exists.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-06, Human via Arena session — "godkänn allt")
+- **Outcome:** Approved: standalone API/console/CLI is the product for now; no host-integration code until the host codebase location and a CRM contract (schema, payload example, contract test) exist. New evidence 2026-09-06: the SalesOS host runs on a Hetzner VPS (login incident discussed + resolved same day) — but where its code lives (VPS-only, separate repo, other org) is still unknown. The plugin surface (`src/index.ts`) is kept stable. Follow-up: once the host code location is known, define the CRM contract as a new `T-` task.
 
 ## HD-009 — `main` was force-rewritten; how do we integrate?
 
@@ -185,4 +185,4 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 | HD-004 | 2026-09-05 | Branch protection on `main` after T-004 (PR + approval + `ci` check) |
 | HD-009 | 2026-09-05 | Rewrite tooling retired; branch rebased onto `75ea1c2`; HD-003 kept |
 | HD-010 | 2026-09-05 | Pusher = Human's other agent tool (to be re-routed); revert via PR #1 (Human merges); `.vscode` kept; protection on `main` **now** (supersedes HD-004 timing) |
-| HD-005 | 2026-09-05 | **Rows 1–5 ✔ confirmed** (partial — row 6 VGR Göteborg-exclusion pending Human e-mail) |
+| HD-005 | 2026-09-05 / 2026-09-07 | Rows 1–5 ✔; row 6: **no Göteborg exclusion encoded** (absent from 2026 pages); notice in catalog; revisit later |

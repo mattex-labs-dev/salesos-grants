@@ -9,23 +9,25 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 |---|---|
 | Date | 2026-09-07 |
 | Agent | Arena (session `01a078e3`) |
-| Task | Governance sync / queue inventory |
+| Task | T-020 WP2 + governance refresh |
 | Branch | `arena/01a078e3-salesos-grants` |
-| Mode | inventory + registry updates; no product-code changes |
+| Mode | merge `origin/main`, continue queue in order, docs-only investigation |
 
-## Verification
+## Working notes
 
-- [x] `git fetch --unshallow origin` (sandbox clone was shallow)
-- [x] Branch synced to `origin/main` = `5880653` (PR #5 / T-020 on `main`)
-- [x] `npm ci --silent && npm run build --silent`
+- `origin/main` advanced to `9e0e4f9` (PR #6 merged) after the previous governance-only push.
+- This branch is being refreshed by merging `origin/main` and then continuing **T-020 WP2** (`docs/design/d11-sources-no.md`).
+- GitHub Actions / billing remains BL-014, but the Human explicitly instructed: continue the queue and ignore that as a stop signal.
+
+## Verification (this session)
+
+- [x] Merge conflict resolution clean
+- [x] `npm ci --silent`
+- [x] `npm run build --silent`
 - [x] `TZ=UTC npm test --silent`
-- [x] `TZ=Europe/Stockholm npm test --silent`
-- [x] `TZ=America/New_York npm test --silent`
-- [x] `TZ=Asia/Tokyo npm test --silent`
-- [x] `TZ=Australia/Sydney npm test --silent`
+- [x] `TZ=Pacific/Auckland npm test --silent`
 
 ## Handoff
 
-- BL-014 is now explicitly recorded from GitHub evidence: Actions jobs fail before step 1 with a billing/spending-limit annotation even though the same tree is green locally.
-- `main` is `5880653`, not `0278e33`; open PRs are #4 (`T-019 + T-021`) and #6 (`T-009 + T-010`).
-- No new clean code task was claimed from this branch; next real unblock is Human action in GitHub Actions, then HD-004 required checks.
+- Next in-order step after WP2 is **WP3 Finland** unless Human redirects.
+- HD-012 still blocks any `data/grants/{dk,no,fi}-2026.json` encoding.
