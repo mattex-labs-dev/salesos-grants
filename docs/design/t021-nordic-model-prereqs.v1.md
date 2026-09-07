@@ -1,6 +1,11 @@
-# T-021 — nordiska modellförkrav före första kodade D11-poster
+# T-029 (ursprungligen T-021) — nordiska modellförkrav före första kodade D11-poster
 
-_Status: besluts-/implementationsunderlag. Ingen kod och inga `data/grants/`-ändringar i detta dokument._
+> **CURRENT INTENT, REMAPPED ID.** Filnamnet bevaras som historisk referens, men PR #4:s
+> task-register använder T-021 för septemberexpansionen. Canonical task-id för detta arbete är
+> därför **T-029** i `TASKS.md`.
+
+_Status: implementerat kontrakt för T-029 på sessionens feature branch. Inga
+`data/grants/`-poster ändrades; dokumentet bevarar både beslut och valda fältnamn._
 
 Bakgrund:
 - **HD-012** har efter WP0–WP3 låsts till att nordisk kodning ska **vänta på full modell** i stället för att använda `amount.note` + `watchFor` som v1-spår.
@@ -20,7 +25,7 @@ Mål:
 | `amount.currency` saknar `DKK`/`NOK` | DK/NO-belopp kan inte uttryckas strukturerat | note-only avvisades i HD-012 |
 | Profilen är SEK-orienterad | lokala omsättnings-/budget-/de minimis-trösklar kan inte prövas säkert | falsk SEK-jämförelse vore påhittad fakta |
 | Deadline-motorn antar Stockholm | FI-fönster kan få fel dag nära cutoff | Human valde full modell, inte textkompensation |
-| Katalogtest låser exakt `14` | första nya landpost river tester av fel skäl | behöver göras robust innan kodning |
+| Katalogtest låser åter ett exakt totalantal (`16` efter T-021-expansionen) | första nya landpost river tester av fel skäl | behöver göras robust innan kodning |
 
 ---
 
@@ -41,22 +46,27 @@ Det betyder:
 - nya frivilliga lokalvalutafält läggs till för nordisk användning
 - motorn får bara jämföra värden när rätt valuta uttrycks explicit; annars `unknown`
 
-Exakt fältnamn bör fastställas i T-021-implementationens design/PR, men riktningen är:
-- lokal rapporteringsvaluta på profilnivå
-- lokal omsättning / balans / tidigare stöd
-- lokal budget i samma valuta som posten använder för maskinell tröskel
+T-029 fastställde följande additiva fältnamn:
+- `CompanyProfile.localFinancials.currency`
+- `localFinancials.revenue|balanceTotal|stateAidLast3Years`
+- `localFinancials.budget.total|requested|ownContribution`
+
+De äldre top-level-beloppen och `budget.*SEK` förblir SEK. Ett lokalt block kan även
+vara SEK och prioriteras då per angivet värde med legacy-fallback.
 
 ### 2.3 Monetary rules
 
-Rekommenderad princip:
-- numeriska regler som avser pengar behöver kunna bära **explicit valuta**
+Implementerat kontrakt:
+- `EligibilityRule.currency?: Currency` på numeriska monetära regler
+- monetära fält är `revenue`, `balanceTotal`, `stateAidLast3Years`,
+  `derived.revenueOrBalance` samt `budget.total|requested|ownContribution`
 - om grant-regeln säger DKK/NOK/EUR men profilen bara har SEK-uppgifter, blir utfallet `unknown`
-- ingen dold konvertering
+- utelämnad valuta betyder legacy-SEK; ingen dold konvertering
 
 ### 2.4 Per-grant tidszon för windows
 
-Rekommenderad princip:
-- `applicationWindow` får en **valfri IANA-tidszon** per post
+Implementerat kontrakt:
+- `applicationWindow.timeZone` är en **valfri, validator-kontrollerad IANA-zon**
 - default för befintliga poster förblir `Europe/Stockholm`
 - FI-poster kan använda `Europe/Helsinki` där källan kräver det
 - DK/NO kan vid behov uttryckas explicit som `Europe/Copenhagen` / `Europe/Oslo`
@@ -72,7 +82,7 @@ Rekommenderad princip:
 
 ---
 
-## 3. Vad T-021 bör leverera
+## 3. Vad T-029 bör leverera
 
 1. typ-/validatorstöd för `DKK` och `NOK`
 2. additive profilfält för lokalvalutaekonomi, utan att ta bort dagens SEK-fält
@@ -88,18 +98,18 @@ Rekommenderad princip:
 - ingen FX-konvertering
 - inga tysta ändringar av nuvarande API/CLI-beteende
 - inga omskrivningar av existerande SE-poster utan källskäl
-- inga nordiska JSON-poster innan T-021 är klar
+- inga nordiska JSON-poster innan T-029 är klar och reviewad
 
 ---
 
 ## 5. Föreslagen ordning efter beslutet
 
-1. **T-021** — modellförkrav
+1. **T-029** — modellförkrav
 2. verifiering / docs
-3. därefter återuppta **T-020 WP6** med den shortlist som redan finns i HD-012:
+3. därefter **T-024** med den shortlist som redan finns i HD-012:
    - DK Innobooster
    - NO Innovasjonskontrakter
    - NO SkatteFUNN
    - FI Sprint
 
-Det regionala finska `yrityksen kehittämisavustus`-spåret bör fortfarande vänta tills regionspråket är stabilt även efter T-021.
+Det regionala finska `yrityksen kehittämisavustus`-spåret bör fortfarande vänta tills regionspråket är stabilt även efter T-029.

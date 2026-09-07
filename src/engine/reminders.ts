@@ -23,6 +23,7 @@ export function listDeadlines(grants: Grant[], lang: Lang, options: ReminderOpti
       phase: g.phase,
       url: g.url,
       windowOpen: u.windowOpen,
+      closesOn: g.applicationWindow?.closes,
       daysToClose: u.daysToClose,
       note: u.note,
     };

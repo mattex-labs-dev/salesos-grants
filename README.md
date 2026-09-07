@@ -9,10 +9,15 @@ ansökningsunderlag — allt på **svenska och engelska**.
 
 Modulen kan användas på fyra sätt:
 
-1. **Agentkonsol** – `npm start` och öppna `http://localhost:3000` (sex specialistagenter, SV/EN)
+1. **Agentkonsol** – från en full repository-checkout: `npm start` och öppna `http://localhost:3000` (sju deterministiska agentroller, SV/EN)
 2. **Bibliotek** – importeras i SalesOS (`import { matchGrants, orchestrate } from '@salesos/grants'`)
-3. **Fristående HTTP-tjänst** – samma process som konsolen (REST API)
+3. **Fristående HTTP-tjänst** – REST API; fungerar även från installerat paket
 4. **CLI** – snabba körningar mot exempel- eller kunddata
+
+> **Paketgräns (HD-002):** npm/git-tarballen innehåller medvetet inte `web/`. Library, CLI och
+> API följer med, men `GET /` ger därför 404 från ett installerat paket. Agentkonsolen körs tills
+> vidare från en full checkout eller via explicit `SALESOS_GRANTS_WEB_DIR`; den ska inte beskrivas
+> som en paketerad host-UI.
 
 ## Kom igång
 
@@ -23,7 +28,7 @@ Node 20 × 22.
 ```bash
 npm install        # endast devDependency: typescript (kör också prepare → build)
 npm run build      # kompilerar src/ -> lib/
-npm test           # node --test-sviten (katalog, matchning, deadline, utkast, API)
+npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
 npm start          # startar API:et på port 3000
 ```
 
@@ -58,7 +63,7 @@ Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bin
 
 ### Agentkonsol
 
-`npm start` serverar en tvåspråkig SPA på `/`:
+I en full checkout serverar `npm start` en tvåspråkig SPA på `/` med sju roller:
 
 | Agent | Vy | Gör |
 |---|---|---|
@@ -66,8 +71,12 @@ Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bin
 | Kartläggaren | `#/catalog` | katalog med sök och typfilter |
 | Matcharen | `#/match` | status, poäng, regler, följdfrågor |
 | Skrivaren | `#/draft` | markdown-utkast, kopiera/ladda ner |
+| Strategen | `#/strategy` | fasplan 1–3 och de minimis-översikt |
 | Bevakaren | `#/watch` | deadlines inom 14/30/45/90 dagar |
 | Pipen | `#/pipeline` | ansökningsstatus per företag × bidrag |
+
+Rollerna är deterministiska vyer över samma katalog och regelmotor; repot innehåller ingen
+LLM/provider-runtime eller autonom tool-calling-agent.
 
 Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okända värden ger aldrig tyst godkänt.
 
@@ -82,17 +91,21 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET/POST | `/v1/match` | `company` eller `companyId` → matchningar + följdfrågor |
 | GET/POST | `/v1/draft` | `company`/`companyId` + `grantId` → markdown |
 | GET/POST | `/v1/orchestrate?companyId=` | Alla agenter i ett anrop |
-| GET | `/v1/reminders?days=14` | Öppna fönster som stänger inom N dagar |
+| GET | `/v1/reminders?days=14` | Öppna fönster inom N dagar; `closesOn` bär exakt katalogdatum |
 | GET/PUT | `/v1/companies/:id` | Företagsprofil (seed + runtime) |
 | GET/POST/PATCH | `/v1/applications` | Pipeline per företag × bidrag |
 | GET | `/v1/briefing?companyId=` | Talbar lägesbild |
 | GET | `/v1/strategy?companyId=` | Fasplan 1–3 + de minimis + rapportmarkdown |
 | GET | `/v1/aid?companyId=` | De minimis-utrymme (2 Mkr SE / 300 k€ EU) |
-| GET | `/v1/calendar.ics?days=14` | iCalendar med deadlines |
+| GET | `/v1/calendar.ics?days=14` | iCalendar på respektive posts exakta `closes`-datum |
 | GET | `/v1/report?companyId=` | Strategirapport som markdown |
 | GET | `/v1/compare?ids=a,b&companyId=` | Sidoställd matchning |
 | GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
+
+Datumkänsliga endpoints accepterar en ISO-tidsstämpel i `now` för reproducerbara körningar.
+Samma instant används genom hela `orchestrate`-svaret, inklusive datumraden i `/v1/strategy`
+och `/v1/report`; utan parametern används aktuell tid som tidigare.
 
 ### API-säkerhet (T-010 / HD-007: intern sidecar)
 
@@ -101,6 +114,20 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
+
+### Lokal runtime-state (T-031)
+
+Profiler, pipeline och webhooks som ändras via API lagras fortsatt i
+`data/runtime/state.json` (eller `SALESOS_GRANTS_RUNTIME_DIR`). Format v1 valideras
+före läsning/skrivning; äldre versionslösa envelope läses och uppgraderas
+vid nästa mutation. Skrivningar låses, fsyncas och ersätter filen atomiskt via unik
+tempfil. `state.json.bak` innehåller en validerad återställningspunkt.
+
+Korrupt, ofullständig eller okänd-version state ger ett uttryckligt 500-fel — den
+behandlas aldrig som en legitim tom pipeline. När felet anger att backup finns kan
+en lokal operatör återställa explicit med biblioteksexporten `recoverRuntime()`.
+En giltig primärfil skrivs inte över av recovery. Detta är fortfarande **lokal/demo-
+persistens**, inte ersättning för SalesOS/CRM:s auktoritativa data (HD-014).
 
 Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och
 enkelpråkiga där `lang` valts.
@@ -120,6 +147,9 @@ enkelpråkiga där `lang` valts.
 - Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal,
   sträng mot sträng), `countIn`/`includesAny` räknar distinkta partnerländer och kan
   exkludera sökandens eget land (`excludeApplicantCountry`).
+- Valutor använder en gemensam enum: `SEK|EUR|DKK|NOK`. Äldre profilbelopp och regler utan
+  `currency` är SEK. Icke-SEK-värden ligger i `localFinancials`; monetära regler jämför
+  bara samma valuta. Saknad/motsatt valuta blir `unknown` — ingen implicit FX-konvertering.
 - Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
   `unknownSoftRules` berättar hur många mjuka krav som är oprövade.
 - Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
@@ -136,16 +166,23 @@ Redigera `data/grants/<år>.json` (eller peka ut egen katalog med `SALESOS_GRANT
 `type` (`national|eu|regional|tax|advisory`), `geography[]` (ISO-koder eller namngivna
 mängder), `eligibility[]`, `bestFor.sv/en`, `watchFor.sv/en`, `fitTags[]`,
 `phase` (1–3), `url`, `sources[]` (minst en källa) och `checkedOn` (ISO-datum).
+`applicationWindow.timeZone` kan ange en validerad IANA-zon per utlysning;
+utelämnat behåller `Europe/Stockholm` för alla befintliga poster.
 Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
 `value` (number|boolean|string); `lt/lte/gt/gte` kräver numeriskt `value` eller `min`/`max`;
-`countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`).
+`countIn` kräver `values[]` + heltals-`min >= 1`; `includesAny` kräver `values[]`). Sätt
+`currency` på monetära DKK/NOK/EUR-regler; utelämnat betyder legacy-SEK.
+Validatorn avvisar även null/array i objektblock, icke-ändliga eller omvända belopps-/
+varaktighetsintervall, omöjliga/omvända kalenderdatum, okända geo-set, icke-boolesk
+`recurring` samt relativa, icke-HTTP(S) eller credential-bärande `url`/`sources`.
 Se `docs/DATA-MODEL.md` för hela kontraktet.
 
 ## Arkitektur & datamodell
 
-Se [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
+Börja i [docs/README.md](docs/README.md) för canonical kontra historisk dokumentation.
+Se därefter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
 Bakgrundsmaterialet från första kundfallet ligger under [docs/background/](docs/background/)
 (hanvisat internt; inget av det — eller riktiga kundprofiler — publiceras med npm-paketet,
 se `files` i `package.json`).
@@ -185,7 +222,8 @@ See the API table and matching rules above (identical for both languages).
 Data lives in `data/grants/*.json` and `data/companies/*.json`; override the data
 directory with `SALESOS_GRANTS_DATA_DIR`.
 
-**Status:** v0.1.0 — seeded with the Swedish/EU funding landscape from our first customer
-engagement (background material stays internal; test data is synthetic, see
-`data/companies/example-sme.json`)
-as of September 2026 (16 grants, sources included per entry).
+**Status:** v0.3.0 — 16 Swedish/EU funding entries as of September 2026, with sources per
+entry. Background material stays internal and outside the package; test/company seed data is
+synthetic (see `data/companies/example-sme.json`). Nordic DK/NO/FI rows are not implemented yet;
+T-029's currency/profile/timezone prerequisites are implemented on this branch; T-024 may encode
+rows only after review.

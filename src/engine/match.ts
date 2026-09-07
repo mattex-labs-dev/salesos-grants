@@ -1,4 +1,5 @@
 import {
+  Currency,
   CompanyProfile,
   EligibilityRule,
   Grant,
@@ -7,6 +8,8 @@ import {
   LocalizedText,
   MatchResult,
   MatchStatus,
+  MONETARY_RULE_FIELDS,
+  MonetaryRuleField,
   RuleOutcome,
   ScoreWeights,
 } from '../types';
@@ -14,15 +17,66 @@ import { joinLabels, t } from '../i18n';
 import { computeUrgency } from './deadlines';
 import { coversCountry, expandCountries } from './geo';
 
-/** Resolve a dot-path field from a company profile, with derived fields. */
-function resolveField(company: CompanyProfile, field: string): number | boolean | string | unknown[] | undefined {
-  if (field === 'derived.revenueOrBalance') {
-    const r = company.revenue;
-    const b = company.balanceTotal;
-    if (r === undefined && b === undefined) return undefined;
-    return Math.max(r ?? 0, b ?? 0);
+const MONETARY_FIELDS = new Set<string>(MONETARY_RULE_FIELDS);
+
+function localMonetaryValue(company: CompanyProfile, field: MonetaryRuleField, currency: Currency): number | undefined {
+  const local = company.localFinancials;
+  if (!local || local.currency !== currency) return undefined;
+  switch (field) {
+    case 'revenue': return local.revenue;
+    case 'balanceTotal': return local.balanceTotal;
+    case 'stateAidLast3Years': return local.stateAidLast3Years;
+    case 'budget.total': return local.budget?.total;
+    case 'budget.requested': return local.budget?.requested;
+    case 'budget.ownContribution': return local.budget?.ownContribution;
+    case 'derived.revenueOrBalance': {
+      const revenue = local.revenue ?? (currency === 'SEK' ? company.revenue : undefined);
+      const balance = local.balanceTotal ?? (currency === 'SEK' ? company.balanceTotal : undefined);
+      if (revenue === undefined && balance === undefined) return undefined;
+      return Math.max(revenue ?? 0, balance ?? 0);
+    }
   }
-  const parts = field.split('.');
+}
+
+function legacySekValue(company: CompanyProfile, field: MonetaryRuleField): number | undefined {
+  switch (field) {
+    case 'revenue': return company.revenue;
+    case 'balanceTotal': return company.balanceTotal;
+    case 'stateAidLast3Years': return company.stateAidLast3Years;
+    case 'budget.total': return company.budget?.totalSEK;
+    case 'budget.requested': return company.budget?.requestedSEK;
+    case 'budget.ownContribution': return company.budget?.ownContributionSEK;
+    case 'derived.revenueOrBalance': {
+      const revenue = company.revenue;
+      const balance = company.balanceTotal;
+      if (revenue === undefined && balance === undefined) return undefined;
+      return Math.max(revenue ?? 0, balance ?? 0);
+    }
+  }
+}
+
+/**
+ * Resolve one eligibility field. Monetary values are read only from a matching
+ * currency block; no implicit FX conversion or bare-number comparison is allowed.
+ * Currency-less legacy rules retain their historical SEK meaning.
+ */
+function resolveRuleField(
+  company: CompanyProfile,
+  rule: EligibilityRule,
+): number | boolean | string | unknown[] | undefined {
+  if (MONETARY_FIELDS.has(rule.field)) {
+    const field = rule.field as MonetaryRuleField;
+    const currency = rule.currency ?? 'SEK';
+    const local = localMonetaryValue(company, field, currency);
+    if (local !== undefined) return local;
+    return currency === 'SEK' ? legacySekValue(company, field) : undefined;
+  }
+
+  // A currency annotation on a non-monetary field is invalid catalog data. The
+  // validator rejects it; fail closed here as well for direct library callers.
+  if (rule.currency !== undefined) return undefined;
+
+  const parts = rule.field.split('.');
   let cur: unknown = company as unknown;
   for (const p of parts) {
     if (cur === null || cur === undefined) return undefined;
@@ -47,7 +101,7 @@ function evaluateSetRule(rule: EligibilityRule, company: CompanyProfile, v: unkn
 }
 
 function evaluateRule(rule: EligibilityRule, company: CompanyProfile): RuleOutcome {
-  const v = resolveField(company, rule.field);
+  const v = resolveRuleField(company, rule);
   const unknown: RuleOutcome = { ruleId: rule.id, status: 'unknown', label: rule.label };
 
   if (rule.op === 'exists') {

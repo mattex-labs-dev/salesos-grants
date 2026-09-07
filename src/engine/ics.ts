@@ -8,6 +8,11 @@ function dayStamp(iso: string): string {
   return iso.replace(/-/g, '');
 }
 
+function nextCalendarDay(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+}
+
 function escapeIcs(s: string): string {
   return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
 }
@@ -23,10 +28,12 @@ export function toIcs(reminders: DeadlineReminder[], lang: Lang, now: Date = new
     `X-WR-CALNAME:${lang === 'sv' ? 'SalesOS bidragsdeadlines' : 'SalesOS grant deadlines'}`,
   ];
   for (const r of reminders) {
-    if (r.daysToClose === undefined) continue;
-    const close = new Date(now.getTime() + r.daysToClose * 86_400_000);
-    const day = close.toISOString().slice(0, 10);
-    const next = new Date(close.getTime() + 86_400_000).toISOString().slice(0, 10);
+    if (r.daysToClose === undefined && !r.closesOn) continue;
+    // `daysToClose` is deliberately rounded up for human countdown text. Rebuilding a
+    // calendar date from it can therefore land one day late. Prefer the source date
+    // carried by listDeadlines(); keep the old derivation only for legacy callers.
+    const day = r.closesOn ?? new Date(now.getTime() + (r.daysToClose ?? 0) * 86_400_000).toISOString().slice(0, 10);
+    const next = nextCalendarDay(day);
     const title = pick(r.grantName, lang);
     const desc = `${r.provider} — ${pick(r.note, lang)} ${r.url}`;
     lines.push(

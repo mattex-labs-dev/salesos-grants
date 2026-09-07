@@ -1,13 +1,12 @@
-/** Deadline / urgency tests (T-002: R-10 regression protection).
+/** Deadline / urgency tests (T-002/T-029: R-10 regression protection).
  *
- *  applicationWindow dates are calendar dates in Europe/Stockholm (docs/DATA-MODEL.md),
- *  resolved independently of the process timezone — CI/matrix and the AC TZ loop
- *  (UTC, Europe/Stockholm, Pacific/Auckland, Etc/GMT-14, Etc/GMT+12) verify that
- *  these assertions are identical under any TZ.
+ *  applicationWindow dates use their optional IANA timeZone and default to
+ *  Europe/Stockholm. Resolution is independent of process timezone — CI/matrix
+ *  and the AC TZ loop verify that these assertions are identical under any TZ.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGrants, getGrant } from '../lib/catalog.js';
+import { loadGrants, getGrant, validateGrant } from '../lib/catalog.js';
 import { computeUrgency } from '../lib/engine/deadlines.js';
 
 const NOW = new Date('2026-09-04T12:00:00Z'); // 14:00 in Stockholm (CEST)
@@ -18,6 +17,48 @@ test('R-10: daysToClose is identical under any process TZ (was 7 in Auckland)', 
   const urg = computeUrgency(oks, 'sv', NOW);
   assert.equal(urg.windowOpen, true);
   assert.equal(urg.daysToClose, 8); // ceil((2026-09-11T23:59:59+02:00 - NOW) / day)
+});
+
+test('T-029: omitted timeZone is byte-compatible with explicit Europe/Stockholm', () => {
+  const implicit = { applicationWindow: { opens: '2026-01-10', closes: '2026-01-15' } };
+  const explicit = {
+    applicationWindow: {
+      opens: '2026-01-10',
+      closes: '2026-01-15',
+      timeZone: 'Europe/Stockholm',
+    },
+  };
+  assert.deepEqual(computeUrgency(implicit, 'en', NOW), computeUrgency(explicit, 'en', NOW));
+  // The established cutoff was exactly 23:59:59.000 local, not the final millisecond.
+  const halfSecondAfterLegacyCutoff = new Date('2026-01-15T22:59:59.500Z');
+  assert.equal(computeUrgency(implicit, 'en', halfSecondAfterLegacyCutoff).windowOpen, false);
+});
+
+test('T-029: a per-window IANA zone controls the local end-of-day boundary', () => {
+  const at = new Date('2026-01-15T22:30:00Z');
+  const stockholm = {
+    applicationWindow: { closes: '2026-01-15', timeZone: 'Europe/Stockholm' },
+  };
+  const helsinki = {
+    applicationWindow: { closes: '2026-01-15', timeZone: 'Europe/Helsinki' },
+  };
+
+  assert.equal(computeUrgency(stockholm, 'en', at).windowOpen, true);
+  assert.equal(computeUrgency(helsinki, 'en', at).windowOpen, false);
+});
+
+test('T-029: catalog validation accepts IANA zones and rejects unknown identifiers', () => {
+  const template = getGrant(grants, 'interreg-oks');
+  assert.doesNotThrow(() => validateGrant({
+    ...template,
+    id: 'timezone-valid',
+    applicationWindow: { closes: '2026-09-11', timeZone: 'Europe/Copenhagen' },
+  }, 'timezone.json'));
+  assert.throws(() => validateGrant({
+    ...template,
+    id: 'timezone-invalid',
+    applicationWindow: { closes: '2026-09-11', timeZone: 'Nordic/Copenhagen' },
+  }, 'timezone.json'), /applicationWindow\.timeZone: must be a valid IANA time-zone identifier/);
 });
 
 test('grant without window reports rolling applications', () => {

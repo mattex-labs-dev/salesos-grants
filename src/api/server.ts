@@ -23,12 +23,15 @@ import { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from '../agents'
 import {
   deleteApplication,
   deleteWebhook,
+  getApplication,
   getCompany,
   listApplications,
   listCompanies,
   listWebhooks,
   newId,
-  upsertApplication,
+  updateApplication,
+  updateCompany,
+  upsertApplicationForGrant,
   upsertCompany,
   upsertWebhook,
 } from '../persist';
@@ -299,9 +302,13 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
         const body = asObjectBody<CompanyProfile>(await readJson(req));
-        const existing = getCompany(companyMatch[1]);
-        const merged: CompanyProfile = { ...(existing ?? { id: companyMatch[1], name: body.name, country: body.country ?? 'SE' }), ...body, id: companyMatch[1] };
-        json(res, 200, upsertCompany(merged));
+        const id = companyMatch[1];
+        const merged = updateCompany(id, (current) => ({
+          ...(current ?? { id, name: body.name, country: body.country ?? 'SE' }),
+          ...body,
+          id,
+        }));
+        json(res, 200, merged);
         return;
       }
       if (method === 'POST' && p === '/v1/companies') {
@@ -424,62 +431,64 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 404, { error: 'grant not found', id: body.grantId });
           return;
         }
-        const existing = listApplications().find((a) => a.companyId === body.companyId && a.grantId === body.grantId);
         const stamp = new Date().toISOString();
         const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : 'identified') as PipelineStatus;
         const g = getGrant(grants, body.grantId)!;
         const co = getCompany(body.companyId);
-        if (existing) {
-          const updated: ApplicationRecord = {
-            ...existing,
+        const mutation = upsertApplicationForGrant(body.companyId, body.grantId, (current) => {
+          if (current) {
+            return {
+              ...current,
+              status,
+              notes: body.notes ?? current.notes,
+              lang: bodyLang(body.lang, current.lang),
+              requestedSEK: body.requestedSEK ?? current.requestedSEK,
+              checklist: body.checklist ?? current.checklist,
+              updatedAt: stamp,
+              submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
+            };
+          }
+          return {
+            id: newId('app'),
+            companyId: body.companyId!,
+            grantId: body.grantId!,
             status,
-            notes: body.notes ?? existing.notes,
-            lang: bodyLang(body.lang, existing.lang),
-            requestedSEK: body.requestedSEK ?? existing.requestedSEK,
-            checklist: body.checklist ?? existing.checklist,
+            notes: body.notes,
+            lang: bodyLang(body.lang, lang),
+            createdAt: stamp,
             updatedAt: stamp,
-            submittedAt: status === 'submitted' ? (existing.submittedAt ?? stamp) : existing.submittedAt,
+            submittedAt: status === 'submitted' ? stamp : undefined,
+            requestedSEK: body.requestedSEK ?? co?.budget?.requestedSEK,
+            checklist: body.checklist ?? defaultChecklist(g),
           };
-          json(res, 200, upsertApplication(updated));
-          return;
-        }
-        const created: ApplicationRecord = {
-          id: newId('app'),
-          companyId: body.companyId,
-          grantId: body.grantId,
-          status,
-          notes: body.notes,
-          lang: bodyLang(body.lang, lang),
-          createdAt: stamp,
-          updatedAt: stamp,
-          submittedAt: status === 'submitted' ? stamp : undefined,
-          requestedSEK: body.requestedSEK ?? co?.budget?.requestedSEK,
-          checklist: body.checklist ?? defaultChecklist(g),
-        };
-        json(res, 201, upsertApplication(created));
+        });
+        json(res, mutation.created ? 201 : 200, mutation.application);
         return;
       }
 
       const appMatch = p.match(/^\/v1\/applications\/([\w-]+)$/);
       if (method === 'PATCH' && appMatch) {
-        const current = listApplications().find((a) => a.id === appMatch[1]);
-        if (!current) {
-          json(res, 404, { error: 'application not found', id: appMatch[1] });
+        const id = appMatch[1];
+        if (!getApplication(id)) {
+          json(res, 404, { error: 'application not found', id });
           return;
         }
         const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
         const stamp = new Date().toISOString();
-        const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : current.status) as PipelineStatus;
-        const updated: ApplicationRecord = {
-          ...current,
-          status,
-          notes: body.notes ?? current.notes,
-          requestedSEK: body.requestedSEK ?? current.requestedSEK,
-          checklist: body.checklist ?? current.checklist,
-          updatedAt: stamp,
-          submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
-        };
-        json(res, 200, upsertApplication(updated));
+        const updated = updateApplication(id, (current) => {
+          const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : current.status) as PipelineStatus;
+          return {
+            ...current,
+            status,
+            notes: body.notes ?? current.notes,
+            requestedSEK: body.requestedSEK ?? current.requestedSEK,
+            checklist: body.checklist ?? current.checklist,
+            updatedAt: stamp,
+            submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
+          };
+        });
+        if (!updated) json(res, 404, { error: 'application not found', id });
+        else json(res, 200, updated);
         return;
       }
       if (method === 'DELETE' && appMatch) {

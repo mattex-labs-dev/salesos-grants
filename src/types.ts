@@ -19,6 +19,22 @@ export function pick(text: LocalizedText | undefined, lang: Lang): string {
 
 export type GrantType = 'national' | 'eu' | 'regional' | 'tax' | 'advisory';
 
+/** Supported catalog/profile currencies. No runtime FX conversion is performed. */
+export const CURRENCIES = ['SEK', 'EUR', 'DKK', 'NOK'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+/** Rule fields whose numeric values have currency semantics. */
+export const MONETARY_RULE_FIELDS = [
+  'revenue',
+  'balanceTotal',
+  'stateAidLast3Years',
+  'derived.revenueOrBalance',
+  'budget.total',
+  'budget.requested',
+  'budget.ownContribution',
+] as const;
+export type MonetaryRuleField = (typeof MONETARY_RULE_FIELDS)[number];
+
 export type MatchStatus = 'eligible' | 'conditional' | 'needs-review' | 'ineligible';
 
 export type RuleSeverity = 'hard' | 'soft';
@@ -49,6 +65,11 @@ export interface EligibilityRule {
   op: RuleOp;
   /** Operand for `eq` (number, boolean or string), or numeric short bound for lt/lte/gt/gte. */
   value?: number | boolean | string;
+  /**
+   * Currency for a numeric monetary field. Omitted legacy monetary rules are SEK;
+   * DKK/NOK/EUR rules must opt in. Mismatched profile currency evaluates unknown.
+   */
+  currency?: Currency;
   min?: number;
   max?: number;
   /** Set members for `countIn`/`includesAny`: ISO codes and/or named sets (see RULE_OPS docs). */
@@ -63,13 +84,15 @@ export interface EligibilityRule {
 export interface GrantAmount {
   min?: number;
   max?: number;
-  currency: 'SEK' | 'EUR';
+  currency: Currency;
   note?: LocalizedText;
 }
 
 export interface ApplicationWindow {
-  opens?: string;   // ISO date, e.g. 2026-09-01
-  closes?: string;  // ISO date
+  opens?: string;   // ISO calendar date in timeZone, e.g. 2026-09-01
+  closes?: string;  // ISO calendar date in timeZone
+  /** IANA time-zone identifier; Europe/Stockholm when omitted. */
+  timeZone?: string;
   /** Extra context, e.g. "next call expected spring 2027". */
   note?: LocalizedText;
 }
@@ -105,6 +128,24 @@ export interface Grant {
   checkedOn: string; // ISO date of last verification
 }
 
+export interface LocalCompanyBudget {
+  total?: number;
+  requested?: number;
+  ownContribution?: number;
+}
+
+/**
+ * Optional financial values in the company's explicit reporting currency.
+ * Existing top-level revenue/balance/state-aid and CompanyBudget fields remain SEK.
+ */
+export interface LocalCompanyFinancials {
+  currency: Currency;
+  revenue?: number;
+  balanceTotal?: number;
+  stateAidLast3Years?: number;
+  budget?: LocalCompanyBudget;
+}
+
 /** A customer company as known by SalesOS. Unknown fields are allowed:
  *  the engine reports them as "needs review" instead of failing. */
 export interface CompanyProfile {
@@ -121,6 +162,8 @@ export interface CompanyProfile {
   foundedYear?: number;
   /** Public state aid received during the last 3 years, SEK (de minimis). */
   stateAidLast3Years?: number;
+  /** Explicit non-SEK (or canonical local) financials; never converted automatically. */
+  localFinancials?: LocalCompanyFinancials;
   /** Has the company ever distributed profits to owners? */
   distributedProfits?: boolean;
   hasPrototype?: boolean;
@@ -297,6 +340,8 @@ export interface DeadlineReminder {
   phase: 1 | 2 | 3;
   url: string;
   windowOpen: boolean;
+  /** Exact catalog calendar date for the close, independent of rounded countdowns. */
+  closesOn?: string;
   daysToClose?: number;
   note: LocalizedText;
 }

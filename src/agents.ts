@@ -191,7 +191,7 @@ export function orchestrate(
   const reminders = listDeadlines(grants, lang, { maxDays: 45, now });
   const briefing = generateBriefing(match, completeness, reminders, lang);
   const aid = aidHeadroom(company, apps);
-  const strategy = buildStrategy(match, completeness, aid, lang);
+  const strategy = buildStrategy(match, completeness, aid, lang, now);
   return {
     generatedAt: now.toISOString(),
     lang,

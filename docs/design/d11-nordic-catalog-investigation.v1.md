@@ -1,5 +1,9 @@
 # D11 — Katalogutredning DK / NO / FI (v1)
 
+> **HISTORICAL PLAN / PARTIALLY OUTDATED.** WP0–WP4 är genomförda och HD-012 är beslutad.
+> Gamla task-id:n, grant counts och note-only-defaults här är evidens från planeringstillfället;
+> canonical fortsättning är T-029 → T-024 i `TASKS.md`.
+
 _Utredningsupplägg. Inga bidragsposter kodas i `data/` i denna leverans.
 Inga belopp, datum eller behörighetsgränser här är katalogfakta — de får inte
 kopieras in i `data/grants/` förrän Human bekräftat dem i en HD-rad (samma
@@ -48,7 +52,7 @@ nedan är den som D11 inför — README/ARCHITECTURE uppdateras i kodnings-PR:n,
 
 ```
 data/grants/
-  2026.json          # SE-nationella + delade EU-program (befintlig, 14 poster)
+  2026.json          # SE-nationella + delade EU-program (16 poster efter PR #4)
   dk-2026.json       # DK-nationella / regionala / skatt  (tom tills HD-012 + källblad)
   no-2026.json       # NO-nationella / regionala / skatt
   fi-2026.json       # FI-nationella / regionala / skatt

@@ -1,6 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { EligibilityRule, Grant, GrantType, LocalizedText, RULE_OPS } from './types';
+import {
+  CURRENCIES,
+  EligibilityRule,
+  Grant,
+  GrantType,
+  MONETARY_RULE_FIELDS,
+  RULE_OPS,
+} from './types';
+import { isSetName } from './engine/geo';
+import { isValidTimeZone } from './timezones';
 
 /**
  * Loads the grant catalog from data/grants/*.json.
@@ -50,11 +59,34 @@ export function getGrant(grants: Grant[], id: string): Grant | undefined {
 
 const GRANT_TYPES: readonly GrantType[] = ['national', 'eu', 'regional', 'tax', 'advisory'];
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_COUNTRY_OR_SET = /^[A-Z][A-Z_]{1,15}$/; // ISO-3166 alpha-2 or a named set (EU, EUROSTARS, …)
+const ISO_COUNTRY = /^[A-Z]{2}$/;
 
+type UnknownRecord = Record<string, unknown>;
+
+const isRecord = (x: unknown): x is UnknownRecord => !!x && typeof x === 'object' && !Array.isArray(x);
 const isNonEmptyString = (x: unknown): x is string => typeof x === 'string' && x.trim().length > 0;
+const isFiniteNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
 const isLocalizedText = (x: unknown): boolean =>
-  !!x && typeof x === 'object' && isNonEmptyString((x as LocalizedText).sv) && isNonEmptyString((x as LocalizedText).en);
+  isRecord(x) && isNonEmptyString(x.sv) && isNonEmptyString(x.en);
+const isCountryToken = (x: unknown): x is string =>
+  isNonEmptyString(x) && (ISO_COUNTRY.test(x) || isSetName(x));
+
+function isIsoCalendarDate(x: unknown): x is string {
+  if (!isNonEmptyString(x) || !ISO_DATE.test(x)) return false;
+  const parsed = new Date(`${x}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === x;
+}
+
+function isHttpUrl(x: unknown): x is string {
+  if (!isNonEmptyString(x) || x !== x.trim()) return false;
+  try {
+    const parsed = new URL(x);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      isNonEmptyString(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
 
 function validateRule(rule: unknown, path: string, at: (field: string, problem: string) => void): void {
   const r = (rule ?? {}) as Partial<EligibilityRule>;
@@ -66,28 +98,53 @@ function validateRule(rule: unknown, path: string, at: (field: string, problem: 
   if (r.severity !== 'hard' && r.severity !== 'soft') at(path, `severity must be "hard" or "soft", got ${JSON.stringify(r.severity)}`);
   if (!isLocalizedText(r.label)) at(path, 'label must have sv and en');
 
-  const hasNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  if (r.currency !== undefined) {
+    if (!(CURRENCIES as readonly unknown[]).includes(r.currency)) {
+      at(path, `currency must be one of ${CURRENCIES.join('|')}, got ${JSON.stringify(r.currency)}`);
+    }
+    if (!(MONETARY_RULE_FIELDS as readonly string[]).includes(r.field as string)) {
+      at(path, `currency is only valid for monetary fields (${MONETARY_RULE_FIELDS.join('|')})`);
+    }
+    if (!['eq', 'lt', 'lte', 'gt', 'gte', 'between'].includes(r.op as string)) {
+      at(path, 'currency requires a numeric comparison op');
+    }
+  }
+  if (r.excludeApplicantCountry !== undefined) {
+    if (typeof r.excludeApplicantCountry !== 'boolean') {
+      at(path, 'excludeApplicantCountry must be boolean when present');
+    }
+    if (r.op !== 'countIn') at(path, 'excludeApplicantCountry is only valid for countIn');
+  }
+  if (['lt', 'lte', 'gt', 'gte', 'between'].includes(r.op as string)) {
+    for (const operand of ['value', 'min', 'max'] as const) {
+      if (r[operand] !== undefined && !isFiniteNumber(r[operand])) {
+        at(path, `${r.op} ${operand} must be a finite number when present`);
+      }
+    }
+  }
+
   switch (r.op) {
     case 'between':
-      if (!hasNumber(r.min) || !hasNumber(r.max)) at(path, 'between requires numeric min and max');
+      if (!isFiniteNumber(r.min) || !isFiniteNumber(r.max)) at(path, 'between requires numeric min and max');
+      else if (r.min > r.max) at(path, 'between requires min <= max');
       break;
     case 'eq':
-      if (!hasNumber(r.value) && typeof r.value !== 'boolean' && !isNonEmptyString(r.value)) at(path, 'eq requires value (number, boolean or non-empty string)');
+      if (!isFiniteNumber(r.value) && typeof r.value !== 'boolean' && !isNonEmptyString(r.value)) at(path, 'eq requires value (number, boolean or non-empty string)');
+      if (r.currency !== undefined && !isFiniteNumber(r.value)) at(path, 'currency-tagged eq requires a numeric value');
       break;
     case 'lt':
     case 'lte':
     case 'gt':
     case 'gte':
-      if (!hasNumber(r.value) && !hasNumber(r.min) && !hasNumber(r.max)) at(path, `${r.op} requires numeric value (or min/max)`);
+      if (!isFiniteNumber(r.value) && !isFiniteNumber(r.min) && !isFiniteNumber(r.max)) at(path, `${r.op} requires numeric value (or min/max)`);
       break;
     case 'countIn':
     case 'includesAny':
-      if (!Array.isArray(r.values) || r.values.length === 0 || !r.values.every((v) => isNonEmptyString(v) && ISO_COUNTRY_OR_SET.test(v))) {
-        at(path, `${r.op} requires values: non-empty array of ISO country codes or set names`);
+      if (!Array.isArray(r.values) || r.values.length === 0 || !r.values.every(isCountryToken)) {
+        at(path, `${r.op} requires values: ISO alpha-2 codes or defined set names`);
       }
-      if (r.op === 'countIn' && (!hasNumber(r.min) || (r.min as number) < 1)) at(path, 'countIn requires numeric min >= 1');
-      if (r.excludeApplicantCountry !== undefined && typeof r.excludeApplicantCountry !== 'boolean') {
-        at(path, 'excludeApplicantCountry must be boolean when present');
+      if (r.op === 'countIn' && (!isFiniteNumber(r.min) || !Number.isInteger(r.min) || r.min < 1)) {
+        at(path, 'countIn requires integer min >= 1');
       }
       break;
     case 'exists':
@@ -99,9 +156,9 @@ function validateRule(rule: unknown, path: string, at: (field: string, problem: 
 /**
  * Structural validation of a catalog entry: every non-optional `Grant` field is
  * enforced (id, provider, name{sv,en}, summary{sv,en}, type, geography, eligibility,
- * bestFor, watchFor, fitTags, phase, url, sources≥1, checkedOn ISO date), plus
- * per-rule validation (see validateRule) and op-specific requirements.
- * Unknown ops or missing fields fail loudly — never silently (B-4 / P-6).
+ * bestFor, watchFor, fitTags, phase, HTTP(S) url/sources≥1, semantic checkedOn date),
+ * optional nested blocks/ranges and per-rule op/set/currency requirements.
+ * Unknown or malformed data fails loudly — never silently (B-4 / P-6 / T-033).
  */
 export function validateGrant(entry: unknown, sourceFile?: string): Grant {
   const g = (entry ?? {}) as Partial<Grant>;
@@ -113,16 +170,18 @@ export function validateGrant(entry: unknown, sourceFile?: string): Grant {
   if (!isLocalizedText(g.name)) at('name', 'must have sv and en');
   if (!isLocalizedText(g.summary)) at('summary', 'must have sv and en');
   if (!GRANT_TYPES.includes(g.type as GrantType)) at('type', `must be one of ${GRANT_TYPES.join('|')}, got ${JSON.stringify(g.type)}`);
-  if (!Array.isArray(g.geography) || g.geography.length === 0 || !g.geography.every((v) => isNonEmptyString(v) && ISO_COUNTRY_OR_SET.test(v))) {
-    at('geography', 'must be a non-empty array of ISO codes or set names');
+  if (!Array.isArray(g.geography) || g.geography.length === 0 || !g.geography.every(isCountryToken)) {
+    at('geography', 'must be a non-empty array of ISO alpha-2 codes or defined set names');
   }
   if (!isLocalizedText(g.bestFor)) at('bestFor', 'must have sv and en');
   if (!isLocalizedText(g.watchFor)) at('watchFor', 'must have sv and en');
   if (!Array.isArray(g.fitTags) || g.fitTags.length === 0 || !g.fitTags.every(isNonEmptyString)) at('fitTags', 'must be a non-empty array of strings');
   if (g.phase !== 1 && g.phase !== 2 && g.phase !== 3) at('phase', 'must be 1, 2 or 3');
-  if (!isNonEmptyString(g.url)) at('url', 'missing or empty');
-  if (!Array.isArray(g.sources) || g.sources.length === 0 || !g.sources.every(isNonEmptyString)) at('sources', 'must name at least one source URL');
-  if (!isNonEmptyString(g.checkedOn) || !ISO_DATE.test(g.checkedOn)) at('checkedOn', 'must be an ISO date (YYYY-MM-DD)');
+  if (!isHttpUrl(g.url)) at('url', 'must be an absolute HTTP(S) URL without credentials');
+  if (!Array.isArray(g.sources) || g.sources.length === 0 || !g.sources.every(isHttpUrl)) {
+    at('sources', 'must contain at least one absolute HTTP(S) URL without credentials');
+  }
+  if (!isIsoCalendarDate(g.checkedOn)) at('checkedOn', 'must be a real ISO calendar date (YYYY-MM-DD)');
 
   if (Array.isArray(g.eligibility)) {
     const ruleIds = new Set<string>();
@@ -136,16 +195,77 @@ export function validateGrant(entry: unknown, sourceFile?: string): Grant {
     at('eligibility', 'must be an array');
   }
 
-  // optional blocks: validate shape when present
+  // Optional blocks are untrusted JSON too: validate object shape before fields.
   if (g.amount !== undefined) {
-    if (g.amount.currency !== 'SEK' && g.amount.currency !== 'EUR') at('amount.currency', 'must be SEK or EUR');
+    const amount = g.amount as unknown;
+    if (!isRecord(amount)) {
+      at('amount', 'must be an object');
+    } else {
+      if (!(CURRENCIES as readonly unknown[]).includes(amount.currency)) {
+        at('amount.currency', `must be one of ${CURRENCIES.join('|')}`);
+      }
+      for (const bound of ['min', 'max'] as const) {
+        if (amount[bound] !== undefined && (!isFiniteNumber(amount[bound]) || amount[bound] < 0)) {
+          at(`amount.${bound}`, 'must be a finite non-negative number');
+        }
+      }
+      if (isFiniteNumber(amount.min) && isFiniteNumber(amount.max) && amount.min > amount.max) {
+        at('amount', 'min must be <= max');
+      }
+      if (amount.note !== undefined && !isLocalizedText(amount.note)) {
+        at('amount.note', 'must have non-empty sv and en');
+      }
+    }
   }
+
+  if (g.durationMonths !== undefined) {
+    const duration = g.durationMonths as unknown;
+    if (!isRecord(duration)) {
+      at('durationMonths', 'must be an object');
+    } else {
+      if (duration.min === undefined && duration.max === undefined) {
+        at('durationMonths', 'must define min or max');
+      }
+      for (const bound of ['min', 'max'] as const) {
+        if (duration[bound] !== undefined && (!isFiniteNumber(duration[bound]) || duration[bound] <= 0)) {
+          at(`durationMonths.${bound}`, 'must be a finite number > 0');
+        }
+      }
+      if (isFiniteNumber(duration.min) && isFiniteNumber(duration.max) && duration.min > duration.max) {
+        at('durationMonths', 'min must be <= max');
+      }
+    }
+  }
+
   if (g.applicationWindow !== undefined) {
-    const w = g.applicationWindow;
-    if (w.opens !== undefined && !ISO_DATE.test(w.opens)) at('applicationWindow.opens', 'must be an ISO date');
-    if (w.closes !== undefined && !ISO_DATE.test(w.closes)) at('applicationWindow.closes', 'must be an ISO date');
+    const window = g.applicationWindow as unknown;
+    if (!isRecord(window)) {
+      at('applicationWindow', 'must be an object');
+    } else {
+      if (window.opens !== undefined && !isIsoCalendarDate(window.opens)) {
+        at('applicationWindow.opens', 'must be a real ISO calendar date');
+      }
+      if (window.closes !== undefined && !isIsoCalendarDate(window.closes)) {
+        at('applicationWindow.closes', 'must be a real ISO calendar date');
+      }
+      if (isIsoCalendarDate(window.opens) && isIsoCalendarDate(window.closes) && window.opens > window.closes) {
+        at('applicationWindow', 'opens must be <= closes');
+      }
+      if (window.timeZone !== undefined && (!isNonEmptyString(window.timeZone) || !isValidTimeZone(window.timeZone))) {
+        at('applicationWindow.timeZone', 'must be a valid IANA time-zone identifier');
+      }
+      if (window.note !== undefined && !isLocalizedText(window.note)) {
+        at('applicationWindow.note', 'must have non-empty sv and en');
+      }
+    }
   }
-  if (g.fundingRate !== undefined && (typeof g.fundingRate !== 'number' || g.fundingRate < 0 || g.fundingRate > 1)) at('fundingRate', 'must be 0–1');
+
+  if (g.fundingRate !== undefined && (!isFiniteNumber(g.fundingRate) || g.fundingRate < 0 || g.fundingRate > 1)) {
+    at('fundingRate', 'must be a finite number from 0 to 1');
+  }
+  if (g.recurring !== undefined && typeof g.recurring !== 'boolean') {
+    at('recurring', 'must be boolean when present');
+  }
 
   if (problems.length > 0) {
     throw new Error(`Invalid grant entry (${g.id ?? 'no id'}${sourceFile ? ` in ${sourceFile}` : ''}): ${problems.join('; ')}`);

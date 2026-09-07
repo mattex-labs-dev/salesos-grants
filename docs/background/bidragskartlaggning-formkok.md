@@ -1,4 +1,10 @@
 # Bidragskartläggning & ansökningstyper — AI-baserad Kitchen Planner
+
+> **SENSITIVE INTERNAL / HISTORICAL BACKGROUND.** Detta dokument är inte current product- eller
+> katalogauthority och innehåller kundspecifikt bakgrundsmaterial. Det är exkluderat från
+> npm/git-paketet enligt HD-001. Aktuell implementation finns i kod/tests; aktuella grantfakta
+> kräver `data/grants/**` + `sources[]`/`checkedOn` och Human-godkännande.
+
 **Formkök Sverige AB (formkok.se / småkök.se) — redovisning av tolkning och undersökning**
 
 *Upprättad: 2026-09-04 · Utgångspunkt: mejltråd "Rawa fm sortiment småkök" (24–25 juni 2026) mellan Formkök och Mattias Liljenmalm*

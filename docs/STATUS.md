@@ -2,6 +2,78 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — T-034 deterministic strategy/reporting complete; PR #8 open
+
+| Item | State |
+|---|---|
+| Determinism | Optional `now` is additive on report/strategy builders and is propagated by orchestration. `generatedAt`, matching/deadlines/stats and strategy Markdown now share the caller's instant; legacy omitted-argument behavior remains. |
+| Test simplification | `node --test test/*.test.mjs` already executes legacy smoke. Removed only the duplicate direct invocation; measured smoke completion markers changed **2 → 1** with coverage retained. Current workflow docs use the full npm suite. |
+| Contracts | New direct report/build/orchestration tests plus `/v1/strategy` and `/v1/report`; installed package exposes both runtime and optional-Date declaration contract. |
+| Verification | Focused strategy/API **19/19**. Final `npm test` **119/119** under UTC, Europe/Stockholm and Pacific/Auckland, exactly one smoke execution each. Build, tarball, declaration, CLI, audit (0), cycle, docs-link, secret and no-data-diff gates PASS. |
+| Commit/PR | Product `bb0bd7b`; PR [#8](https://github.com/GuyverX2/salesos-grants/pull/8) open from fixed session branch. T-034 → REVIEW. |
+| External CI | Run `34147304576` reproduces BL-014: all six jobs fail in 1–2 seconds with **zero steps** at `bb0bd7b`; no project command ran. |
+| Queue | No implementation task is READY. T-032/T-014 await HD-014; T-024 awaits T-029 review under BL-015; T-018 needs T-014/real outcomes. |
+
+## 2026-09-07 — T-033 complete catalog validation implemented; T-034 claimed
+
+| Item | State |
+|---|---|
+| Validator | A2-R6 closed: optional object shapes, finite/ordered amount and duration, semantic/ordered dates, localized notes, recurring, IANA zone, HTTP(S) URL/source and geo-set authority are validated. Rule ranges/types are tightened. |
+| Authority | Named sets reuse `src/engine/geo.ts`; ISO country tokens are alpha-2. No parallel set registry added. |
+| Data | All 16 rows validate byte-unchanged; no grant/company data diff. |
+| Verification | New table matrix 31/31; focused catalog/currency/deadline 64/64; final full `npm test` **114/114** under UTC, Europe/Stockholm and Pacific/Auckland; installed package, npm audit, import-cycle and docs gates PASS. |
+| Commit | `da66cbe` pushed to fixed session branch. |
+| Task state | T-033 → REVIEW. T-034 deterministic report/test cleanup → IN_PROGRESS as highest unblocked safe task; T-032 remains blocked by HD-014. |
+
+## 2026-09-07 — T-031 runtime durability implemented; T-033 claimed
+
+| Item | State |
+|---|---|
+| Corruption | Runtime v1 is structurally validated. Malformed/partial/unsupported state throws and reaches API as 500; it is never replaced by an empty pipeline. Legacy unversioned state upgrades lazily. |
+| Write safety | Whole read-modify-write transaction is locked; unique mode-0600 temp files are fsynced then atomically renamed; validated previous state is retained in `.bak`; recovery is explicit and refuses a valid primary. |
+| Overlap safety | 20 simultaneous child-process upserts retain all records; overlapping delayed/fast API PATCH requests preserve both field changes; POST company×grant is transactional. |
+| Compatibility | Runtime path/env and sync public CRUD behavior remain; read does not create a directory; no runtime dependency or automatic/destructive migration added. |
+| Verification | Focused persistence 9/9 over three stress runs; final full suite **83/83** under UTC, Europe/Stockholm and Pacific/Auckland; installed package, npm audit, secret, package-boundary and Markdown-link gates PASS. |
+| Commit | `9059150` pushed to fixed session branch. |
+| Task state | T-031 → REVIEW. T-033 optional catalog validation → IN_PROGRESS after priority re-evaluation; T-032 stays blocked by HD-014. |
+
+## 2026-09-07 — T-029 Nordic model prerequisites implemented; T-031 claimed
+
+| Item | State |
+|---|---|
+| Currency model | Shared `SEK|EUR|DKK|NOK`; additive `localFinancials`; currency-tagged monetary rules fail closed on missing/mismatched profile currency; no FX conversion. |
+| Window model | Optional validated `applicationWindow.timeZone`; omitted value retains Europe/Stockholm including the exact legacy 23:59:59 cutoff. |
+| Extensibility cleanup | Catalog tests assert uniqueness, established rows and floor rather than exact total count. No catalog/company data changed. |
+| Verification | Build; focused currency 6/6; deadline 9/9 in UTC, Stockholm, Auckland, GMT−12 and GMT+14; final full `npm test` **74/74** in UTC, Europe/Stockholm and Pacific/Auckland; installed package + audit + package-boundary checks PASS. |
+| Commits | `f8bc2a4` + `4d646f4`, both pushed to fixed session branch. |
+| Task state | T-029 → REVIEW. T-031 runtime durability → IN_PROGRESS after queue re-evaluation. |
+| Next | Version and validate runtime state, make writes atomic/recoverable, then serialize in-process mutations and test corruption/overlap. |
+
+## 2026-09-07 — T-030 exact ICS deadline dates implemented; T-029 claimed
+
+| Item | State |
+|---|---|
+| User-visible fix | `DeadlineReminder.closesOn` now carries the exact catalog close date; `toIcs()` uses it rather than reconstructing a date from rounded `daysToClose`. Legacy hand-built reminders keep the old fallback. |
+| Regression proof | At fixed `now=2026-09-04T12:00Z`: Test/demo → `20260908`, Eurostars → `20260910`, Interreg → `20260911`; all were one day late before the fix. |
+| Verification | Build + focused ICS/API tests (17/17) + full `npm test` under UTC, Europe/Stockholm and Pacific/Auckland: **66 pass / 0 fail / 0 todo** + explicit smoke in each zone. |
+| Commit | `83e5915` — `fix: preserve exact deadline dates in ICS`; pushed to the fixed session branch. |
+| Task state | T-030 → REVIEW. T-029 → IN_PROGRESS under the Human's explicit audit-and-continuation request; no Nordic grant rows may be added in T-029. |
+| Next | Implement one additive currency/profile/timezone model, fail closed on incompatible monetary data, remove brittle exact catalog-count lock, then run the full matrix. |
+
+## 2026-09-07 — Arena Audit #2: post-PR #4 truth + T-030 P0 claimed
+
+| Item | State |
+|---|---|
+| Git truth | PR #4 is **MERGED**; `main` / `origin/main` = `a84cd6e`. Current fixed branch is `arena/01a07be0-salesos-grants`, created exactly from that SHA. Audit-start tree was clean; one worktree; no open PRs/issues. |
+| Product truth | v0.3.0, 16 grants, deterministic rule engine, library + CLI + internal HTTP sidecar + repository-hosted SPA + local JSON pipeline. “Agents” are seven deterministic roles, not an LLM/AI runtime. |
+| Local baseline | Node 22.22.3: `npm ci`, build, `npm test` under UTC / Europe-Stockholm / Pacific-Auckland all ✅ **62 pass / 0 fail / 0 todo** + explicit legacy smoke. CLI list/match, tarball install, `npm audit` and secret-pattern gate pass. |
+| CI | Latest `main` run `34081862007` still has six zero-step failures; Actions/protection APIs remain 403. BL-014/BL-003 are external/admin blockers, not local-content failures. |
+| Reconciled tasks | PR #4 makes T-021/T-022/T-026/T-027/T-028 DONE. T-023 was already DONE via PR #7. T-024 stays BL-015-blocked; HD-014 remains open. |
+| New P0 | A2-R1: ICS dates are one day late (`closes=2026-09-08` emitted `DTSTART=20260909`) because calendar code reconstructs a date from rounded `daysToClose`. T-030 is IN_PROGRESS before T-029. |
+| Other top risk | Runtime corruption/lost-update behavior, outbound webhook SSRF/timeout/idempotency, missing tenant authz, active uncalibrated global score learning, incomplete optional schema validation and SEK/EUR currency drift. |
+| Documentation | Added Audit #2 and a canonical `docs/README.md` map; stale merge state and current-vs-historical boundaries are being reconciled in this checkpoint. |
+| Next | Finish T-030 exact ICS dates, verify/commit/push; then implement T-029 Nordic model prerequisites. Full evidence: `docs/ai-development/audits/2026-09-07-arena-audit-02.md`. |
+
 ## 2026-09-07 — PR #4 refreshed after PR #7 (`main` = `18b16f0`)
 
 | Item | State |

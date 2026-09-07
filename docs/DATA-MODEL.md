@@ -12,10 +12,10 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `name`, `summary` | LocalizedText | Namn och sammanfattning (sv/en) |
 | `type` | enum | `national` \| `eu` \| `regional` \| `tax` \| `advisory` |
 | `geography` | string[] | Omfattning, t.ex. `["SE"]`, `["EU"]`, `["SE","DK","NO"]` |
-| `amount` | objekt | `{ min?, max?, currency, note? }` |
+| `amount` | objekt | `{ min?, max?, currency, note? }`; valuta är `SEK|EUR|DKK|NOK` |
 | `fundingRate` | 0–1 | Finansieringsgrad när den är fast (t.ex. 0.5) |
 | `durationMonths` | objekt | `{ min?, max? }` |
-| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum — se datumsemantik nedan) |
+| `applicationWindow` | objekt | `{ opens?, closes?, timeZone?, note? }` (ISO-datum + valfri IANA-zon — se nedan) |
 | `recurring` | bool | Återkommer omgången? Påverkar meddelande när stängd |
 | `eligibility` | EligibilityRule[] | Behörighetsregler (se nedan) |
 | `bestFor`, `watchFor` | LocalizedText | När det passar / vad man ska kolla på |
@@ -23,13 +23,16 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `phase` | 1\|2\|3 | Redaktionell rekommendation: nu / i vinter / långsiktigt |
 | `url`, `sources`, `checkedOn` | — | Officiell länk, källor och senaste kontroll datum |
 
-#### Datumsemantik för `applicationWindow` (beslut 2026-09-05, T-002 / R-10)
+#### Datumsemantik för `applicationWindow` (T-002 / T-029 / R-10)
 
-`opens` och `closes` är **kalenderdatum i Europe/Stockholm** (bidragsgivarnas
-tidszon): `opens` gäller från 00:00:00 Stockholm, `closes` till 23:59:59
-Stockholm samma dag (svensk standard: "senast 23:59"). Motorn (`engine/deadlines.ts`)
-räknar alltid i den zonen oavsett serverns process-`TZ` — samma `daysToClose` i
-alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
+`opens` och `closes` är **kalenderdatum i fönstrets lokala tidszon**: `opens`
+gäller från 00:00:00 och `closes` till 23:59:59 (samma gräns som före T-029).
+`timeZone` är en valfri,
+validator-kontrollerad IANA-identifierare, t.ex. `Europe/Helsinki`,
+`Europe/Copenhagen` eller `Europe/Oslo`. När den utelämnas gäller
+`Europe/Stockholm`, så alla befintliga poster behåller exakt tidigare semantik.
+Motorn (`engine/deadlines.ts` + `timezones.ts`) använder aldrig serverns process-`TZ`;
+resultaten verifieras i UTC, Stockholm, Auckland och båda extrema fasta zonerna.
 
 ### EligibilityRule
 
@@ -39,6 +42,7 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 | `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
 | `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
 | `value` | Operand för `eq` — **number \| boolean \| string** (T-005/R-1 + T-019); numerisk kortform för `lt/lte/gt/gte` |
+| `currency` | Valfri `SEK|EUR|DKK|NOK` endast på monetärt fält + numerisk op. Utelämnat monetärt regelvärde har legacy-SEK-semantik. |
 | `min`/`max` | Numeriska gränser (`between` kräver båda) |
 | `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
 | `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
@@ -54,6 +58,11 @@ inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
   matchar bara boolean-fält, en numerisk regel bara number-fält och en strängregel bara
   string-fält. Typmismatch eller saknat fält ger `unknown` — **ingen 0/1-tvingning**,
   trimning, case-folding eller synonymmatchning (R-1/T-019).
+- **Monetära jämförelser är valuta-strikta.** Kända fält är `revenue`,
+  `balanceTotal`, `stateAidLast3Years`, `derived.revenueOrBalance` och de kanoniska
+  `budget.total|requested|ownContribution`. Regeln läser bara ett profilblock med
+  samma valuta. Saknat eller motsatt block → `unknown`; motorn utför aldrig FX.
+  För bakåtkompatibilitet betyder en monetär regel utan `currency` SEK.
 - **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
   `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
   `excludeApplicantCountry: true` filtrerar eget land **före** räkning
@@ -78,27 +87,62 @@ Saknas `company.country` blir utfallet `unknown` (→ följdfråga — aldrig et
 falskt avslag, R-2). Regeln syns i `ruleOutcomes` och driver status enligt
 hård-regel-semantiken — ett geografi-fail överrider missade mjuka krav.
 
-### Validatorkontrakt (T-005: validator = typ = README)
+### Validatorkontrakt (T-005/T-033: validator = typ = README)
 
-`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när:
-något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
-`type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
-en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
-brister i op-kraven ovan (inkl. att `eq` kräver number/boolean/icke-tom string
-medan numeriska op kräver numeriska gränser). Dubbletter av `Grant.id` mellan filer avvisas av
-`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
-16 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar och därefter T-021:s två sourced additions).
+`validateGrant(entry)` kastar `Error` med bidrags-id + fält i meddelandet när något
+obligatoriskt fält saknas eller har fel typ (se Grant-tabellen ovan). Därutöver gäller:
+
+- `url` och varje `sources[]` är absoluta HTTP(S)-URL:er utan inbäddade credentials;
+  `checkedOn`, `opens` och `closes` är verkliga ISO-kalenderdatum, inte bara regexträffar.
+- `geography` och set-reglers `values` innehåller exakt ISO alpha-2-format eller ett
+  namn definierat i `src/engine/geo.ts`; påhittade setnamn accepteras inte.
+- `amount`, `durationMonths` och `applicationWindow` är objekt när de finns. Belopp är
+  ändliga och ≥0; varaktighet är ändlig och >0; båda intervallen kräver `min <= max`.
+  Fönster kräver `opens <= closes`; frivilliga `note` kräver icke-tom sv+en.
+- `fundingRate` är ändligt inom 0–1, `recurring` är boolean och fönstrets `timeZone`
+  är en IANA-zon.
+- Regel-id är unika inom posten; op-specifika operandtyper/ranges valideras. `between`
+  kräver ordnat intervall, `countIn.min` är heltal ≥1, `excludeApplicantCountry` hör
+  endast till `countIn`, och valuta-tagged `eq` kräver ett numeriskt värde.
+- Valuta avvisas utanför den gemensamma enumen eller på icke-monetär/icke-numerisk regel.
+  Dubbletter av `Grant.id` mellan filer avvisas av `loadGrants()`.
+
+Negativa fixtures och T-033:s tabellmatris ligger i `test/fixtures/invalid/` respektive
+`test/catalog-validation.test.mjs`. Katalogtesten låser unika och etablerade id:n samt
+en historisk miniminivå — inte ett exakt totalantal som måste ändras när en korrekt
+post läggs till.
 
 ## CompanyProfile (företagsprofil)
 
 Kärnfält: `id`, `name`, `country`, `region`, `employees`, `revenue`,
 `balanceTotal`, `foundedYear`, `stateAidLast3Years`, `distributedProfits`,
 `hasPrototype`, `trlEstimate`, `markets[]`, `partnersCountries[]`,
-`consortiumSize`, `projectTags[]`.
+`consortiumSize`, `projectTags[]`. De befintliga top-level-fälten `revenue`,
+`balanceTotal` och `stateAidLast3Years` är uttryckligen SEK.
+
+Icke-SEK eller ett kanoniskt lokalt finansblock anges additivt som:
+
+```json
+{
+  "localFinancials": {
+    "currency": "DKK",
+    "revenue": 12000000,
+    "balanceTotal": 7000000,
+    "stateAidLast3Years": 500000,
+    "budget": { "total": 2000000, "requested": 1000000, "ownContribution": 1000000 }
+  }
+}
+```
+
+`currency` använder samma `SEK|EUR|DKK|NOK` som katalogen. Ingen växelkurs lagras
+eller antas. Vid samma valuta prioriterar regelmotorn ett angivet lokalt värde och
+faller därefter tillbaka på legacy-SEK-fält när regeln gäller SEK.
 
 Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatement`,
 `innovation`, `euBenefit`, `proofPoints[]`, `kpis[]`, `partners[]`
 (`{ name, country, role }`), `budget` (`{ totalSEK, requestedSEK, ownContributionSEK }`).
+Utkast använder `localFinancials.budget` när det är ifyllt och varnar för övertrasserad
+bidragsram endast när budget och ram har samma valuta.
 
 **Alla fält är valfria utom `id`, `name`, `country`.** Okända värden → regler blir
 `unknown` → matchningen blir `needs-review` och kravet hamnar i `followUpQuestions`.
@@ -124,6 +168,15 @@ medvetet inte av räknaren (osäkerheten syns redan via följdfrågorna);
 motiveringen står i `docs/ARCHITECTURE.md`. `recommendation` byggs per språk i
 respektive språk (R-5) — `sv` och `en` är aldrig samma sträng.
 
+## DeadlineReminder och ICS
+
+`listDeadlines()` och `/v1/reminders` returnerar bland annat `daysToClose` för
+mänsklig nedräkning samt `closesOn` för det exakta kalenderdatumet från
+`Grant.applicationWindow.closes`. `daysToClose` är avrundat uppåt och får därför
+inte användas för att rekonstruera ett datum. `toIcs()` och `/v1/calendar.ics`
+använder `closesOn` direkt (T-030); handbyggda äldre reminders utan fältet behåller
+en bakåtkompatibel countdown-fallback.
+
 ### Namngivna landsmängder (`src/engine/geo.ts`)
 
 | Mängd | Innehåll | Källa (hämtad) |
@@ -139,12 +192,34 @@ Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den e
 källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
 i T-006:s probes bryter om en mängd krymper under de använda koderna).
 
-## ApplicationRecord (pipeline)
+## RuntimeState v1 och ApplicationRecord (pipeline)
 
-Sparad under `data/runtime/state.json` (gitignore). En rad per företag × bidrag.
+Lokal/demo-state sparas under `data/runtime/state.json` (gitignore), eller katalogen
+i `SALESOS_GRANTS_RUNTIME_DIR`:
 
-Status: `identified` · `reviewing` · `drafting` · `submitted` · `awarded` ·
-`rejected` · `withdrawn`.
+```json
+{
+  "version": 1,
+  "companies": [],
+  "applications": [],
+  "webhooks": []
+}
+```
+
+Äldre state med samma tre arrayer men utan `version` accepteras som v0 och normaliseras
+till v1 vid nästa mutation. Rot, arrayer, obligatoriska postfält, id-unikhet och unik
+`companyId + grantId` valideras. Malformed JSON, partial state och okänd version kastar
+`RuntimeStateError`; de får aldrig ge tre tomma arrayer.
+
+Skrivprotokollet låser hela read-modify-write-transaktionen, skriver unik tempfil med
+`fsync`, kopierar den validerade primärversionen atomiskt till `state.json.bak` och gör
+atomisk rename.
+Misslyckad validering/skrivning före rename lämnar primärfilen intakt. `recoverRuntime()`
+återställer explicit en validerad backup endast när primärfilen saknas eller är ogiltig.
+Vanlig läsning skapar varken runtime-katalog eller fil.
+
+`ApplicationRecord` har en rad per företag × bidrag. Status: `identified` · `reviewing` ·
+`drafting` · `submitted` · `awarded` · `rejected` · `withdrawn`.
 
 ## CompletenessReport
 

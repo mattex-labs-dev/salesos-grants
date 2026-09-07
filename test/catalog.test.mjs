@@ -11,10 +11,6 @@ const grants = loadGrants();
 
 // -------- T-002 groundwork (kept from the smoke split) --------
 
-test('catalog loads with at least 13 grants', () => {
-  assert.ok(grants.length >= 13, `expected >= 13 grants, got ${grants.length}`);
-});
-
 test('grant ids are unique', () => {
   const ids = grants.map((g) => g.id);
   assert.equal(new Set(ids).size, ids.length, 'grant ids must be unique');
@@ -26,9 +22,17 @@ test('known grant retrievable by id', () => {
 
 // -------- T-005: validator = Grant type = README --------
 
-test('T-005/T-021 AC: all catalog entries validate unchanged (16 after T-007 split + T-021 additions)', () => {
-  assert.equal(grants.length, 16, 'T-007 split affarsutvecklingscheckar into two VGR vouchers; T-021 adds two sourced opportunities (13 + 1 + 2)');
+test('T-029: all catalog entries validate without a brittle exact-count lock', () => {
+  assert.ok(grants.length >= 13, 'the established catalog floor remains intact');
   for (const g of grants) assert.doesNotThrow(() => validateGrant(g), `catalog entry ${g.id} must pass the validator`);
+  for (const requiredId of [
+    'vinnova-innovativa-startups-2026',
+    'vgr-digitaliseringscheck',
+    'vgr-internationaliseringscheck',
+    'energimyndigheten-cetpartnership-2026',
+  ]) {
+    assert.ok(grants.some((grant) => grant.id === requiredId), `expected established row ${requiredId}`);
+  }
 });
 
 const fixturesDir = fileURLToPath(new URL('./fixtures/invalid/', import.meta.url));
