@@ -15,7 +15,7 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `amount` | objekt | `{ min?, max?, currency, note? }`; valuta är `SEK|EUR|DKK|NOK` |
 | `fundingRate` | 0–1 | Finansieringsgrad när den är fast (t.ex. 0.5) |
 | `durationMonths` | objekt | `{ min?, max? }` |
-| `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum — se datumsemantik nedan) |
+| `applicationWindow` | objekt | `{ opens?, closes?, timeZone?, note? }` (ISO-datum + valfri IANA-zon — se nedan) |
 | `recurring` | bool | Återkommer omgången? Påverkar meddelande när stängd |
 | `eligibility` | EligibilityRule[] | Behörighetsregler (se nedan) |
 | `bestFor`, `watchFor` | LocalizedText | När det passar / vad man ska kolla på |
@@ -23,13 +23,16 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `phase` | 1\|2\|3 | Redaktionell rekommendation: nu / i vinter / långsiktigt |
 | `url`, `sources`, `checkedOn` | — | Officiell länk, källor och senaste kontroll datum |
 
-#### Datumsemantik för `applicationWindow` (beslut 2026-09-05, T-002 / R-10)
+#### Datumsemantik för `applicationWindow` (T-002 / T-029 / R-10)
 
-`opens` och `closes` är **kalenderdatum i Europe/Stockholm** (bidragsgivarnas
-tidszon): `opens` gäller från 00:00:00 Stockholm, `closes` till 23:59:59
-Stockholm samma dag (svensk standard: "senast 23:59"). Motorn (`engine/deadlines.ts`)
-räknar alltid i den zonen oavsett serverns process-`TZ` — samma `daysToClose` i
-alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
+`opens` och `closes` är **kalenderdatum i fönstrets lokala tidszon**: `opens`
+gäller från 00:00:00 och `closes` till 23:59:59 (samma gräns som före T-029).
+`timeZone` är en valfri,
+validator-kontrollerad IANA-identifierare, t.ex. `Europe/Helsinki`,
+`Europe/Copenhagen` eller `Europe/Oslo`. När den utelämnas gäller
+`Europe/Stockholm`, så alla befintliga poster behåller exakt tidigare semantik.
+Motorn (`engine/deadlines.ts` + `timezones.ts`) använder aldrig serverns process-`TZ`;
+resultaten verifieras i UTC, Stockholm, Auckland och båda extrema fasta zonerna.
 
 ### EligibilityRule
 
@@ -91,9 +94,12 @@ något obligatoriskt fält saknas/har fel typ (se Grant-tabellen ovan);
 `type` ∉ GrantType; `phase` ∉ {1,2,3}; `sources` är tom; `checkedOn` inte är
 en ISO-datum; en regel har okänd `op`, dubblett-`id`, tom `label`-sida eller
 brister i op-kraven ovan (inkl. att `eq` kräver number/boolean/icke-tom string
-medan numeriska op kräver numeriska gränser). Dubbletter av `Grant.id` mellan filer avvisas av
-`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/` (katalogens
-16 riktiga poster måste alltid passera oförändrade — 13 fram till T-007:s split av `affarsutvecklingscheckar` i två VGR-checkar och därefter T-021:s två sourced additions).
+medan numeriska op kräver numeriska gränser). Valuta avvisas utanför den gemensamma
+enumen eller på icke-monetär/icke-numerisk regel; `applicationWindow.timeZone`
+valideras som IANA-zon. Dubbletter av `Grant.id` mellan filer avvisas av
+`loadGrants()`. Negativa fall finns i `test/fixtures/invalid/`. Katalogtesten låser
+unika och etablerade id:n samt en historisk miniminivå — inte ett exakt totalantal
+som måste ändras när en korrekt post läggs till.
 
 ## CompanyProfile (företagsprofil)
 

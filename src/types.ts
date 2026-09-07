@@ -89,8 +89,10 @@ export interface GrantAmount {
 }
 
 export interface ApplicationWindow {
-  opens?: string;   // ISO date, e.g. 2026-09-01
-  closes?: string;  // ISO date
+  opens?: string;   // ISO calendar date in timeZone, e.g. 2026-09-01
+  closes?: string;  // ISO calendar date in timeZone
+  /** IANA time-zone identifier; Europe/Stockholm when omitted. */
+  timeZone?: string;
   /** Extra context, e.g. "next call expected spring 2027". */
   note?: LocalizedText;
 }

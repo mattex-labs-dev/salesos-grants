@@ -148,6 +148,8 @@ Redigera `data/grants/<år>.json` (eller peka ut egen katalog med `SALESOS_GRANT
 `type` (`national|eu|regional|tax|advisory`), `geography[]` (ISO-koder eller namngivna
 mängder), `eligibility[]`, `bestFor.sv/en`, `watchFor.sv/en`, `fitTags[]`,
 `phase` (1–3), `url`, `sources[]` (minst en källa) och `checkedOn` (ISO-datum).
+`applicationWindow.timeZone` kan ange en validerad IANA-zon per utlysning;
+utelämnat behåller `Europe/Stockholm` för alla befintliga poster.
 Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
@@ -202,4 +204,5 @@ directory with `SALESOS_GRANTS_DATA_DIR`.
 **Status:** v0.3.0 — 16 Swedish/EU funding entries as of September 2026, with sources per
 entry. Background material stays internal and outside the package; test/company seed data is
 synthetic (see `data/companies/example-sme.json`). Nordic DK/NO/FI rows are not implemented yet;
-T-029 supplies their model prerequisites before T-024 may encode them.
+T-029's currency/profile/timezone prerequisites are implemented on this branch; T-024 may encode
+rows only after review.

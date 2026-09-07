@@ -9,6 +9,7 @@ import {
   MONETARY_RULE_FIELDS,
   RULE_OPS,
 } from './types';
+import { isValidTimeZone } from './timezones';
 
 /**
  * Loads the grant catalog from data/grants/*.json.
@@ -166,6 +167,9 @@ export function validateGrant(entry: unknown, sourceFile?: string): Grant {
     const w = g.applicationWindow;
     if (w.opens !== undefined && !ISO_DATE.test(w.opens)) at('applicationWindow.opens', 'must be an ISO date');
     if (w.closes !== undefined && !ISO_DATE.test(w.closes)) at('applicationWindow.closes', 'must be an ISO date');
+    if (w.timeZone !== undefined && (!isNonEmptyString(w.timeZone) || !isValidTimeZone(w.timeZone))) {
+      at('applicationWindow.timeZone', 'must be a valid IANA time-zone identifier');
+    }
   }
   if (g.fundingRate !== undefined && (typeof g.fundingRate !== 'number' || g.fundingRate < 0 || g.fundingRate > 1)) at('fundingRate', 'must be 0–1');
 

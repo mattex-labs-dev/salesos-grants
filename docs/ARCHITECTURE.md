@@ -30,9 +30,10 @@ src/
   catalog.ts                inläsning + validering av katalogen
   persist.ts                JSON-lager för företag, pipeline, webhooks
   agents.ts                 orkestrering av sex specialistagenter
+  timezones.ts              process-TZ-oberoende IANA-konvertering; Stockholm-default
   engine/
     deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar);
-                            kalenderdatum i Europe/Stockholm (se DATA-MODEL.md)
+                            fönstrets IANA-zon eller Europe/Stockholm-default
     geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
                             HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
