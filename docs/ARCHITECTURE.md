@@ -36,8 +36,8 @@ src/
     geo.ts                  namngivna landsmängder (EU, EEA, EUROSTARS,
                             HE_ASSOCIATED, INTERREG_OKS, ANY) — enda källan
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
-                            implicit geografiregel + countIn/includesAny +
-                            strikt eq (number/boolean/string, ingen 0/1-tvingning);
+                            implicit geografiregel + region-eq + countIn/includesAny +
+                            strikt eq för boolean/number/string (ingen 0/1-tvingning);
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar
@@ -73,11 +73,13 @@ CompanyProfile ──┐
 Grant[] ─────────┘     0. implicit geografiregel (hård): grant.geography måste
                           täcka company.country; land saknas → unknown (inte fail)
                        1. utvärdera EligibilityRule[] mot profilfält (dot-path)
-                          - värde saknas  → 'unknown' (äldre fälttyp → unknown,
-                            aldrig 0/1-tvingning mot booleska regler)
+                          - värde saknas eller har fel primitiv typ → 'unknown'
+                            (aldrig 0/1-tvingning mot booleska regler; ingen
+                            strängnormalisering/case-folding för region)
+                          - eq på string används för regionvillkor (T-019), t.ex.
+                            VGR: company.region måste vara exakt "Västra Götaland"
                           - countIn/includesAny: mängder expanderas via geo.ts;
                             excludeApplicantCountry = partner måste sitta i annat land
-                          - strikt string-eq (T-019): t.ex. region === "Västra Götaland"
                           - hard + fail   → ineligible
                           - hard + unknown→ needs-review
                           - soft + fail   → conditional
@@ -117,22 +119,18 @@ användbar direkt i kunddialogen: SalesOS kan skapa uppgifter av följdfrågorna
 
 ## Framtida utbyggnad (roadmap)
 
-Levererat i main via PR #2 (merge 2026-09-05) — motsvarande tasks speglas i TASKS.md:
+Infört i kodbasen via PR #2/PR #3 och T-019 — motsvarande tasks speglas i TASKS.md:
 
 - [x] Persistens: ansökningar och status per företag (`data/runtime`) — T-014
-- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default) — T-015
+- [x] Påminnelser: `/v1/reminders` + ICS + webhook-dispatch (`dryRun` default; 429/5xx retry lokalt) — T-015
 - [x] Agentkonsol + Strategen (fas 1–3) · [x] De minimis-utrymme (2 Mkr SE / 300 k€ EU)
 - [x] Poängvikter (ScoreWeights-parametrar) — T-018
+- [x] Motorstöd för regionvillkor via strikt sträng-`eq` — T-019 (Göteborg-exklusion är inte kodad: saknas på 2026-sidan enligt HD-005 Q6)
 
 Återstående idéer är nedbrutna till uppgifter i `TASKS.md` (BLOCKED utan ägare tills
 Human prioriterar dem):
 
 - **T-016** fler *språk* (`LocalizedText` är redo för fler nycklar än sv/en) — inte samma sak som landkataloger
 - **T-017** AI-autofyll av `CompanyProfile` från bolagsdata (Bolagsverket/UC)
-
-T-019 (skalär sträng-`eq` / VGR-regionregler) är implementerat. Göteborg-exklusionen
-är **inte** kodad (HD-005 Q6 2026-09-07: saknas på 2026-sidan; notis i `watchFor`).
-T-015-dispatch retrys 429/5xx (3 försök) lokalt; skarp host-kanal (T-014) och
-Bolagsverket (T-017) kräver Human-input.
-
-- **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg i `docs/design/d11-nordic-catalog-investigation.v1.md`; kodning gated av HD-012
+- **T-020 / D11** nordiska landkataloger DK/NO/FI — utredningsupplägg och danskt källblad finns i `docs/design/`; framtida kodning gated av HD-012
+- **T-021** September 2026 SE/EU-katalogutökning — två källsatta poster ligger i PR #4

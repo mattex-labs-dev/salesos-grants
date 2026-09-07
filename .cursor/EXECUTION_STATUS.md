@@ -8,27 +8,34 @@ _Overwritten by the active implementation owner at the start of each session. Hi
 | Field | Value |
 |---|---|
 | Date | 2026-09-07 |
-| Agent | Arena (session `01a078e3`) |
-| Task | HD-012 formalization + T-021 definition |
-| Branch | `arena/01a078e3-salesos-grants` |
-| Mode | continue queue in order, formalize human decision, queue next prerequisite |
+| Agent | Arena.ai Agent Mode |
+| Task | Human-requested PR #4 merge; pre-merge refresh against PR #7/main |
+| Branch | `arena/01a0744e-salesos-grants` |
+| Baseline | Current branch reset to remote `5aa0b4f`; `origin/main` had advanced to `18b16f0` via PR #7. |
+| Mode | Merge/reconciliation only; no new grant data, runtime code or secrets. |
 
-## Working notes
+## Gate evidence
 
-- The Human's structured HD-012 answers are now known: keep `2026.json`, avoid note-only/FX shortcuts, wait for full model on currency thresholds and FI timezone semantics, and let the agent choose the first batch from the documented shortlist.
-- This session step formalizes that outcome into the registers and defines **T-021** as the next technical prerequisite before any Nordic JSON rows are encoded.
-- GitHub Actions / billing remains BL-014, but the Human explicitly instructed: continue the queue and ignore that as a stop signal.
+- Mandatory read order completed: `docs/STATUS.md` newest section → `TASKS.md` → `BLOCKERS.md` → `HUMAN-DECISIONS.md`.
+- Required work-leg command completed before merge work: `git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test`.
+- Result: **62 pass / 0 fail / 0 todo** + legacy smoke green (`16 grants`).
+- Clone was shallow again; ran `git fetch --unshallow origin` before merge-base work.
 
-## Verification (this session)
+## Merge/reconciliation
 
-- [x] Merge conflict resolution clean
-- [x] `npm ci --silent`
-- [x] `npm run build --silent`
-- [x] `TZ=UTC npm test --silent`
-- [x] `TZ=Pacific/Auckland npm test --silent`
+- Human requested PR #4 merge. Before merge, `origin/main` had advanced to `18b16f0` (PR #7).
+- Merged `origin/main` into the fixed session branch before attempting PR #4 merge.
+- Resolved governance conflicts by keeping the PR #4 v2 task register and integrating PR #7 facts:
+  - T-023 is now DONE because PR #7 merged to `main`.
+  - HD-012 is DECIDED: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist after model prerequisites.
+  - PR #7's old `T-021` Nordic model-prereq brief is remapped as v2 **T-029 READY** because PR #4 already uses T-021 for the September catalog expansion.
+  - BL-015 now blocks T-024 on T-029 engineering prerequisites, not on an open Human decision.
+- Kept PR #4 deliverables: the two approved catalog rows plus T-022/T-026/T-027/T-028 docs.
+- Adopted PR #7 docs: NO/FI source sheets, HD-012 decision pack and Nordic model-prereq brief.
+- No `data/grants/**` edits during conflict resolution.
 
-## Handoff
+## Verification after conflict resolution
 
-- HD-012 is no longer open; its outcome is now written into `HUMAN-DECISIONS.md`.
-- `docs/design/t021-nordic-model-prereqs.v1.md` defines the next implementation target before Nordic encoding.
-- T-021 is the next in-order candidate; `data/grants/{dk,no,fi}-2026.json` stays untouched until it lands.
+- `git diff --check` passed after conflict resolution.
+- `npm test` passed: **62 pass / 0 fail / 0 todo** + legacy smoke (`16 grants`).
+- Next: commit/push this merge resolution, then re-check PR #4 mergeability/checks before `gh pr merge --merge --delete-branch=false`.

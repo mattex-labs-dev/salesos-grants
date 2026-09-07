@@ -2,6 +2,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — PR #4 refreshed after PR #7 (`main` = `18b16f0`)
+
+| Item | State |
+|---|---|
+| Trigger | Human requested PR #4 merge; pre-merge verification found `origin/main` had advanced to `18b16f0` by PR #7. The branch was unshallowed and `origin/main` was merged before attempting PR #4 merge. |
+| Integrated from PR #7 | `docs/design/d11-sources-no.md`, `docs/design/d11-sources-fi.md`, `docs/design/d11-hd012-decision-pack.md`, `docs/design/t021-nordic-model-prereqs.v1.md`; no `data/grants/**` rows from PR #7. |
+| Governance resolution | Kept the v2 task register from PR #4, marked PR #7's source-sheet/HD-012 work as T-023 DONE, recorded HD-012 as DECIDED, and remapped PR #7's old Nordic-prereq `T-021` into v2 as T-029 READY to avoid colliding with PR #4's T-021 September expansion. |
+| Queue after refresh | PR #4 work remains in REVIEW until merge; next autonomous task after that is T-029 (Nordic full-model prerequisites). T-024 Nordic encoding stays blocked by BL-015 until T-029 lands. |
+| Verification | Required reset/install/test leg before merge work and post-conflict-resolution `npm test` both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). `git diff --check` passed. |
+| CI caveat | BL-014 GitHub Actions zero-step `build-test` failures remain external/admin-level; GitGuardian has been green on PR #4 heads. |
+
 ## 2026-09-07 — Arena session `01a078e3`: HD-012 formalized, T-021 queued as the next prerequisite
 
 | Item | Value |
@@ -28,51 +39,117 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | PR handling | The already-open branch PR can now be treated as **refreshed/superseded** rather than stale: it includes the `main` merge and the next queue artifacts (WP2 + WP3). |
 | Next | **WP4 / HD-012** decision point. A compact decision pack now exists in `docs/design/d11-hd012-decision-pack.md`; after Human answers, the next step is WP5 schema-only or WP6 first encoded rows depending on that outcome. |
 
-## 2026-09-07 — Arena: T-019 region eq + T-015 dispatch retry on PR #6
+## 2026-09-07 — T-028 catalog freshness report prepared
 
-| Item | Value |
+| Item | State |
 |---|---|
-| T-019 | Strict string `eq`; VGR vouchers hard-require `region === "Västra Götaland"`; Göteborg exclusion **not** encoded (HD-005 Q6). Same semantics as open PR #4 at the time |
-| T-015 local | `fireDispatch` retries 429/5xx (3 attempts); other 4xx not retried |
-| Verification | `tsc` clean; `npm test` **62/62** + smoke |
-| Still Human (at that point) | Merge PR #6 (now done on `main`); resolve/close PR #4; BL-014 Actions; host/data decisions for later tasks |
+| Task | T-028 picked after T-027 moved to REVIEW; report-only catalog audit. |
+| Deliverable | Added `docs/design/catalog-freshness-2026-09.md` using `loadGrants()` evidence: 16/16 rows have `sources` + `checkedOn`, all checked within 3 days, 3 rows close within 7 days, 10 rows are rolling/no-window, and no row is stale >30/60/90 days. |
+| Governance | T-028 moved to REVIEW. No additional READY task is defined in the v2 register; blocked work remains gated by HD-012/HD-014/BL-015/BL-014. |
+| Verification | Required reset/install/test leg before work and post-report `npm test` both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
+| Data policy | No `data/grants/**` changes; any future source/date correction still needs source evidence and Human approval. |
 
-## 2026-09-06 — Arena session `01a073a4`: T-009 + T-010 implemented (REVIEW); HD-002/006/007/008 recorded; tree-synced to `main` = `0278e33`
+## 2026-09-07 — T-027 September watchlist prepared
 
-| Item | Value |
+| Item | State |
 |---|---|
-| Baseline | This branch was cut from `51596ad`, but `origin/main` had moved to `0278e33` (PR #3 merged: T-002…T-012 REVIEW, v0.3.0) — a new unrelated root in that earlier session. Synced via tree copy (`git read-tree --reset -u origin/main`), no history merge, no force-push. Local implementation work (T-009/T-010) committed on top. |
-| HD outcomes (Human "godkänn allt" 2026-09-06) | **HD-002** git-dependency + `prepare` (already on `main`); `web/` stays out of the npm package → BL-013 closed. **HD-006** delete publish script → T-009. **HD-007** internal sidecar → T-010. **HD-008** standalone is the product; host runs on a Hetzner VPS (code location unknown) |
-| T-009 | `scripts/publish-github.sh` removed (`git rm`); README has no publish flow; AGENTS.md rule 6 updated → REVIEW |
-| T-010 | 400/401/404/413 handling, 1 MiB body limit, CORS env, API key, `--host` + `127.0.0.1` default; README/API docs updated → REVIEW |
-| T-019 | Not reimplemented in that session because PR #4 already owned it |
-| Verification (that session) | `tsc` clean; `node --test test/*.test.mjs` **59/59** × 5 TZ; `test/smoke.test.mjs` green × 2 TZ; CLI smoke green |
-| Pending Human (then) | Merge PR #4; merge PR #6; BL-014; HD-004 required checks |
-## 2026-09-06 (pm) — Arena session `01a07461`: T-020 WP1 källblad DK
+| Task | T-027 picked after T-026 moved to REVIEW; docs-only research/watchlist scope. |
+| Deliverable | Added `docs/design/september-watchlist-2026-09.md` covering LIFE `LIFE-2026-CET-INDUSTRY`, I3 `I3-2026-INV1/INV2a`, Klimatklivet 2026/2027 and Innovation Fund IF25/IF26. |
+| Classification | IF25 is `do-not-add` because it is closed; LIFE/I3 remain `watch` / `candidate-needs-HD`; Klimatklivet and IF26 remain `watch`. No active grant rows were added. |
+| Governance | T-027 moved to REVIEW. Future catalog promotion requires a new `HD-` entry before any `data/grants/**` change. Next READY task is T-028. |
+| Verification | Required reset/install/test leg before work and post-doc `npm test` both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
 
-| Item | Value |
+## 2026-09-07 — T-026 SalesOS host/CRM contract pack prepared
+
+| Item | State |
 |---|---|
-| Branch | `arena/01a07461-salesos-grants` (PR #5, påbyggnad på WP0) |
-| Scope | `docs/design/d11-sources-dk.md`. **Ingen** JSON i `data/grants/` |
-| Innobooster | Primär 4. pulje öppen t.o.m. **2026-10-15 kl 12:00**; hub «lukket» ignoreras. Bindande = PDF maj 2026 (länkad, inte sidläst) |
-| SMV:Digital | Lucka — ingen öppen 2026-primärsida; sekundär (Dansk Erhverv) avvisad |
-| Eurostars | Ingen dubblett. IFD-tak 300 k€/DK-partner → ev. `watchFor` på befintlig post |
-| Next | «Kör nästa» → WP2 källblad NO |
+| Task | T-026 picked from the v2 queue after `fortsätt`; docs-only scope, no product code and no grant-data changes. |
+| Deliverable | Added `docs/design/salesos-host-contract.v1.md`: current standalone/runtime capabilities, canonical data boundary, integration options A/B/C, rejected patterns, recommended default and exact HD-014 choices. |
+| Governance | T-026 moved to REVIEW; HD-014 now points to the decision pack; T-014 remains blocked until HD-014 is answered. Next READY tasks are T-027 then T-028. |
+| Verification | Required reset/install/test leg before work and post-doc `npm test` after the deliverable both ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). |
+| CI caveat | BL-014 still applies to GitHub Actions and is delegated/admin-level; local docs work continues. |
 
-## 2026-09-06 — Arena session `01a07461`: D11 utredningsupplägg (T-020 WP0)
+## 2026-09-07 — Task register v2 created
 
-| Item | Value |
+| Item | State |
 |---|---|
-| Branch / HEAD | `arena/01a07461-salesos-grants`, cut from `origin/main` = **`0278e33`** (merge of PR #3) |
-| Scope | **T-020 WP0** — `docs/design/d11-nordic-catalog-investigation.v1.md`. **Ingen** kod, **inga** rader i `data/grants/` |
-| D11 | Samma schema (sv/en, `sources[]`+`checkedOn`); filer `dk\|no\|fi-2026.json` när HD-012 + källblad tillåter. Motorn läser redan `*.json` |
-| NORSIS | Stängd som källa (NorSIS → NSM 2023, inte SMF-givare). NO-portaler: Innovasjon Norge, Forskningsrådet, SkatteFUNN |
-| DK / FI | Kandidatportaler utpekade (Innovationsfonden / Virksomhedsguiden; Business Finland / elinvoimakeskus). Inga belopp/datum som katalogfakta |
-| HD-012 | OPEN — filnamn, DKK/NOK, SEK-profilfält, FI-tidszon, EU-dedup, första batchstorlek |
-| T-016 | Kvar BLOCKED (språkspår). Avgränsad mot T-020 |
-| PR #4 | Annan session (`arena/01a0744e`, T-019). Ej rörd |
-| Host-repo | `GuyverX2/salesos` 404 med sessionstoken — D11 behöver det inte |
-| Next | WP1 källblad DK — **gjord samma dag** (se raden ovan) |
+| Request | Human asked: “Analysera och skapa nytt task register”. |
+| Baseline | Required reset/install/test leg ran on `arena/01a0744e-salesos-grants`: `npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants). Re-ran `npm test` after the docs/register rewrite with the same green result. |
+| Register change | Old verbose `TASKS.md` archived to `docs/ai-development/archives/TASKS-legacy-2026-09-07.md`; new authoritative `TASKS.md` is a compact v2 board with selection order, open PR mapping and next READY docs-only tasks. |
+| New IDs | T-022 = this register reset; T-023 = PR #7 Nordic WP2/WP3 + HD-012 decision pack; T-024 = future Nordic encoding after HD-012; T-025 = GitHub Actions/admin repair; T-026 = READY SalesOS host/CRM contract pack; T-027/T-028 = READY docs-only research/maintenance tasks. |
+| Decisions/blockers | HD-014 opened for SalesOS host/CRM contract. BL-015 retargeted to T-024/future Nordic encoding. BL-003/BL-014 remain open and delegated to GitHub-admin-capable tooling. |
+
+## 2026-09-07 — PR #4 refreshed after PR #6 (`main` = `9e0e4f9`)
+
+| Item | State |
+|---|---|
+| New `main` tip | `origin/main` advanced to `9e0e4f9` by PR #6 (`T-009 + T-010: remove publish script, harden API`). This fixed session branch merged `origin/main` after an unshallow fetch. |
+| Adopted from PR #6 | T-009 script deletion; T-010 API hardening (`400/401/413`, optional API key, CORS env, 1 MiB body limit, `--host`, default `127.0.0.1`); local T-015 dispatch retry; HD-002/006/007/008 decisions; HD-005 Q6 outcome/no Göteborg exclusion encoded. |
+| T-019 state | Region string-`eq` support is now on `main` via PR #6. PR #4 previously had the same implementation; after the refresh T-019 is recorded DONE and PR #4's active payload is T-021 catalog expansion plus reconciliation. |
+| T-021 state | Preserved the two approved entries: `vinnova-test-demo-smf-2026` and `energimyndigheten-cetpartnership-2026`; catalog count remains 16. No LIFE/I3/Klimatklivet/IF25/IF26 active entries. |
+| BL-014 handling | User clarified that Actions/admin checks should be left to a different GitHub-admin-capable AI/model. BL-014 remains open for merge confidence/required checks but is not treated as a local-code stop signal. |
+| External work | PR #7 is open separately for T-020 WP2/WP3 Norway/Finland source sheets; this branch does not duplicate it unless asked. |
+| Verification | After conflict resolution: `npm run build && npm test` ✅ **62 pass / 0 fail / 0 todo** + legacy smoke (16 grants); TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney, each 62/0/0. Pushed merge commit `4464dbd` plus governance status; PR #4 is OPEN/MERGEABLE. Actions still reproduce BL-014 on refreshed heads (zero-step `build-test` failures); GitGuardian passes. See PR #4 checks for newest run IDs. |
+
+## 2026-09-07 — PR #4 reconciled with `main` after PR #5
+
+| Item | State |
+|---|---|
+| New `main` tip | `origin/main` advanced to `5880653` by PR #5 (`T-020: D11 nordic catalog investigation plan (DK/NO/FI)`). This branch merged `origin/main` instead of rebasing/switching, per the fixed-session-branch rule. |
+| Conflict policy | Kept the newer post-PR3/T-019/T-021 implementation state from PR #4, added PR #5's docs-only D11 deliverables, and preserved main's task IDs by renumbering the September catalog expansion from T-020→**T-021**, HD-012→**HD-013**, BL-015→**BL-016**. |
+| Integrated PR #5 artifacts | `docs/design/d11-nordic-catalog-investigation.v1.md`, `docs/design/d11-sources-dk.md`; `TASKS.md` now records T-020 as DONE and `HUMAN-DECISIONS.md`/`BLOCKERS.md` keep HD-012/BL-015 open for future Nordic encoding. |
+| Active PR #4 payload | After PR #6, T-019 is on `main`; PR #4 now mainly adds T-021 (two HD-013-approved catalog entries) and keeps catalog count 16. No LIFE/I3/Klimatklivet/IF active entry was added. |
+| Historical caveat | This section predates PR #6; PR #6 has since merged into `main` and was integrated in the newer 2026-09-07 section above. |
+| Verification | After merge-resolution: `npm run build && npm test` ✅ **62/62 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. BL-014 still means GitHub Actions is expected to fail at zero steps despite local green tests. |
+
+## 2026-09-07 — T-021 implemented: catalog now 16 entries
+
+| Item | State |
+|---|---|
+| Branch / HEAD | Fixed branch `arena/01a0744e-salesos-grants`; T-021 implementation commit `e15897a` on top of governance scope commit `6086c9f`. |
+| Scope | HD-013 Human answer selected `default_1_2`: add only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026. LIFE/I3/Klimatklivet/Innovation Fund IF26 were **not** added as active grants; they remain watch/research backlog. |
+| Data result | `data/grants/2026.json` now has **16** entries. New IDs: `vinnova-test-demo-smf-2026` (Vinnova, max 1 Mkr / 70 %, closes 2026-09-08 kl 14:00) and `energimyndigheten-cetpartnership-2026` (CETPartnership via Energimyndigheten, step-1 deadline 2026-10-08 kl 14:00, partners in at least two other countries). Both carry official sources and `checkedOn: 2026-09-07`. |
+| Tests/docs | Exact count/status expectations updated in `test/catalog.test.mjs`, `test/match.test.mjs`, `test/smoke.test.mjs`; README + DATA-MODEL count/source-date text updated. No engine/API surface changed. |
+| Verification | `npm run build && npm test` ✅ **62/62 pass / 0 fail / 0 todo** + legacy smoke, now reporting 16 grants. TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. CLI `show` probes for both new IDs load and compute urgency. |
+| CI caveat | BL-014 still applies: GitHub Actions fails at zero steps on branch/PR runs, unrelated to local content. PR #4 remains the integration PR and still needs Human review/merge after Actions/settings are fixed. |
+| Next queue | T-021 is in REVIEW. T-009/T-010/T-015/T-019 are now integrated via PR #6. T-020 future Nordic encoding remains HD-012/BL-015-blocked; T-014 needs a SalesOS data/CRM contract; T-016/T-017 need explicit prioritisation. |
+
+## 2026-09-07 — Arena session `01a0744e`: no code task unlocked; T-021 prepared
+
+| Item | State |
+|---|---|
+| Branch / base | Fixed branch `arena/01a0744e-salesos-grants`; reset to remote head `9e9d383e2011` at start of work leg. `origin/main` remains `0278e33303c8` after fetch. |
+| Mandatory verification | First command for the leg completed: `git fetch origin arena/01a0744e-salesos-grants && git reset --hard FETCH_HEAD && npm ci --silent && npm test` → **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
+| PR #4 / BL-014 | PR #4 remains OPEN/MERGEABLE, but all six GitHub Actions matrix jobs still fail at zero steps; GitGuardian passes. Observed failures include `34005224356`/`34005226659` at `9e9d383` and `34066153128`/`34066155173` at `a5199c5`. This is still BL-014 / Human-side Actions settings or quota, not local content. |
+| Queue result | No existing code task became claimable: T-019 is in REVIEW; T-009 waits HD-006; T-010 waits HD-007; T-014/T-015/T-018 need product/security/host decisions; T-016/T-017 need explicit prioritisation. |
+| New planning work | September 2026 catalog reconnaissance from official sources was turned into **T-021** (catalog expansion) plus **HD-013** and **BL-016**. No grant data was changed until the Human answered because AGENTS.md requires confirmation before encoding new amounts, deadlines, thresholds or eligibility rules. |
+| HD-013 outcome | Human selected the recommended default (`default_1_2`): implement only Vinnova Test/demo SMF 2026 and Energimyndigheten CETPartnership 2026; leave LIFE/I3/Klimatklivet/Innovation Fund IF26 as watch/research backlog. T-021 is now IN_PROGRESS. |
+| Next step | Implement T-021 data/tests/docs, then verify full local suite + TZ matrix. BL-014 still blocks GitHub green checks/merge signal until Human fixes Actions settings/quota and reruns PR #4. |
+
+## 2026-09-06 — Arena session `01a0744e`: inventory complete; T-019 in PR #4
+
+| Item | State |
+|---|---|
+| Branch / base | Fixed branch `arena/01a0744e-salesos-grants`, cut from `origin/main` = `0278e33` (PR #3 merge). Prior-session post-merge governance facts from `arena/01a071b9-salesos-grants` (`bb9f084`, `0f83571`) were cherry-picked here because they were not on this session branch. The user-mentioned local `b158a79` is not present in this clone/object DB; remote prior branch tip is `0f83571`. |
+| Inventory | Mandatory read order completed (`docs/STATUS.md` → `TASKS.md` → `BLOCKERS.md` → `HUMAN-DECISIONS.md`; then `AGENTS.md`). `gh pr list` confirms PR #1/#2/#3 merged; `gh run list` confirms BL-014 still reproduces on `main` and branch pushes. |
+| Local verification | `npm ci --silent && npm test` on `0278e33` + carried-forward governance: **node-test 50/50 pass / 0 fail / 0 todo** + legacy smoke green. |
+| Register reconciliation | `TASKS.md` now marks PR #3 tasks DONE; active blockers reconciled to **BL-003, BL-007, BL-008, BL-013, BL-014**. HD-005 Q6, HD-006, HD-007, HD-008 remain Human-owned. BL-013 remains only for package shipping of `web/`; main-truth/asBool concerns are closed by PR #3. |
+| Queue decision | BL-014 requires Human Actions/billing/settings/rerun. No VGR Q6 outcome is recorded. HD-006/HD-007 still block T-009/T-010. Therefore Human's queue order selected **T-019 (region scalar-string op)**. |
+| T-019 result | Implemented in commit `c0fdb01`, pushed on `arena/01a0744e-salesos-grants`, PR #4 opened: https://github.com/GuyverX2/salesos-grants/pull/4. `eq` now accepts strict string operands; VGR vouchers have hard `region === "Västra Götaland"` rules; Göteborg-area exclusion remains unencoded pending HD-005 Q6. |
+| Verification after T-019 | `npm run build` ✅; `npm test --silent` ✅ **50/50 pass / 0 fail / 0 todo** + legacy smoke; TZ matrix ✅ UTC, Europe/Stockholm, America/New_York, Asia/Tokyo, Australia/Sydney. GitHub push run `34003981054` and PR run `34003987317` both fail at 0 steps, confirming BL-014 still platform/repo-level. |
+| Customer probe | Private profile restored from history (`b215e70:data/companies/formkok.example.json`) into gitignored `data/companies/private/formkok.json` because `origin/main:data/companies/formkok.example.json` no longer exists after T-008. Probe stays **11 eligible / 2 needs-review / 1 ineligible / 0 conditional** with `interreg-oks` as only ineligible. |
+| 2026-09-06 follow-up (`fortsätt`) | Re-fetched `origin/main`/session branch: no Human-side merge or decision change. PR #4 remains OPEN/MERGEABLE but blocked by BL-014 zero-step checks. No READY implementation task remains: T-009 waits HD-006, T-010 waits HD-007, T-014/T-015/T-018 need host/security/product decisions, T-016/T-017 need prioritisation. HD-002 was expanded to explicitly carry BL-013(3) (`web/` package shipping) with default “keep package tight”. |
+| 2026-09-06 follow-up (`kör nästa`) | Re-fetched remotes again: PR #4 still OPEN/MERGEABLE, `main` still `0278e33`. No next code task can be claimed under AGENTS/TASKS blockers. Additional BL-014 diagnostics: workflow `CI` is `active`; `/actions/permissions` is 403 to the integration; latest PR/push runs on `4382df7` (`34004531777`, `34004534379`) fail with six zero-step jobs and null check-run output. Logged and pushed. |
+| 2026-09-06 follow-up (`nästa steg`) | Safe rerun probe attempted on latest PR run: `gh run rerun 34004770738 --failed` → refused: “run 34004770738 cannot be rerun; its workflow file may be broken”. This reconfirms BL-014 as Human-side Actions/settings/quota until a web-UI rerun works. No registry-unblocked task changed state. |
+
+## 2026-09-06 — PR #3 MERGED (main `0278e33`) + CI-incident BL-014
+
+| Item | State |
+|---|---|
+| PR #3 | **MERGED 2026-09-06 00:35 UTC** — 21 commits (governance, T-008, T-002, T-003, T-004, T-005, T-006, T-007, T-011, T-012 + PR #2-integration). Effekten på main: `asBool`-tvingningen borttagen (T-006-spec), strikt validator, geografiregeln, countIn/includesAny, geo.ts, `unknownSoftRules`, tvåspråkiga rekommendationer, T-007-katalog (14 poster), T-011/T-012-städningen — samt PR #2:s konsol/persistens/reminders/strategy/aid/outcomes bevarade. |
+| Efter-verifiering av main-tip | `npm ci` + build rent, **node-test 50/50 pass**, legacy-smoke grön; `matchGrant(foundedYear 2023, distributedProfits 0)` → `is-no-profit` = `unknown` (inte tvingad). |
+| **BL-014 (ny, OPEN)** | CI-run på main (`34001680508`) rött: 6/6 job dör ~2 s utan steg; rerun nekas ("workflow file may be broken"). A/B falsifierade content-teorin: byte-identisk YAML på branchen failar också sedan ~00:35 UTC → repo-/org-nivå (Actions policy/quota/runner); se BLOCKERS.md. Innehållet i main är verifierat grönt lokalt (50/50 + smoke + probe). Åtgärd = Human (Actions settings/billing + eventuell rerun); därefter HD-004 required checks. |
+| Tasks | 19 definierade · **9 DONE via PR #3** (T-008, T-002, T-003, T-004, T-005, T-006, T-007 — Q6-underpunkt kvar hos Human, T-011, T-012) · T-001/T-013 DONE sen tidigare · BLOCKED: T-009 (HD-006), T-010 (HD-007), T-014…T-019 (varav 14/15/18 delvis levererade via PR #2) |
 
 ## 2026-09-05 (pm) — Arena session `01a071b9`: PR #1 merged; T-006/T-008 binding specs recorded; PR #2 triaged (BL-012/HD-011)
 

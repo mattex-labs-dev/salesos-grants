@@ -50,6 +50,7 @@ test('example-sme: entries with no rules or satisfied soft rules stay eligible',
   assert.equal(byId['interreg-oks'].status, 'eligible');
   assert.equal(byId['vgr-digitaliseringscheck'].status, 'eligible');
   assert.equal(byId['vgr-internationaliseringscheck'].status, 'eligible');
+  assert.equal(byId['vinnova-test-demo-smf-2026'].status, 'eligible');
 });
 
 test('unknown key figures -> needs-review (synthetic minimal profile)', () => {
@@ -58,6 +59,8 @@ test('unknown key figures -> needs-review (synthetic minimal profile)', () => {
   const minById = Object.fromEntries(minResult.matches.map((m) => [m.grantId, m]));
   assert.equal(minById['vinnova-innovativa-startups-2026'].status, 'needs-review');
   assert.equal(minById['eic-accelerator'].status, 'needs-review');
+  assert.equal(minById['vinnova-test-demo-smf-2026'].status, 'needs-review');
+  assert.equal(minById['energimyndigheten-cetpartnership-2026'].status, 'needs-review');
   // T-019: missing region is a hard unknown for VGR vouchers, not a silent pass.
   assert.equal(minById['vgr-digitaliseringscheck'].status, 'needs-review');
   assert.equal(minById['vgr-digitaliseringscheck'].ruleOutcomes.find((o) => o.ruleId === 'vgdc-region').status, 'unknown');
@@ -76,6 +79,7 @@ test('big company -> hard fails and soft-fail conditional; english recommendatio
   const bigResult = matchGrants(bigCo, grants, 'en', NOW);
   const bigById = Object.fromEntries(bigResult.matches.map((m) => [m.grantId, m]));
   assert.equal(bigById['vinnova-innovativa-startups-2026'].status, 'ineligible');
+  assert.equal(bigById['vinnova-test-demo-smf-2026'].status, 'ineligible');
   // eic: trl 7 passes the hard rule, but 500 employees fails the soft SME rule -> conditional
   assert.equal(bigById['eic-accelerator'].status, 'conditional');
   // en recommendation must contain the English conditional string (holds before and after R-5)
@@ -89,13 +93,15 @@ test('big company -> hard fails and soft-fail conditional; english recommendatio
 // =======================================================================
 
 const SE_ONLY = [
-  'vinnova-innovativa-startups-2026', 'vinnova-avancerad-digitalisering',
-  'vinnova-planning-grant', 'vgr-digitaliseringscheck', 'vgr-internationaliseringscheck',
-  'eruf-regionala-projekt', 'fou-avdrag', 'almi-finansiering',
+  'vinnova-innovativa-startups-2026', 'vinnova-test-demo-smf-2026',
+  'vinnova-avancerad-digitalisering', 'vinnova-planning-grant',
+  'energimyndigheten-cetpartnership-2026', 'vgr-digitaliseringscheck',
+  'vgr-internationaliseringscheck', 'eruf-regionala-projekt',
+  'fou-avdrag', 'almi-finansiering',
 ];
 
 // Proxy for the real engagement profile's rule-relevant fields (country SE,
-// consortiumSize 4, partners PL/LT/LV, no employees/revenue/trl known).
+// region Västra Götaland, consortiumSize 4, partners PL/LT/LV, no employees/revenue/trl known).
 const consortiumCo = {
   id: 'consortium-co', name: 'Consortium Co', country: 'SE', region: 'Västra Götaland',
   consortiumSize: 4, partnersCountries: ['PL', 'LT', 'LV'],
@@ -135,6 +141,7 @@ test('P-2/T-019: geography enforced; VGR region eq pass/fail/unknown', () => {
   assert.ok(nc.matches.every((m) => m.ruleOutcomes.find((o) => o.ruleId === 'geography').status === 'unknown'));
   assert.ok(nc.matches.every((m) => m.status !== 'ineligible'));
 
+  // T-019: region is a strict scalar string eq. It is separate from the country geography rule.
   const vgrIds = ['vgr-digitaliseringscheck', 'vgr-internationaliseringscheck'];
   for (const id of vgrIds) {
     const grant = getGrant(grants, id);
@@ -170,6 +177,10 @@ test('P-3 (R-3): countIn partner rules — PL/LT/LV fails ÖKS, passes Eurostars
   assert.equal(he.ruleOutcomes.find((o) => o.ruleId === 'he-consortium-countries').status, 'pass'); // 3 distinct ∈ EU∪HE_ASSOC
   assert.equal(he.status, 'eligible');
 
+  const cet = matchGrant(getGrant(grants, 'energimyndigheten-cetpartnership-2026'), consortiumCo, 'sv', NOW);
+  assert.equal(cet.ruleOutcomes.find((o) => o.ruleId === 'cet-partner-countries').status, 'pass'); // 3 foreign countries ≥ 2
+  assert.equal(cet.status, 'eligible');
+
   // counter-case: a partner only in the applicant's own country never counts
   const domesticOnly = matchGrant(getGrant(grants, 'interreg-oks'),
     { ...consortiumCo, partnersCountries: ['SE'] }, 'sv', NOW);
@@ -191,17 +202,17 @@ test('P-4 (R-5): recommendation is bilingual — sv and en each in their own lan
   assert.ok(enView.recommendation.en.includes('Apply – all requirements are met.'));
 });
 
-test('P-5: consortiumCo ranking equals the corrected expectation — only interreg-oks changed', () => {
+test('P-5/T-021: consortiumCo ranking keeps corrected expectations with new sourced entries', () => {
   const r = matchGrants(consortiumCo, grants, 'sv', NOW);
   const hist = {};
   for (const m of r.matches) hist[m.status] = (hist[m.status] ?? 0) + 1;
-  // T-007 split replaces affarsutvecklingscheckar (needs-review) with the two VGR
-  // vouchers; their rules are all soft so both land on eligible for a sparse profile.
-  assert.deepEqual(hist, { eligible: 11, 'needs-review': 2, ineligible: 1 });
+  // T-021 adds one eligible CET entry (partners in PL/LT/LV satisfy the hard rule)
+  // and one needs-review Vinnova test/demo entry (employees are unknown in this sparse proxy).
+  assert.deepEqual(hist, { eligible: 12, 'needs-review': 3, ineligible: 1 });
   assert.equal(r.matches.find((m) => m.grantId === 'interreg-oks').status, 'ineligible');
   assert.deepEqual(
     r.matches.filter((m) => m.status === 'needs-review').map((m) => m.grantId).sort(),
-    ['eic-accelerator', 'vinnova-innovativa-startups-2026'],
+    ['eic-accelerator', 'vinnova-innovativa-startups-2026', 'vinnova-test-demo-smf-2026'],
   );
 });
 
