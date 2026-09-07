@@ -129,6 +129,9 @@ enkelpråkiga där `lang` valts.
 - Reglerna är strikta: `eq` jämför utan typblandning (booleskt mot booleskt, tal mot tal,
   sträng mot sträng), `countIn`/`includesAny` räknar distinkta partnerländer och kan
   exkludera sökandens eget land (`excludeApplicantCountry`).
+- Valutor använder en gemensam enum: `SEK|EUR|DKK|NOK`. Äldre profilbelopp och regler utan
+  `currency` är SEK. Icke-SEK-värden ligger i `localFinancials`; monetära regler jämför
+  bara samma valuta. Saknad/motsatt valuta blir `unknown` — ingen implicit FX-konvertering.
 - Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
   `unknownSoftRules` berättar hur många mjuka krav som är oprövade.
 - Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
@@ -149,7 +152,8 @@ Regler valideras per post: unikt `id` inom bidraget, icke-tomt `field`,
 `op` ∈ `lte|gte|lt|gt|eq|between|exists|countIn|includesAny`, `severity` ∈ `hard|soft`,
 `label.sv/en`, samt op-specifika krav (`between` kräver `min`+`max`; `eq` kräver
 `value` (number|boolean|string); `lt/lte/gt/gte` kräver numeriskt `value` eller `min`/`max`;
-`countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`).
+`countIn` kräver `values[]` + `min >= 1`; `includesAny` kräver `values[]`). Sätt
+`currency` på monetära DKK/NOK/EUR-regler; utelämnat betyder legacy-SEK.
 Se `docs/DATA-MODEL.md` för hela kontraktet.
 
 ## Arkitektur & datamodell

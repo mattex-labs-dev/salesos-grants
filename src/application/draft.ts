@@ -1,4 +1,4 @@
-import { CompanyProfile, Grant, Lang, LocalizedText, pick } from '../types';
+import { CompanyProfile, Currency, Grant, Lang, LocalizedText, pick } from '../types';
 import { t } from '../i18n';
 import { computeUrgency } from '../engine/deadlines';
 
@@ -6,9 +6,30 @@ function h(level: number, text: string): string {
   return `${'#'.repeat(level)} ${text}`;
 }
 
-function money(n: number | undefined, currency = 'SEK'): string {
+function money(n: number | undefined, currency: Currency = 'SEK'): string {
   if (n === undefined) return currency === 'SEK' ? 'okänt / unknown' : 'n/a';
   return `${n.toLocaleString('sv-SE')} ${currency}`;
+}
+
+interface BudgetView {
+  currency: Currency;
+  total?: number;
+  requested?: number;
+  ownContribution?: number;
+}
+
+function budgetView(company: CompanyProfile): BudgetView | undefined {
+  const local = company.localFinancials;
+  if (local?.budget && Object.values(local.budget).some((value) => value !== undefined)) {
+    return { currency: local.currency, ...local.budget };
+  }
+  if (!company.budget) return undefined;
+  return {
+    currency: 'SEK',
+    total: company.budget.totalSEK,
+    requested: company.budget.requestedSEK,
+    ownContribution: company.budget.ownContributionSEK,
+  };
 }
 
 function bulletList(items: LocalizedText[] | undefined, lang: Lang): string {
@@ -111,12 +132,20 @@ export function generateDraft(company: CompanyProfile, grant: Grant, lang: Lang,
   lines.push('');
 
   lines.push(h(2, L('9. Budget och finansiering', '9. Budget and financing')));
-  if (company.budget) {
-    lines.push(`- ${L('Total projektbudget', 'Total project budget')}: ${money(company.budget.totalSEK)}`);
-    lines.push(`- ${L('Sökt bidrag', 'Requested grant')}: ${money(company.budget.requestedSEK)}`);
-    lines.push(`- ${L('Egen medfinansiering', 'Own contribution')}: ${money(company.budget.ownContributionSEK)}`);
-    if (grant.amount?.max && company.budget.requestedSEK && company.budget.requestedSEK > grant.amount.max) {
-      lines.push(`- ⚠️ ${L(`Sökt belopp överskrider maxramen (${money(grant.amount.max)}).`, `Requested amount exceeds the cap (${money(grant.amount.max)}).`)}`);
+  const budget = budgetView(company);
+  if (budget) {
+    lines.push(`- ${L('Total projektbudget', 'Total project budget')}: ${money(budget.total, budget.currency)}`);
+    lines.push(`- ${L('Sökt bidrag', 'Requested grant')}: ${money(budget.requested, budget.currency)}`);
+    lines.push(`- ${L('Egen medfinansiering', 'Own contribution')}: ${money(budget.ownContribution, budget.currency)}`);
+    // A cap warning is safe only when both values share an explicit currency.
+    if (
+      grant.amount?.max !== undefined &&
+      budget.requested !== undefined &&
+      budget.currency === grant.amount.currency &&
+      budget.requested > grant.amount.max
+    ) {
+      const cap = money(grant.amount.max, grant.amount.currency);
+      lines.push(`- ⚠️ ${L(`Sökt belopp överskrider maxramen (${cap}).`, `Requested amount exceeds the cap (${cap}).`)}`);
     }
   } else {
     lines.push(L('(Ange totalbudget, sökt belopp och egen medfinansiering.)', '(State total budget, requested amount and own contribution.)'));

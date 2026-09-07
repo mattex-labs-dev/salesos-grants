@@ -1,6 +1,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { EligibilityRule, Grant, GrantType, LocalizedText, RULE_OPS } from './types';
+import {
+  CURRENCIES,
+  EligibilityRule,
+  Grant,
+  GrantType,
+  LocalizedText,
+  MONETARY_RULE_FIELDS,
+  RULE_OPS,
+} from './types';
 
 /**
  * Loads the grant catalog from data/grants/*.json.
@@ -65,6 +73,18 @@ function validateRule(rule: unknown, path: string, at: (field: string, problem: 
   }
   if (r.severity !== 'hard' && r.severity !== 'soft') at(path, `severity must be "hard" or "soft", got ${JSON.stringify(r.severity)}`);
   if (!isLocalizedText(r.label)) at(path, 'label must have sv and en');
+
+  if (r.currency !== undefined) {
+    if (!(CURRENCIES as readonly unknown[]).includes(r.currency)) {
+      at(path, `currency must be one of ${CURRENCIES.join('|')}, got ${JSON.stringify(r.currency)}`);
+    }
+    if (!(MONETARY_RULE_FIELDS as readonly string[]).includes(r.field as string)) {
+      at(path, `currency is only valid for monetary fields (${MONETARY_RULE_FIELDS.join('|')})`);
+    }
+    if (!['eq', 'lt', 'lte', 'gt', 'gte', 'between'].includes(r.op as string)) {
+      at(path, 'currency requires a numeric comparison op');
+    }
+  }
 
   const hasNumber = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
   switch (r.op) {
@@ -138,7 +158,9 @@ export function validateGrant(entry: unknown, sourceFile?: string): Grant {
 
   // optional blocks: validate shape when present
   if (g.amount !== undefined) {
-    if (g.amount.currency !== 'SEK' && g.amount.currency !== 'EUR') at('amount.currency', 'must be SEK or EUR');
+    if (!(CURRENCIES as readonly unknown[]).includes(g.amount.currency)) {
+      at('amount.currency', `must be one of ${CURRENCIES.join('|')}`);
+    }
   }
   if (g.applicationWindow !== undefined) {
     const w = g.applicationWindow;

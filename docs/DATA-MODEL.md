@@ -12,7 +12,7 @@ Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 | `name`, `summary` | LocalizedText | Namn och sammanfattning (sv/en) |
 | `type` | enum | `national` \| `eu` \| `regional` \| `tax` \| `advisory` |
 | `geography` | string[] | Omfattning, t.ex. `["SE"]`, `["EU"]`, `["SE","DK","NO"]` |
-| `amount` | objekt | `{ min?, max?, currency, note? }` |
+| `amount` | objekt | `{ min?, max?, currency, note? }`; valuta är `SEK|EUR|DKK|NOK` |
 | `fundingRate` | 0–1 | Finansieringsgrad när den är fast (t.ex. 0.5) |
 | `durationMonths` | objekt | `{ min?, max? }` |
 | `applicationWindow` | objekt | `{ opens?, closes?, note? }` (ISO-datum — se datumsemantik nedan) |
@@ -39,6 +39,7 @@ alla miljöer, verifierat via TZ-matrisen i T-002/T-004.
 | `field` | Icke-tom dot-path i CompanyProfile. Special: `derived.revenueOrBalance` = max(revenue, balanceTotal) |
 | `op` | `lte` \| `gte` \| `lt` \| `gt` \| `eq` \| `between` \| `exists` \| `countIn` \| `includesAny` (ogiltig op avvisas vid inläsning — P-6) |
 | `value` | Operand för `eq` — **number \| boolean \| string** (T-005/R-1 + T-019); numerisk kortform för `lt/lte/gt/gte` |
+| `currency` | Valfri `SEK|EUR|DKK|NOK` endast på monetärt fält + numerisk op. Utelämnat monetärt regelvärde har legacy-SEK-semantik. |
 | `min`/`max` | Numeriska gränser (`between` kräver båda) |
 | `values` | `countIn`/`includesAny`: icke-tom array av ISO-landkoder eller namngivna mängder (`EU`, `EEA`, `EUROSTARS`, `HE_ASSOCIATED`, `INTERREG_OKS`, `ANY` — underhålls i `src/engine/geo.ts`, se Mängdsemantik nedan) |
 | `excludeApplicantCountry` | `countIn`: räkna inte eget land (t.ex. "partner i annat programland"), boolean |
@@ -54,6 +55,11 @@ inget om innehåll (D-6). Frånvaro → `unknown` (inte fail).
   matchar bara boolean-fält, en numerisk regel bara number-fält och en strängregel bara
   string-fält. Typmismatch eller saknat fält ger `unknown` — **ingen 0/1-tvingning**,
   trimning, case-folding eller synonymmatchning (R-1/T-019).
+- **Monetära jämförelser är valuta-strikta.** Kända fält är `revenue`,
+  `balanceTotal`, `stateAidLast3Years`, `derived.revenueOrBalance` och de kanoniska
+  `budget.total|requested|ownContribution`. Regeln läser bara ett profilblock med
+  samma valuta. Saknat eller motsatt block → `unknown`; motorn utför aldrig FX.
+  För bakåtkompatibilitet betyder en monetär regel utan `currency` SEK.
 - **`countIn` / `includesAny`** kräver att profilfältet är en array; annars
   `unknown`. `values` expanderas via geo.ts (ISO-koder + mängdnamn blandas fritt).
   `excludeApplicantCountry: true` filtrerar eget land **före** räkning
@@ -94,11 +100,32 @@ medan numeriska op kräver numeriska gränser). Dubbletter av `Grant.id` mellan 
 Kärnfält: `id`, `name`, `country`, `region`, `employees`, `revenue`,
 `balanceTotal`, `foundedYear`, `stateAidLast3Years`, `distributedProfits`,
 `hasPrototype`, `trlEstimate`, `markets[]`, `partnersCountries[]`,
-`consortiumSize`, `projectTags[]`.
+`consortiumSize`, `projectTags[]`. De befintliga top-level-fälten `revenue`,
+`balanceTotal` och `stateAidLast3Years` är uttryckligen SEK.
+
+Icke-SEK eller ett kanoniskt lokalt finansblock anges additivt som:
+
+```json
+{
+  "localFinancials": {
+    "currency": "DKK",
+    "revenue": 12000000,
+    "balanceTotal": 7000000,
+    "stateAidLast3Years": 500000,
+    "budget": { "total": 2000000, "requested": 1000000, "ownContribution": 1000000 }
+  }
+}
+```
+
+`currency` använder samma `SEK|EUR|DKK|NOK` som katalogen. Ingen växelkurs lagras
+eller antas. Vid samma valuta prioriterar regelmotorn ett angivet lokalt värde och
+faller därefter tillbaka på legacy-SEK-fält när regeln gäller SEK.
 
 Innehållsfält (används av utkastgeneratorn): `projectSummary`, `problemStatement`,
 `innovation`, `euBenefit`, `proofPoints[]`, `kpis[]`, `partners[]`
 (`{ name, country, role }`), `budget` (`{ totalSEK, requestedSEK, ownContributionSEK }`).
+Utkast använder `localFinancials.budget` när det är ifyllt och varnar för övertrasserad
+bidragsram endast när budget och ram har samma valuta.
 
 **Alla fält är valfria utom `id`, `name`, `country`.** Okända värden → regler blir
 `unknown` → matchningen blir `needs-review` och kravet hamnar i `followUpQuestions`.

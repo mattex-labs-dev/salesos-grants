@@ -38,6 +38,7 @@ src/
     match.ts                regelutvärdering (hard/soft/unknown) → status + poäng;
                             implicit geografiregel + region-eq + countIn/includesAny +
                             strikt eq för boolean/number/string (ingen 0/1-tvingning);
+                            valuta-strikta monetära regler, ingen implicit FX;
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar + exakt closesOn-katalogdatum
