@@ -2,6 +2,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — Session recovery + BL-017: PR #10 identified as an unmergeable stale branch
+
+| Item | State |
+|---|---|
+| Sandbox recovery | The environment reset again (the A3-F1 pattern): the working tree reappeared as uncommitted changes with the branch pointer on `de99616`. Verified against the remote **before** touching anything — `git ls-remote` showed `arena/01a0817e-salesos-grants` at `9c12f22`, and `git diff --cached 9c12f22` was **empty**, i.e. the tree was byte-identical to the pushed T-036 commit. Recovered with `git reset --soft 9c12f22`; no history was rewritten and nothing was lost. |
+| Baseline re-verified | `npm ci` + build clean; `npm test` **141/141** + smoke (22 grants) under UTC, Europe/Stockholm and Pacific/Auckland. |
+| New finding | A previously unseen **PR #10** (`arena/01a07be7-salesos-grants`, "T-029 Nordic model prerequisites") is open against `main`. It is a **stale pre-reset branch**: no common ancestor with `main` (92 commits vs 1 after the squash), GitHub reports `CONFLICTING`. |
+| Why it must not merge | Every stated T-029 criterion is **already on `main`** via merged PR #8 — `CURRENCIES` includes DKK/NOK, fail-closed monetary comparison has 6 passing tests, `src/timezones.ts` provides IANA window zones, and the catalog count assertion is relative. PR #10 carries **no unique grant facts** (its country files are absent; its `2026.json` id set matches `main` exactly). Merging it would **delete 14 files / ~2 078 lines** present on `main`: `src/timezones.ts`, six test files (`persist`, `nordic-catalog`, `currency`, `catalog-validation`, `ics`, `strategy`), all four Nordic rows, Audit #2, Audit #3 and the T-035 source sheet. It also revives a **competing profile design** (flat `reportingCurrency`/`revenueLocal`/`*Local`) that `main` deliberately superseded with the nested `localFinancials` block. |
+| Action taken | Logged as **BL-017 (OPEN)** in `BLOCKERS.md` with the full evidence. **No PR was closed** — closing another agent's PR is a Human/admin call, so this is recommended, not executed. Recommended resolution: close PR #10 without merging. |
+| Queue | Unchanged and correct: **T-036 remains the only REVIEW item**, gated on HD-015 (PR #11). HD-014 gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; BL-003/BL-014 remain delegated. No implementation task is READY. |
+
 ## 2026-09-08 — T-036 second Nordic batch encoded (HD-015 recommended default, PENDING Human ✔)
 
 | Item | State |
