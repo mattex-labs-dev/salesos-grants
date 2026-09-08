@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — T-037 cross-process lock steal/release race fix
+
+| Item | State |
+|---|---|
+| Context | Routine `fortsätt` state check after a sandbox re-clone re-ran the suite; the T-031 test `overlapping cross-process upserts retain every distinct record` failed once under `TZ=Pacific/Auckland` (19 !== 20). Reproduced (~1/63 full-suite runs) and root-caused before any fix was written; sandbox restored byte-identical from pushed `c6c425a` first (same recovery as A3-F1). |
+| Root cause | `withRuntimeLock` proved the *recorded* lock owner dead (`kill(pid, 0)` → ESRCH) and then unlinked whatever file sat at the lock path. If that owner's lock had been released and **reacquired by a live process** between proof and unlink (easy to hit on 2 cores × 20 children), the new owner's lock was deleted → two holders → lost update. Second cascade: a robbed holder's release deleted the *next* owner's lock. |
+| Fix | `src/persist.ts` lock protocol, zero-dependency and API-unchanged: (1) steal re-verification binds the dead-owner proof to the exact file instance (dev/ino/mtime/size/pid) and re-reads immediately before the unlink — a released-and-reacquired lock is a different instance and is never stolen; (2) owner-checked release removes the lock only while it still names this process (no cascade); (3) post-acquire verification (fstat vs stat) turns a stolen fresh lock into a safe retry, not a double hold; (4) deadline checked at the top of the acquisition loop. Live owners are never stolen from, at any age. Residual exposure (preemption between the final identity check and the unlink) is documented in the code — no portable POSIX file operation can close it. |
+| Tests | +2 in `test/persist.test.mjs`: a dead owner's lock is stolen so waiters are not blocked; a live owner's lock is never stolen (waiter blocks, then proceeds after release). Existing 20-worker overlap test unchanged. |
+| Verification | Build clean; full suite **132/132** under UTC, Europe/Stockholm and Pacific/Auckland; stress far beyond suite cadence: **200×** persist file + **40×** full suite (both `TZ=Pacific/Auckland`, the reproducing zone) + **3×** under full CPU load — **0 failures** (unpatched code failed ~1/63); secret scan and `git diff --check` clean. |
+| Scope | No `data/grants/` changes, no grant facts, no API surface change. One deliberate edge-behavior change: non-ENOENT errors while stat-ing the lock now surface immediately instead of degrading into the 5 s busy-timeout (fail loudly). |
+| Queue | T-037 joins T-024/T-035 in REVIEW on PR #9. PR #9 facts review + HD-015 + HD-014 still rest with the Human; batch-2 encoding (ev. T-036) still gated by HD-015. |
+
 ## 2026-09-07 — Arena Audit #3: post-PR #8 merge verification (read-only, all PASS)
 
 | Item | State |

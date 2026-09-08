@@ -289,29 +289,108 @@ function atomicWrite(target: string, serialized: string): void {
   }
 }
 
-function lockOwnerIsGone(lock: string): boolean {
+interface LockSnapshot {
+  /** Identity of the exact lock file instance a steal proof was made against. */
+  dev: number;
+  ino: number;
+  mtimeMs: number;
+  size: number;
+  pid: number | undefined;
+  ageMs: number;
+}
+
+function readLockSnapshot(lock: string): LockSnapshot | undefined {
+  let stats: fs.Stats;
   try {
-    const age = Date.now() - fs.statSync(lock).mtimeMs;
-    let owner: { pid?: unknown } | undefined;
-    try {
-      owner = JSON.parse(fs.readFileSync(lock, 'utf8')) as { pid?: unknown };
-    } catch {
-      return age > LOCK_STALE_MS;
-    }
-    if (typeof owner.pid !== 'number' || !Number.isInteger(owner.pid) || owner.pid <= 0) {
-      return age > LOCK_STALE_MS;
-    }
-    try {
-      process.kill(owner.pid, 0);
-      return false; // Never steal a lock from a live owner, regardless of age.
-    } catch (error) {
-      return (error as NodeJS.ErrnoException).code === 'ESRCH';
-    }
+    stats = fs.statSync(lock);
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  let pid: number | undefined;
+  try {
+    const owner = JSON.parse(fs.readFileSync(lock, 'utf8')) as unknown;
+    if (isRecord(owner) && typeof owner.pid === 'number' && Number.isInteger(owner.pid) && owner.pid > 0) {
+      pid = owner.pid;
+    }
+  } catch {
+    // Empty or partial content: the creator may still be mid-write. Only the age
+    // fallback in lockOwnerIsGone can mark such a lock stealable.
+  }
+  return {
+    dev: stats.dev,
+    ino: stats.ino,
+    mtimeMs: stats.mtimeMs,
+    size: stats.size,
+    pid,
+    ageMs: Date.now() - stats.mtimeMs,
+  };
+}
+
+/** A lock may only be stolen when its recorded owner is provably gone. */
+function lockOwnerIsGone(snapshot: LockSnapshot): boolean {
+  if (snapshot.pid === undefined) return snapshot.ageMs > LOCK_STALE_MS;
+  try {
+    process.kill(snapshot.pid, 0);
+    return false; // Never steal a lock from a live owner, regardless of age.
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ESRCH';
   }
 }
 
+/** True when both snapshots describe the exact same lock file instance. */
+function isSameLockInstance(a: LockSnapshot, b: LockSnapshot): boolean {
+  return a.dev === b.dev && a.ino === b.ino && a.mtimeMs === b.mtimeMs
+    && a.size === b.size && a.pid === b.pid;
+}
+
+/** True while the lock path still refers to the file opened as `fd`. */
+function lockPathRefersTo(fd: number, lock: string): boolean {
+  try {
+    const mine = fs.fstatSync(fd);
+    const named = fs.statSync(lock);
+    return mine.dev === named.dev && mine.ino === named.ino;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Remove the lock only while it still names this process as its owner. A holder
+ * whose lock was stolen must not delete the newer owner's lock at release.
+ */
+function releaseLockIfStillOwned(lock: string): void {
+  let owned = false;
+  try {
+    const owner = JSON.parse(fs.readFileSync(lock, 'utf8')) as unknown;
+    owned = isRecord(owner) && owner.pid === process.pid;
+  } catch {
+    // Unreadable or already removed: leave the path alone either way.
+  }
+  if (!owned) return;
+  try {
+    fs.unlinkSync(lock);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+}
+
+/**
+ * Serialize a critical section across processes with one exclusive lock file.
+ *
+ * Protocol (portable POSIX files only; a zero-dependency package has no kernel
+ * lock primitive):
+ *  1. create the lock exclusively ('wx') and record {pid, acquiredAt};
+ *  2. verify the path still refers to the created instance — a waiter whose
+ *     steal proof targeted the previous instance may have removed it;
+ *  3. steal only the exact file instance whose recorded owner was proven dead,
+ *     re-verifying identity immediately before the unlink so a lock that was
+ *     released and reacquired by a live owner is never removed;
+ *  4. release only a lock that still names this process as owner.
+ *
+ * Residual exposure is limited to preemption between the final identity check
+ * and an unlink, which no portable file operation can close.
+ */
 function withRuntimeLock<T>(operation: () => T): T {
   const dir = runtimeDir();
   fs.mkdirSync(dir, { recursive: true });
@@ -320,30 +399,52 @@ function withRuntimeLock<T>(operation: () => T): T {
   let fd: number | undefined;
 
   while (fd === undefined) {
-    let candidate: number | undefined;
+    if (Date.now() >= deadline) {
+      throw new RuntimeStateError('RUNTIME_STATE_LOCKED', 'runtime state is busy; retry the operation');
+    }
     try {
-      candidate = fs.openSync(lock, 'wx', 0o600);
-      fs.writeFileSync(candidate, JSON.stringify({ pid: process.pid, acquiredAt: new Date().toISOString() }), 'utf8');
-      fs.fsyncSync(candidate);
-      fd = candidate;
-      candidate = undefined;
-    } catch (error) {
-      if (candidate !== undefined) {
-        try { fs.closeSync(candidate); } catch { /* preserve the acquisition error */ }
-        try { fs.unlinkSync(lock); } catch { /* preserve the acquisition error */ }
-      }
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code !== 'EEXIST') throw error;
-      if (lockOwnerIsGone(lock)) {
+      const opened = fs.openSync(lock, 'wx', 0o600);
+      let verified = false;
+      try {
+        fs.writeFileSync(opened, JSON.stringify({ pid: process.pid, acquiredAt: new Date().toISOString() }), 'utf8');
+        fs.fsyncSync(opened);
+        verified = lockPathRefersTo(opened, lock);
+      } catch (error) {
+        // This call created the file, so clean it up unless the path already
+        // points at a different instance.
         try {
-          fs.unlinkSync(lock);
-        } catch (unlinkError) {
-          if ((unlinkError as NodeJS.ErrnoException).code !== 'ENOENT') throw unlinkError;
+          if (lockPathRefersTo(opened, lock)) fs.unlinkSync(lock);
+        } catch {
+          /* preserve the acquisition error */
         }
+        throw error;
+      } finally {
+        if (!verified) fs.closeSync(opened);
+      }
+      if (!verified) {
+        // The just-created lock was removed between creation and verification.
+        // No critical section has started, so retrying is safe.
         continue;
       }
-      if (Date.now() >= deadline) {
-        throw new RuntimeStateError('RUNTIME_STATE_LOCKED', 'runtime state is busy; retry the operation');
+      fd = opened;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== 'EEXIST') throw error;
+      const stale = readLockSnapshot(lock);
+      if (stale === undefined) continue; // Released between open and stat; retry now.
+      if (lockOwnerIsGone(stale)) {
+        // The proof is only valid for the exact instance it was made against.
+        // A released-and-reacquired lock is a different instance owned by a
+        // live process; removing it would corrupt that critical section.
+        const current = readLockSnapshot(lock);
+        if (current !== undefined && isSameLockInstance(stale, current)) {
+          try {
+            fs.unlinkSync(lock);
+          } catch (unlinkError) {
+            if ((unlinkError as NodeJS.ErrnoException).code !== 'ENOENT') throw unlinkError;
+          }
+        }
+        continue;
       }
       Atomics.wait(WAIT_BUFFER, 0, 0, 10);
     }
@@ -355,11 +456,7 @@ function withRuntimeLock<T>(operation: () => T): T {
     try {
       fs.closeSync(fd);
     } finally {
-      try {
-        fs.unlinkSync(lock);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
+      releaseLockIfStillOwned(lock);
     }
   }
 }

@@ -54,7 +54,29 @@ _Overwritten by the active implementation owner. Canonical history lives in
   `git diff --cached`, then soft-reset the branch pointer (no history change).
   Post-recovery: build + 130/130 under UTC.
 
+### Slice 4 — T-037 cross-process lock race fix (2026-09-08)
+
+- Sandbox re-cloned AGAIN between turns (second time); same recovery: fetch remote
+  `c6c425a`, `git add -A`, `git diff --cached FETCH_HEAD --quiet` → byte-identical,
+  soft reset, npm ci + build. PR #9 still OPEN, no Human reviews/comments.
+- Suite re-verification caught a REAL product bug: `T-031: overlapping cross-process
+  upserts retain every distinct record` failed once (19 !== 20) in Auckland TZ;
+  reproduced ~1/63 full-suite runs. Root cause: dead-owner steal proof was not bound
+  to the lock file instance — a released-and-reacquired live lock could be unlinked
+  (double hold → lost update); robbed holders could also cascade-delete the next
+  owner's lock at release.
+- Fix in `src/persist.ts`: identity-bound steal re-verification (dev/ino/mtime/size/pid),
+  owner-checked release, post-acquire fstat-vs-stat verification with safe retry,
+  deadline at loop top. Registered as T-037 in TASKS.md BEFORE code (T-036 stays
+  reserved for HD-015 batch-2).
+- Tests: +2 (dead-owner lock stolen; live-owner lock never stolen). 132/132 × 3 TZ;
+  stress 200× persist + 40× full suite (Auckland) + 3× full CPU load — 0 failures.
+- Note for stress loops: bash parsing bug bit twice — `cd X && burner & cmd` puts the
+  whole `cd` in the background job; use newlines/grouping. `grep '^not ok'` misses
+  indented TAP subtests. Capture full output to a file when hunting flakes.
+
 ## Next
 
 - Human: PR #9 facts review (T-024 rows) + HD-015 answers (+ HD-014 whenever ready).
 - After HD-015: open T-036 for approved batch-2 rows (same protocol as T-024).
+- T-037 needs only Human merge review (code-only, no grant facts).

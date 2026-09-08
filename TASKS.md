@@ -22,9 +22,9 @@ are closed.
 | Current branch | Fixed session branch `arena/01a07d4b-salesos-grants`, based exactly on `2dc7f37`; clean before T-024. |
 | Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **119 pass / 0 fail / 0 todo** + legacy smoke (16 grants) in each timezone. |
 | Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
-| Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. |
+| Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. | **T-037** (P1, REVIEW): cross-process lock race fix in `persist.ts` shipped — dead-owner steal is now identity-re-verified, release is owner-checked, fresh acquisitions verify the path; 132/132 × 3 TZ + 200×/40×/3-load stress clean. |
 | Open decisions/blockers | `HD-014` (host/CRM contract) and `HD-015` (second Nordic batch) are open. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed. |
-| Queue conclusion | **T-024 + T-035 → REVIEW** (facts review + HD-015 answer rest with the Human). Audit #3 found no new product findings. No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
+| Queue conclusion | **T-024 + T-035 + T-037 → REVIEW** on PR #9 (facts review + HD-015 answer rest with the Human; T-037 is code-only and needs only merge review). No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
 
 ## 2. Selection order for `fortsätt`
 
@@ -43,12 +43,13 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-024 Nordic catalog first-batch encoding | **P1** | REVIEW | Encoded on `arena/01a07d4b-salesos-grants`; Human facts review at merge remains |
-| 2 | T-035 Nordic second-batch source sheet | **P2** | REVIEW | Docs-only; HD-015 opened for the Human — gates any batch-2 encoding |
-| 3 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 4 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
-| 5 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
-| 6 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
+| 1 | T-037 lock steal/release race fix | **P1** | REVIEW | P0-class data-loss bug fixed and stress-verified on `arena/01a07d4b-salesos-grants` · PR #9 |
+| 2 | T-024 Nordic catalog first-batch encoding | **P1** | REVIEW | Encoded on `arena/01a07d4b-salesos-grants`; Human facts review at merge remains |
+| 3 | T-035 Nordic second-batch source sheet | **P2** | REVIEW | Docs-only; HD-015 opened for the Human — gates any batch-2 encoding |
+| 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 5 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
+| 6 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
+| 7 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 
 **Queue after T-024/T-035:** no implementation task is `READY`. Nordic batch-2 encoding (ev. T-036)
 is gated by **HD-015** and then Human facts review; T-032/T-014 require HD-014; T-018 requires
@@ -95,6 +96,7 @@ T-014/real outcomes; T-016/T-017 require product scope.
 | T-033 | Complete optional catalog-block validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-029 | — | PR #8 merged (`2dc7f37`) | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
 | T-034 | Deterministic reports and test-command cleanup | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
 | T-035 | Nordic second-batch source sheet + HD-015 decision pack | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
+| T-037 | Cross-process lock steal/release race fix | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-031 (merged) | — | `arena/01a07d4b-salesos-grants` · PR #9 | P0-class: dead-owner steal could unlink a reacquired live lock (lost update). Fix: identity re-verification before steal + owner-checked release + post-acquire verification. No grant facts. |
 
 ---
 
@@ -335,6 +337,45 @@ T-014/real outcomes; T-016/T-017 require product scope.
     Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
 
 ---
+
+### T-037 — Cross-process lock steal/release race fix
+
+- **Why:** While re-verifying the suite on 2026-09-08 (routine `fortsätt` state check), the
+  T-031 test `overlapping cross-process upserts retain every distinct record` failed once
+  under `TZ=Pacific/Auckland` (19 !== 20). Reproduced ~1/63 full-suite runs and root-caused:
+  `withRuntimeLock`'s steal path proved the *recorded* owner dead via `kill(pid, 0)` and then
+  unlinked whatever file currently sat at the lock path. If the previous owner released and a
+  new owner reacquired between the proof and the unlink, the new live owner's lock was removed
+  → two processes held the "lock" → lost update. A second cascade existed: any process whose
+  lock had been stolen would unlink the *next* owner's lock at release.
+- **Fix (src/persist.ts, zero-dependency protocol unchanged in spirit):**
+  1. Steal re-verification: the dead-owner proof is bound to an exact file identity
+     (dev/ino/mtime/size + recorded pid); the lock is unlinked only if the path still holds
+     that identical instance. A released-and-reacquired lock is a different instance and is
+     never stolen.
+  2. Owner-checked release: the lock is removed at release only while it still names this
+     process as owner (pid content check), so a robbed holder cannot delete a newer owner's
+     lock.
+  3. Post-acquire verification: after creating the lock, the holder verifies the path still
+     refers to the instance it created (fstat vs stat); a mismatch is a safe retry, not a
+     double hold.
+  4. Deadline check moved to the top of the acquisition loop (no infinite acquire/verify
+     ping-pong).
+- **Tests (test/persist.test.mjs):** dead-owner lock is stolen so waiters are not blocked;
+  live-owner lock is never stolen (waiter blocks, then proceeds after release); existing
+  20-worker overlap test unchanged. Pre-flight additionally loops the overlap scenario far
+  beyond suite cadence.
+- **Residual risk (documented honestly):** without a kernel lock primitive no portable
+  POSIX-file protocol can close the preemption gap between the final identity check and the
+  unlink; the fix shrinks the corruption window from an easily-preempted syscall sequence to
+  adjacent-syscall gaps.
+- **Delivered (2026-09-08):** suite 132/132 under UTC/Stockholm/Auckland; stress 200× persist
+  file + 40× full suite in the reproducing zone + 3× under full CPU load, 0 failures
+  (unpatched failed ~1/63 full-suite runs). One deliberate edge change: non-ENOENT errors
+  while stat-ing the lock now surface immediately instead of degrading into the 5 s
+  busy-timeout (fail loudly).
+- **DoD:** build + full suite green under UTC/Stockholm/Auckland; stress loops clean;
+  `data/grants/` untouched; docs + PR #9 body updated in the same PR; no secrets/PII.
 
 ## 5. Permanent invariants inherited from closed work
 

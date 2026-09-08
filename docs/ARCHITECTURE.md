@@ -30,7 +30,8 @@ src/
   catalog.ts                strikt inläsningsvalidator: nested shapes, ranges,
                             semantiska datum, geo-set och HTTP(S)-källor
   persist.ts                validerad/versionerad lokal state; låst read-modify-write,
-                            fsync + atomisk rename + explicit backup-recovery
+                            fsync + atomisk rename + explicit backup-recovery;
+                            identitetsverifierad låsstöld + ägarkontrollerad frigivning (T-037)
   agents.ts                 orkestrering av sex specialistagenter
   timezones.ts              process-TZ-oberoende IANA-konvertering; Stockholm-default
   engine/
