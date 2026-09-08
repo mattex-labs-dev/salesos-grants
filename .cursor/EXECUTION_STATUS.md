@@ -42,6 +42,18 @@ _Overwritten by the active implementation owner. Canonical history lives in
 - [x] HD-015 opened; no default acted on; no catalog rows added.
 - [x] Tests green after the docs-only change (130/130 × 3 zones).
 
+### Slice 3 — Arena Audit #3 (read-only; report + governance commit)
+
+- Post-merge verification of PR #8's five tasks on `main` (`2dc7f37`) in a temporary
+  worktree: 13/13 acceptance probes PASS, 119/119 × 3 zones with exactly one smoke
+  marker, package boundary + secret scan clean, no new product findings.
+- Report: `docs/ai-development/audits/2026-09-07-arena-audit-03.md`; TASKS/STATUS
+  refreshed; worktree removed (read-only audit respected).
+- Sandbox incident (A3-F1): environment re-cloned between turns; working tree was
+  restored as uncommitted changes. Verified byte-identical to pushed `d463db1` via
+  `git diff --cached`, then soft-reset the branch pointer (no history change).
+  Post-recovery: build + 130/130 under UTC.
+
 ## Next
 
 - Human: PR #9 facts review (T-024 rows) + HD-015 answers (+ HD-014 whenever ready).

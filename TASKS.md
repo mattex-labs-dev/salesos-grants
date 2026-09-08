@@ -21,10 +21,10 @@ are closed.
 | Current main | PR #8 is **MERGED**; `main` / `origin/main` = `2dc7f37`. No open PRs or issues. |
 | Current branch | Fixed session branch `arena/01a07d4b-salesos-grants`, based exactly on `2dc7f37`; clean before T-024. |
 | Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **119 pass / 0 fail / 0 todo** + legacy smoke (16 grants) in each timezone. |
-| Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8. BL-015 is closed: the T-029 full-model prerequisite is implemented, reviewed and merged. |
+| Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
 | Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. |
 | Open decisions/blockers | `HD-014` (host/CRM contract) and `HD-015` (second Nordic batch) are open. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed. |
-| Queue conclusion | **T-024 + T-035 → REVIEW** (facts review + HD-015 answer rest with the Human). No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
+| Queue conclusion | **T-024 + T-035 → REVIEW** (facts review + HD-015 answer rest with the Human). Audit #3 found no new product findings. No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
 
 ## 2. Selection order for `fortsätt`
 

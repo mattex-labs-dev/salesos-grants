@@ -2,6 +2,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-07 — Arena Audit #3: post-PR #8 merge verification (read-only, all PASS)
+
+| Item | State |
+|---|---|
+| Scope | Independent re-verification of the five PR #8 tasks on merged `main` (`2dc7f37`), in a temporary git worktree; no tracked files modified; worktree removed afterwards. Report: `docs/ai-development/audits/2026-09-07-arena-audit-03.md`. |
+| Probes | **13/13 PASS**: T-030 exact ICS `DTSTART` dates + legacy fallback; T-029 currency vocabulary, fail-closed DKK/EUR rules (no FX), IANA window instants with DST and end-of-day boundaries; T-033 full-row validation + six negative shapes; T-031 corruption → `RuntimeStateError`, `.bak` recovery, refusal on valid primary; T-034 deep-equal repeated orchestration at fixed `now`. |
+| Baseline | `main`: `npm ci` + build clean; `npm test` **119/119** under UTC, Europe/Stockholm and Pacific/Auckland with **exactly one** smoke marker each. |
+| Hygiene | Tarball = `lib/` + `data/grants/` + README + LICENSE only; no `web/`/`docs/`/`test/`/`src/`/`data/companies`; secret scan clean. |
+| Findings | No new product findings. Process notes: A3-F1 sandbox working-tree restore after re-clone (recovered byte-identical from pushed `d463db1`; soft reset, no history change); A3-F2 `gh pr edit` GraphQL bug — REST fallback used; A3-F3 BL-014 persists (403 + zero-step job failures, external). |
+| Session branch | PR #9 re-verified post-recovery: tree == `d463db1`, **130/130** under UTC. |
+| Queue | Unchanged: PR #9 facts review + HD-015 (+ HD-014) rest with the Human; batch-2 encoding (ev. T-036) only after HD-015. |
+
 ## 2026-09-07 — T-035 second-batch source sheet + HD-015 opened (docs-only)
 
 | Item | State |
