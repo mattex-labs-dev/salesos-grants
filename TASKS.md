@@ -14,17 +14,19 @@ are closed.
 
 ---
 
-## 1. Analysis snapshot (2026-09-07, post-PR #8 merge)
+## 1. Analysis snapshot (2026-09-08, post-PR #9 merge)
 
 | Area | Finding |
 |---|---|
-| Current main | PR #8 is **MERGED**; `main` / `origin/main` = `2dc7f37`. No open PRs or issues. |
-| Current branch | Fixed session branch `arena/01a07d4b-salesos-grants`, based exactly on `2dc7f37`; clean before T-024. |
-| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **119 pass / 0 fail / 0 todo** + legacy smoke (16 grants) in each timezone. |
+| Current main | PR #9 is **MERGED**; `main` / `origin/main` = `de99616`. T-024, T-035 and T-037 are DONE. |
+| Current branch | Fixed session branch `arena/01a0817e-salesos-grants`, based exactly on `de99616`; clean before T-036. |
+| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **141 pass / 0 fail / 0 todo** + legacy smoke (22 grants) in each timezone. |
 | Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
-| Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. | **T-037** (P1, REVIEW): cross-process lock race fix in `persist.ts` shipped — dead-owner steal is now identity-re-verified, release is owner-checked, fresh acquisitions verify the path; 132/132 × 3 TZ + 200×/40×/3-load stress clean. |
+| Import reconciliation | Every **approved** candidate is imported: HD-012 batch 1 (`dk-innobooster-2026`, `no-innovasjonskontrakter-2026`, `no-skattefunn-2026`, `fi-sprint-grant-2026`) and HD-013 rows 1–2 (`vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`). Nothing approved is missing. Watchlist items (LIFE, I3, Klimatklivet, IF25/IF26) correctly remain unencoded. |
+| Current work | **T-036** (P1, REVIEW): HD-015's recommended default encoded ahead of the answer — `no-ipn-industri-og-tjenester-2026`, `fi-bf-rd-smf-2026` and the Eurostars IFD Danish-cap note. Sources re-fetched 2026-09-08. **HD-015 is still OPEN — do not merge before the Human answers Q1/Q4 and reviews the row facts.** |
 | Open decisions/blockers | `HD-014` (host/CRM contract) and `HD-015` (second Nordic batch) are open. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed. |
-| Queue conclusion | **T-024 + T-035 + T-037 → REVIEW** on PR #9 (facts review + HD-015 answer rest with the Human; T-037 is code-only and needs only merge review). No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
+| Catalog size | 22 rows: 16 SE/EU in `2026.json` + 6 Nordic across `dk|no|fi-2026.json`. |
+| Queue conclusion | **T-036 → REVIEW**, gated on HD-015 + Human facts review. No other implementation task is READY: regional FI awaits HD-015 Q2/Q3 and a region vocabulary; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
 
 ## 2. Selection order for `fortsätt`
 
@@ -35,7 +37,9 @@ are closed.
 3. Do **not** start T-014/T-016/T-017/T-018/T-032 while their blocker/decision is open.
 4. Nordic encoding beyond the HD-012 first batch is gated by **HD-015** (opened by T-035
    with sourced candidates) and then Human facts review; regional FI additionally needs the
-   region-token decision (HD-015 Q3).
+   region-token decision (HD-015 Q3). T-036 has *prepared* the Q1/Q4 rows on the session branch
+   so they are review-ready, but the decision itself is still open — the rows must not reach
+   `main` before an explicit ✔.
 5. T-025 is for a GitHub-admin-capable Human/AI/model, not for this integration unless its
    GitHub permissions change.
 
@@ -43,17 +47,16 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-037 lock steal/release race fix | **P1** | REVIEW | P0-class data-loss bug fixed and stress-verified on `arena/01a07d4b-salesos-grants` · PR #9 |
-| 2 | T-024 Nordic catalog first-batch encoding | **P1** | REVIEW | Encoded on `arena/01a07d4b-salesos-grants`; Human facts review at merge remains |
-| 3 | T-035 Nordic second-batch source sheet | **P2** | REVIEW | Docs-only; HD-015 opened for the Human — gates any batch-2 encoding |
-| 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 5 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
-| 6 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
-| 7 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
+| 1 | T-036 Nordic catalog second-batch encoding | **P1** | REVIEW | Encoded on `arena/01a0817e-salesos-grants` per HD-015's recommended default; **HD-015 answer + Human facts review are still required before merge** |
+| 2 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 3 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
+| 4 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
+| 5 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
+| 6 | (ev.) T-038 regional FI encoding | **P3** | BLOCKED | Needs HD-015 Q2/Q3 — region vocabulary must be decided and documented in DATA-MODEL first |
 
-**Queue after T-024/T-035:** no implementation task is `READY`. Nordic batch-2 encoding (ev. T-036)
-is gated by **HD-015** and then Human facts review; T-032/T-014 require HD-014; T-018 requires
-T-014/real outcomes; T-016/T-017 require product scope.
+**Queue after T-036:** no implementation task is `READY`. Regional FI (ev. T-038) is gated by
+HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require
+product scope.
 
 ---
 
@@ -84,7 +87,7 @@ T-014/real outcomes; T-016/T-017 require product scope.
 | T-021 | September 2026 sourced catalog expansion | DONE | Arena | Human merge review | T-005, T-006 | — | PR #4 merged (`a84cd6e`) | Added only `vinnova-test-demo-smf-2026` + `energimyndigheten-cetpartnership-2026`. |
 | T-022 | Task register v2 reset | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Archived old verbose register; compact active queue; added HD-014. |
 | T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | DONE | Arena session `01a078e3` | Human merge review | T-020 | — | PR #7 merged to `main` (`18b16f0`) | Norway/Finland source sheets, HD-012 decision pack and Nordic prereq brief are integrated; no `data/grants/` changes. |
-| T-024 | Nordic catalog first-batch encoding | BLOCKED | — | Arena + Human facts review | T-023, T-029 | BL-015 | — | Encode only after T-029 full-model prerequisites; HD-012 shortlist: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
+| T-024 | Nordic catalog first-batch encoding | DONE | Arena | Human merge review (merged) | T-023, T-029 | — | PR #9 merged (`de99616`) | HD-012 shortlist encoded as country files: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
 | T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
 | T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
@@ -95,8 +98,9 @@ T-014/real outcomes; T-016/T-017 require product scope.
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
 | T-033 | Complete optional catalog-block validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-029 | — | PR #8 merged (`2dc7f37`) | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
 | T-034 | Deterministic reports and test-command cleanup | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
-| T-035 | Nordic second-batch source sheet + HD-015 decision pack | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
-| T-037 | Cross-process lock steal/release race fix | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-031 (merged) | — | `arena/01a07d4b-salesos-grants` · PR #9 | P0-class: dead-owner steal could unlink a reacquired live lock (lost update). Fix: identity re-verification before steal + owner-checked release + post-acquire verification. No grant facts. |
+| T-035 | Nordic second-batch source sheet + HD-015 decision pack | DONE | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
+| T-036 | Nordic catalog second-batch encoding | REVIEW | Arena (explicit Human continuation request) | **Human HD-015 answer + per-row facts review** | T-035, T-029 | HD-015 (OPEN) | `arena/01a0817e-salesos-grants` | HD-015 recommended default prepared: `no-ipn-industri-og-tjenester-2026`, `fi-bf-rd-smf-2026`, Eurostars IFD Danish-cap note. Sources re-fetched 2026-09-08. **Must not merge before HD-015 is answered.** |
+| T-037 | Cross-process lock steal/release race fix | DONE | Arena (explicit Human continuation request) | Human merge review | T-031 (merged) | — | `arena/01a07d4b-salesos-grants` · PR #9 | P0-class: dead-owner steal could unlink a reacquired live lock (lost update). Fix: identity re-verification before steal + owner-checked release + post-acquire verification. No grant facts. |
 
 ---
 
@@ -313,7 +317,7 @@ T-014/real outcomes; T-016/T-017 require product scope.
 
 ### T-035 — Nordic second-batch source sheet + HD-015 decision pack
 
-- **State:** REVIEW · **Owner:** Arena on explicit Human "next" continuation · **Review:** Human merge review · **Branch:** `arena/01a07d4b-salesos-grants` (PR #9, docs commit).
+- **State:** DONE (merged in PR #9) · **Owner:** Arena on explicit Human "next" continuation · **Review:** Human merge review · **Branch:** `arena/01a07d4b-salesos-grants` (PR #9, docs commit).
 - **Why:** T-024 encoded the HD-012 first batch; the register requires a new sourced investigation
   + Human decision before any further Nordic row. This task prepares that decision without touching
   `data/`.
@@ -335,6 +339,42 @@ T-014/real outcomes; T-016/T-017 require product scope.
     default has been acted on — no catalog row was added in this task.
   - [x] Docs-only change verified: full `npm test` **130/130** under UTC, Europe/Stockholm and
     Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
+
+---
+
+### T-036 — Nordic catalog second-batch encoding (HD-015 recommended default)
+
+- **State:** REVIEW · **Owner:** Arena on explicit Human continuation · **Review:** **Human HD-015
+  answer + per-row facts review** · **Branch:** `arena/01a0817e-salesos-grants`.
+- **⚠ Decision gate:** HD-015 is **OPEN**. This task encodes the *recommended default* so it is
+  review-ready, exactly as T-024 did for HD-012 after that decision closed. Nothing here may reach
+  `main` before the Human answers HD-015 Q1/Q4 and ✔:s each row's facts. If the Human answers
+  differently, revert or amend the rows rather than arguing from this encoding.
+- **Files:** `data/grants/no-2026.json` (+1 row), `data/grants/fi-2026.json` (+1 row),
+  `data/grants/2026.json` (Eurostars `watchFor` + `sources` + `checkedOn` only),
+  `test/nordic-catalog.test.mjs`, `test/match.test.mjs`, governance docs. No `src/**` changes.
+- **Acceptance criteria:**
+  - [x] All three primary pages re-fetched **2026-09-08** immediately before encoding; every
+    encoded number traces to a quote on those pages; `checkedOn` = 2026-09-08 on all touched rows.
+  - [x] `no-ipn-industri-og-tjenester-2026`: NOK 1–16 M, 12–48 months, rolling Europe/Oslo window
+    opening 2026-04-15 with **no** invented `closes`, no invented `fundingRate`, soft `exists`
+    partner rule carrying the OR text, and Foretaksregisteret/incentive-effect/thematic limits in
+    bilingual `watchFor`.
+  - [x] `fi-bf-rd-smf-2026`: no `amount`, no `fundingRate`, **no `applicationWindow`** (continuous
+    call → the engine reports rolling), single soft `derived.revenueOrBalance lte 300 M€` rule in
+    EUR with **no** employee hard gate (midcaps exceed 250), grant-vs-loan distinction explicit in
+    both languages.
+  - [x] HD-015 Q4 handled on the existing row only: Eurostars `watchFor` gains the IFD Danish caps
+    (EUR 300k/partner, min 50k, EUR 500k per project, no Danish SME → no IFD funding) plus the IFD
+    URL in `sources[]`. No new DK row; `geography` unchanged.
+  - [x] HD-015 Q2/Q3 respected: no regional FI row. HD-015 Q5 respected: no new DK row.
+  - [x] Fail-closed currency semantics re-proved: a SEK-denominated Finnish profile evaluates the
+    BF EUR ceiling as `unknown`, never a bare number comparison.
+  - [x] +9 tests in `test/nordic-catalog.test.mjs`; two pre-existing expectations updated honestly
+    for the larger catalog (shortlist assertion now covers both approved batches; SE
+    `consortiumCo` histogram 5 → 7 ineligible because the new NO/FI rows are geography-ineligible).
+  - [x] `npm run build` clean; `npm test` **141/141** + smoke (22 grants) under UTC,
+    Europe/Stockholm and Pacific/Auckland.
 
 ---
 

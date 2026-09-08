@@ -12,7 +12,9 @@
         "en": "Innovasjon Norge provides grants to supplier companies developing new products or solutions in binding collaboration with one or more pilot customers (public or private). The minimum grant is NOK 1 million and small companies can have up to 45% of costs covered. The solution must have significant commercial potential and the rights must belong to the supplier company. The application deadline is rolling."
       },
       "type": "national",
-      "geography": ["NO"],
+      "geography": [
+        "NO"
+      ],
       "amount": {
         "min": 1000000,
         "currency": "NOK",
@@ -41,7 +43,13 @@
         "sv": "Huvudmålgruppen är små och medelstora företag; undantagsvis kan även stora företag få stöd om de klassas som stora på grund av ägarkoppling (partnervirksomhet). Pilotkundens insats ska utgöra minst 20 % av projektets totala kostnader och täcks inte av stödet. Stödet ska i första hand finansiera utvecklingsaktiviteter fram till en förkommersiell prototyp. Ordningen omfattar inte rutinmässiga förbättringar, projekt som i huvudsak löser behov hos en enda kund, exklusiva avtal, ordinarie driftskostnader, marknadsföring och försäljning eller förstudier (2026). Stödet kan kombineras med SkatteFUNN eller lån från Innovasjon Norge inom statsstödsreglerna (GBER art. 22, 25, 28 och 29); annan offentlig finansiering ska uppges i ansökan.",
         "en": "The main target group is small and medium-sized companies; exceptionally, large companies can also receive support if they are classified as large due to ownership links (partner enterprise). The pilot customer's contribution must amount to at least 20% of the project's total costs and is not covered by the grant. The grant should primarily finance development activities up to a pre-commercial prototype. The scheme does not cover routine improvements, projects that mainly solve the needs of a single customer, exclusive agreements, ordinary operating costs, marketing and sales, or feasibility studies (2026). The grant can be combined with SkatteFUNN or loans from Innovasjon Norge within the state aid rules (GBER articles 22, 25, 28 and 29); other public financing must be declared in the application."
       },
-      "fitTags": ["innovation", "produktutveckling", "fou", "sme", "internationalisering"],
+      "fitTags": [
+        "innovation",
+        "produktutveckling",
+        "fou",
+        "sme",
+        "internationalisering"
+      ],
       "phase": 1,
       "url": "https://www.innovasjonnorge.no/tjeneste/tilskudd-til-innovasjonskontrakter",
       "sources": [
@@ -61,7 +69,9 @@
         "en": "Rights-based tax deduction for Norwegian companies: 19% of the costs of a research and development project, with a cost ceiling of NOK 25 million per income year per company. Project start is permitted between 1 January and 31 December 2026; the application deadline is rolling, with a guarantee deadline of 1 September 2026 for processing and tax deduction in the same year. The project period is 1–48 months and approval is sought for up to three years at a time."
       },
       "type": "tax",
-      "geography": ["NO"],
+      "geography": [
+        "NO"
+      ],
       "amount": {
         "currency": "NOK",
         "note": {
@@ -70,7 +80,10 @@
         }
       },
       "fundingRate": 0.19,
-      "durationMonths": { "min": 1, "max": 48 },
+      "durationMonths": {
+        "min": 1,
+        "max": 48
+      },
       "applicationWindow": {
         "opens": "2026-01-01",
         "timeZone": "Europe/Oslo",
@@ -100,7 +113,11 @@
         "sv": "Krav: norskt organisationsnummer och skatteplikt till Norge; det krävs inte att företaget ligger i skatteposition. Garantifristen 1 september är inte sista ansökningsdag – ordningen är löpande, men sena ansökningar kan mista årets skatteavdrag. Vid samarbetsprojekt lämnar varje företag sin egen ansökan. SkatteFUNN räknas som statsstöd (GBER art. 25 b och c): projektet får inte vara påbörjat när ni söker annat stöd till samma projekt, och det finns gränser för hur stor andel av ett FoU-projekt som kan finansieras offentligt. Obligatoriska roller (projektledare och organisationsrepresentant) måste bekräftas i Min side innan ansökan kan skickas in.",
         "en": "Requirements: a Norwegian organisation number and tax liability to Norway; the company does not need to be in a tax position. The 1 September guarantee deadline is not the last day to apply – the scheme is rolling, but late applications may lose the current year's tax deduction. In collaborative projects each company submits its own application. SkatteFUNN counts as state aid (GBER articles 25(b) and (c)): the project must not have started when you apply for other support for the same project, and there are limits on how large a share of an R&D project can be publicly funded. Mandatory roles (project manager and organisational representative) must be confirmed in Min side before the application can be submitted."
       },
-      "fitTags": ["fou", "innovation", "produktutveckling"],
+      "fitTags": [
+        "fou",
+        "innovation",
+        "produktutveckling"
+      ],
       "phase": 1,
       "url": "https://www.forskningsradet.no/utlysninger/2026/skattefunn-skattefradrag-for-forskning-og-utvikling-i-et-nyskapende-naringsliv/",
       "sources": [
@@ -109,6 +126,77 @@
         "https://www.forskningsradet.no/skattefunn/sok/"
       ],
       "checkedOn": "2026-09-07"
+    },
+    {
+      "id": "no-ipn-industri-og-tjenester-2026",
+      "provider": "Forskningsrådet",
+      "name": {
+        "sv": "Innovasjonsprosjekt i næringslivet: Industri och tjänstenäringar 2026",
+        "en": "Innovation Project in the Industrial Sector: Industry and services 2026"
+      },
+      "summary": {
+        "sv": "Forskningsrådets breda FoU-utlysning för norska företag: 1–16 miljoner NOK till innovationsprojekt med betydande inslag av industriell forskning och/eller experimentell utveckling. Projektlängd 12–48 månader, tidigaste tillåtna projektstart 15 april 2026 och senaste 15 april 2027. Ansökningsfristen är löpande och status är aktiv; total ram cirka 678 miljoner NOK. Anvendelseområdet måste ligga inom hälsonäringen, IKT-näringen, process- och förädlingsindustrin, varuproducerande industri, bygg/anläggning/fastighet eller tjänstenäringar.",
+        "en": "The Research Council of Norway's broad R&D call for Norwegian companies: NOK 1–16 million for innovation projects with a substantial element of industrial research and/or experimental development. Project duration 12–48 months, earliest permitted project start 15 April 2026 and latest 15 April 2027. The application deadline is rolling and the status is active; the total frame is around NOK 678 million. The application area of the innovation must fall within the health industry, ICT industry, process and refining industry, goods-producing industry, construction/property or service industries."
+      },
+      "type": "national",
+      "geography": [
+        "NO"
+      ],
+      "amount": {
+        "min": 1000000,
+        "max": 16000000,
+        "currency": "NOK",
+        "note": {
+          "sv": "Stödgränser 1 000 000–16 000 000 NOK per projekt; antagna tillgängliga medel 678 000 000 NOK. Stödandelen anges inte som ett enda tal på utlysningssidan – den beror på företagsstorlek och på om aktiviteten klassas som industriell forskning eller experimentell utveckling enligt statsstödsreglerna.",
+          "en": "Support limits NOK 1,000,000–16,000,000 per project; assumed available funds NOK 678,000,000. The support share is not stated as a single figure on the call page – it depends on company size and on whether the activity is classified as industrial research or experimental development under the state aid rules."
+        }
+      },
+      "durationMonths": {
+        "min": 12,
+        "max": 48
+      },
+      "applicationWindow": {
+        "opens": "2026-04-15",
+        "timeZone": "Europe/Oslo",
+        "note": {
+          "sv": "Löpande ansökningsfrist, status aktiv (kontrollerad 2026-09-08). Tidigaste tillåtna projektstart 15 april 2026 och senaste tillåtna projektstart 15 april 2027 – inget stängningsdatum anges för själva ansökan.",
+          "en": "Rolling application deadline, status active (checked 2026-09-08). Earliest permitted project start 15 April 2026 and latest permitted project start 15 April 2027 – no closing date is stated for the application itself."
+        }
+      },
+      "eligibility": [
+        {
+          "id": "ipn-samarbeid",
+          "field": "partnersCountries",
+          "op": "exists",
+          "severity": "soft",
+          "label": {
+            "sv": "Projektet genomförs tillsammans med minst en samarbetspartner (norskt företag) ELLER genom inköpt uppdragsforskning från minst en FoU-leverantör – båda vägarna är godtagbara och kan inte särskiljas maskinellt",
+            "en": "The project is carried out together with at least one collaboration partner (a Norwegian company) OR by purchasing contract research from at least one R&D provider – both routes are acceptable and cannot be distinguished automatically"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar norskregistrerade företag inom de utpekade branscherna som driver ett forskningstungt utvecklingsprojekt de inte kan genomföra utan offentlig finansiering, och som har eller kan knyta till sig antingen en oberoende norsk företagspartner eller en FoU-leverantör.",
+        "en": "Fits Norwegian-registered companies within the designated sectors running a research-intensive development project they could not carry out without public funding, and that have or can attach either an independent Norwegian company partner or an R&D provider."
+      },
+      "watchFor": {
+        "sv": "Projektansvarig måste vara registrerad i det norska Foretaksregisteret och ha ekonomisk aktivitet i Norge – detta är ett starkare krav än att kundprofilen har land NO. Enskild firma (enkeltpersonforetak) kan inte vara projektansvarig men kan vara samarbetspartner. Projektansvarig och samarbetspartner måste vara oberoende av varandra (ingen kontrollerande inflytande). Insentiveffekt krävs: projektet och aktiviteterna får inte ha startat innan ansökan skickas in, och aktiviteter som startats innan tillskuddsbrevet är signerat finansieras inte. Stödandelen publiceras inte som en fast procentsats – ingen fundingRate är kodad; kontrollera statsstödssatserna för industriell forskning respektive experimentell utveckling utifrån företagsstorlek. Utlysningen är avgränsad till de definierade temaområdena – ansökningar som bedöms höra hemma i andra portföljer avslås. 40 MNOK är öronmärkta för lösningar som ökar återbruk, reparation eller delning av knappa resurser, och upp till 15 % av medlen avsätts till mindre forskningsintensiva områden. Den norska utlysningstexten är juridiskt bindande. Kombination med SkatteFUNN och andra ordningar är möjlig men styrs av reglerna om insentiveffekt.",
+        "en": "The project owner must be registered in the Norwegian Register of Business Enterprises and have economic activity in Norway – a stronger requirement than the customer profile simply having country NO. Sole proprietorships cannot be project owners but can be collaboration partners. The project owner and collaboration partners must be independent of each other (no controlling influence). An incentive effect is required: the project and its activities must not have started before the application is submitted, and activities started before the grant letter is signed are not financed. The support share is not published as a fixed percentage – no fundingRate is encoded; check the state aid rates for industrial research and experimental development based on company size. The call is limited to the defined thematic areas – applications judged to belong to other portfolios are rejected. NOK 40 million is earmarked for solutions increasing reuse, repair or sharing of scarce resources, and up to 15% of the funds are set aside for less research-intensive areas. The Norwegian call text is legally binding. Combination with SkatteFUNN and other schemes is possible but governed by the incentive-effect rules."
+      },
+      "fitTags": [
+        "fou",
+        "innovation",
+        "produktutveckling",
+        "industri",
+        "digitalisering",
+        "sme"
+      ],
+      "phase": 2,
+      "url": "https://www.forskningsradet.no/utlysninger/2026/innovasjonsprosjekt-naringslivet-industri-og-tjenestenaringer/",
+      "sources": [
+        "https://www.forskningsradet.no/utlysninger/2026/innovasjonsprosjekt-naringslivet-industri-og-tjenestenaringer/"
+      ],
+      "checkedOn": "2026-09-08"
     }
   ]
 }

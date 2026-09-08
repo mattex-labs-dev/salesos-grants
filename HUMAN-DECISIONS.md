@@ -232,8 +232,56 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   4. Eurostars DK national cap (EUR 300k per Danish partner / 500k total): add one watchFor sentence (sv/en) + IFD URL to the existing `eurostars` row — no new row, text speaks to the next call?
   5. DK second batch: confirm fail-closed (no new DK row now), keeping the advisory check and defence collaboration on the watchlist?
 - **Recommended default:** 1 = yes (both rows); 2 = defer regional FI; 3 = yes (English-name canonical tokens); 4 = yes; 5 = yes.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** OPEN — **but the recommended default is now encoded on `arena/01a0817e-salesos-grants` (T-036) so it is review-ready.** Nothing has been merged and no default has been treated as accepted. Answer Q1/Q4 and ✔ the row facts below, or say no and the rows are reverted.
+
+### Prepared encoding (T-036, 2026-09-08) — per-row facts for ✔/✘
+
+All three primary pages were re-fetched on **2026-09-08** immediately before encoding.
+`checkedOn` = `2026-09-08` on every touched row.
+
+**Row A — `no-ipn-industri-og-tjenester-2026`** (Q1) · source:
+`https://www.forskningsradet.no/utlysninger/2026/innovasjonsprosjekt-naringslivet-industri-og-tjenestenaringer/`
+
+| Field | Encoded value | Source text (2026-09-08) |
+|---|---|---|
+| `type` / `geography` | `national` · `["NO"]` | Utlysning rettet mot norsk næringsliv |
+| `amount` | min 1 000 000, max 16 000 000, `NOK` | «Støttegrenser Kr 1 000 000-16 000 000» |
+| `amount.note` | 678 MNOK frame; share depends on size + IF/EU classification | «Antatt tilgjengelige midler Kr 678 000 000» |
+| `durationMonths` | 12–48 | «Prosjektvarighet 12-48 måneder» |
+| `applicationWindow` | `opens 2026-04-15`, `Europe/Oslo`, **no `closes`** | «Søknadsfrist Løpende» · «Status Aktiv» · earliest start 15 apr 2026, latest 15 apr 2027 |
+| `fundingRate` | **omitted** | no single percentage is published |
+| `eligibility` | one **soft** `partnersCountries exists` rule labelled partner-OR-R&D-provider | «minst én samarbeidspartner (norsk bedrift) eller kjøper inn oppdragsforskning fra minst én FoU-leverandør» |
+| `watchFor` | Foretaksregisteret + economic activity in Norway; sole proprietors cannot be project owner; independence; incentive effect; thematic limits; 40 MNOK circular earmark; 15 % less-research-intensive set-aside; Norwegian text legally binding | direct quotes on the page |
+
+**Row B — `fi-bf-rd-smf-2026`** (Q1) · source:
+`https://www.businessfinland.fi/en/services/funding/funding-services/research-and-development-funding/research-and-development-funding/`
+
+| Field | Encoded value | Source text (2026-09-08) |
+|---|---|---|
+| `type` / `geography` | `national` · `["FI"]` | Business Finland service for Finnish companies |
+| `amount` | **omitted** | no amount frame published on the service page |
+| `fundingRate` | **omitted** | matrix: SME 50 % (60 % if entirely industrial research); midcap 40 % (50 %) |
+| `applicationWindow` | **omitted entirely** → engine reports rolling | «Continuous call» |
+| `eligibility` | one **soft** `derived.revenueOrBalance lte 300 000 000 EUR`; **no** employee rule | «SME (less than 250 employees, a turnover of up to EUR 50 million or a balance sheet total of no more than EUR 43 million) or a midcap company (group-level turnover of up to EUR 300 million)» — midcaps may exceed 250 employees, so an employee hard gate would be wrong |
+| `watchFor` | grant = research only, loan = development/piloting (≤ 50 %, 70 % justified, 30 % advance, base rate −3 pp min 1 %, 7/10 yrs, may be partially waived); competitive and discretionary; incentive requirement; My Business Finland + advisor meeting; page last updated 20.11.2024 | direct quotes on the page |
+
+**Q4 — Eurostars note on the existing row** · source:
+`https://innovationsfonden.dk/en/p/international-collaborations/preannouncement-eurostars-3`
+
+| Change | Value |
+|---|---|
+| `watchFor` (sv/en) | + one sentence: max EUR 300 000 per Danish partner, min EUR 50 000, max EUR 500 000 for all Danish partners per project, projects without a participating Danish SME are not eligible for IFD funding; Call 11 closed 10 Sep 2026 so the cap applies to the next call (expected spring 2027) |
+| `sources[]` | + the IFD preannouncement URL |
+| `checkedOn` | 2026-09-05 → 2026-09-08 |
+| Not changed | `geography` stays `["EU"]`; no new DK row; amounts/window/rules untouched |
+
+**Q2/Q3 (regional FI) and Q5 (DK):** honoured as deferral/fail-closed — no regional FI row and no
+second DK row were created. A test asserts both absences.
+
+**Verification:** `npm test` 141/141 + smoke (22 grants) under UTC, Europe/Stockholm and
+Pacific/Auckland.
+
+- **Outcome:** _(pending — encoding prepared but not approved)_
 
 ---
 

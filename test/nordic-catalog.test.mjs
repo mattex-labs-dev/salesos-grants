@@ -17,6 +17,8 @@ const dk = getGrant(grants, 'dk-innobooster-2026');
 const ik = getGrant(grants, 'no-innovasjonskontrakter-2026');
 const sf = getGrant(grants, 'no-skattefunn-2026');
 const fi = getGrant(grants, 'fi-sprint-grant-2026');
+const ipn = getGrant(grants, 'no-ipn-industri-og-tjenester-2026');
+const bf = getGrant(grants, 'fi-bf-rd-smf-2026');
 
 // -------- HD-012 file layout: keep 2026.json, add country files --------
 
@@ -25,20 +27,29 @@ test('T-024: HD-012 country files load beside the unchanged SE/EU file', () => {
   for (const file of ['2026.json', 'dk-2026.json', 'no-2026.json', 'fi-2026.json']) {
     assert.ok(files.includes(file), `expected ${file} in data/grants/`);
   }
-  // loadGrants() validates every row: 16 established + 4 Nordic rows.
-  assert.ok(grants.length >= 20, `expected >= 20 grants, got ${grants.length}`);
+  // loadGrants() validates every row: 16 established + 6 Nordic rows (batch 1 + batch 2).
+  assert.ok(grants.length >= 22, `expected >= 22 grants, got ${grants.length}`);
   assert.equal(new Set(grants.map((g) => g.id)).size, grants.length, 'grant ids must stay unique');
   for (const row of [dk, ik, sf, fi]) assert.ok(row, `missing Nordic row`);
   // No EU duplicate: shared programmes stay in 2026.json only (HD-012 Q5).
   assert.ok(!grants.some((g) => g.id === 'eurostars' && g.geography.join(',') !== 'EU'));
 });
 
-test('T-024: exactly the HD-012 first shortlist is encoded — nothing more', () => {
+test('T-036: exactly the HD-012 + HD-015 shortlists are encoded — nothing more', () => {
   const nordicIds = grants.filter((g) => ['DK', 'NO', 'FI'].includes(g.geography[0]) && g.geography.length === 1).map((g) => g.id).sort();
   assert.deepEqual(
     nordicIds,
-    ['dk-innobooster-2026', 'fi-sprint-grant-2026', 'no-innovasjonskontrakter-2026', 'no-skattefunn-2026'],
-    'first batch must be the HD-012 shortlist only (IPN and regional FI tracks stay out)',
+    [
+      // HD-012 first batch
+      'dk-innobooster-2026',
+      // HD-015 second batch
+      'fi-bf-rd-smf-2026',
+      'fi-sprint-grant-2026',
+      'no-innovasjonskontrakter-2026',
+      'no-ipn-industri-og-tjenester-2026',
+      'no-skattefunn-2026',
+    ],
+    'only the two approved batches may exist (regional FI tracks and DK batch 2 stay out)',
   );
 });
 
@@ -190,7 +201,14 @@ test('T-024: Sprint small-company rules are hard on headcount, soft on EUR finan
 
 test('T-024: Nordic rows stay invisible to the wrong countries', () => {
   const se = matchGrants({ id: 'se-co', name: 'Svensk AB', country: 'SE', employees: 10 }, grants, 'sv', NOW);
-  for (const id of ['dk-innobooster-2026', 'no-innovasjonskontrakter-2026', 'no-skattefunn-2026', 'fi-sprint-grant-2026']) {
+  for (const id of [
+    'dk-innobooster-2026',
+    'no-innovasjonskontrakter-2026',
+    'no-skattefunn-2026',
+    'fi-sprint-grant-2026',
+    'no-ipn-industri-og-tjenester-2026',
+    'fi-bf-rd-smf-2026',
+  ]) {
     const m = se.matches.find((x) => x.grantId === id);
     assert.equal(m.status, 'ineligible', `${id} must be ineligible for a SE company via geography`);
     assert.ok(m.ruleOutcomes.some((o) => o.ruleId === 'geography' && o.status === 'fail'));
@@ -210,4 +228,111 @@ test('T-024: a Danish company sees the Innobooster row in the full match result'
   assert.equal(m.urgency.windowOpen, true);
   assert.equal(m.urgency.daysToClose, 39); // 2026-09-07 → close 2026-10-15 23:59:59 Europe/Copenhagen
   assert.ok(result.followUpQuestions.length >= 1, 'Nordic soft rules surface follow-up questions');
+});
+
+// -------- T-036: HD-015 second batch --------
+
+test('T-036: no-ipn-industri-og-tjenester-2026 carries structural NOK facts and rolling Oslo window', () => {
+  assert.equal(ipn.provider, 'Forskningsrådet');
+  assert.equal(ipn.type, 'national');
+  assert.deepEqual(ipn.geography, ['NO']);
+  assert.equal(ipn.amount.currency, 'NOK');
+  assert.equal(ipn.amount.min, 1_000_000);
+  assert.equal(ipn.amount.max, 16_000_000);
+  assert.equal(ipn.durationMonths.min, 12);
+  assert.equal(ipn.durationMonths.max, 48);
+  assert.equal(ipn.applicationWindow.opens, '2026-04-15');
+  assert.equal(ipn.applicationWindow.timeZone, 'Europe/Oslo');
+  assert.equal(ipn.applicationWindow.closes, undefined, 'rolling call: no closing date may be invented');
+  assert.equal(ipn.checkedOn, '2026-09-08');
+  assert.ok(ipn.sources.some((s) => s.includes('innovasjonsprosjekt-naringslivet-industri-og-tjenestenaringer')));
+});
+
+test('T-036: IPN invents no fundingRate and keeps the OR-partner requirement soft', () => {
+  assert.equal(ipn.fundingRate, undefined, 'the support share is a state-aid matrix, not one number');
+  assert.equal(ipn.eligibility.length, 1);
+  const rule = ipn.eligibility[0];
+  assert.equal(rule.op, 'exists');
+  assert.equal(rule.severity, 'soft', 'partner OR R&D-provider cannot be hard-coded without losing a valid route');
+  for (const lang of ['sv', 'en']) assert.ok(rule.label[lang].length > 0);
+  // Foretaksregisteret / incentive effect are unmodelled facts and must live in watchFor.
+  assert.ok(ipn.watchFor.sv.includes('Foretaksregisteret'));
+  assert.ok(ipn.watchFor.en.toLowerCase().includes('incentive effect'));
+});
+
+test('T-036: fi-bf-rd-smf-2026 encodes no amount, no rate and no window (continuous call)', () => {
+  assert.equal(bf.provider, 'Business Finland');
+  assert.equal(bf.type, 'national');
+  assert.deepEqual(bf.geography, ['FI']);
+  assert.equal(bf.amount, undefined, 'no amount frame is published on the service page');
+  assert.equal(bf.fundingRate, undefined, 'the share is a 40/50/60 % matrix, not one number');
+  assert.equal(bf.applicationWindow, undefined, 'continuous call → the engine reports rolling applications');
+  assert.equal(bf.checkedOn, '2026-09-08');
+  assert.ok(bf.sources.some((s) => s.includes('research-and-development-funding')));
+  // Grant vs loan must be explicit in both languages.
+  assert.ok(bf.watchFor.sv.includes('lån'));
+  assert.ok(bf.watchFor.en.includes('loan'));
+});
+
+test('T-036: BF midcap rule is a soft EUR ceiling with no employee hard gate', () => {
+  assert.equal(bf.eligibility.length, 1);
+  const rule = bf.eligibility[0];
+  assert.equal(rule.field, 'derived.revenueOrBalance');
+  assert.equal(rule.op, 'lte');
+  assert.equal(rule.value, 300_000_000);
+  assert.equal(rule.currency, 'EUR');
+  assert.equal(rule.severity, 'soft');
+  assert.ok(!bf.eligibility.some((r) => r.field === 'employees'), 'midcaps may exceed 250 employees');
+});
+
+test('T-036: BF EUR rule fails closed against a SEK-only Finnish profile (no FX)', () => {
+  const sekProfile = {
+    id: 'fi-sek', name: 'Suomi Oy', country: 'FI', employees: 80,
+    revenue: 20_000_000, // SEK by legacy default
+  };
+  const m = matchGrant(bf, sekProfile, 'sv', NOW);
+  const outcome = m.ruleOutcomes.find((o) => o.ruleId === 'bf-rd-size');
+  assert.equal(outcome.status, 'unknown', 'a SEK figure must never be compared to an EUR ceiling');
+});
+
+test('T-036: a Finnish midcap sees the BF row as rolling and eligible', () => {
+  const fiCompany = {
+    id: 'fi-midcap', name: 'Kasvu Oy', country: 'FI', employees: 400,
+    projectTags: ['fou', 'innovation'],
+    localFinancials: { currency: 'EUR', revenue: 250_000_000 },
+  };
+  const m = matchGrant(bf, fiCompany, 'sv', NOW);
+  assert.equal(m.status, 'eligible');
+  const urgency = computeUrgency(bf, 'sv', NOW);
+  assert.equal(urgency.daysToClose, undefined, 'continuous call has no countdown');
+});
+
+test('T-036: a Norwegian company sees the IPN row alongside the batch-1 NO rows', () => {
+  const noCompany = {
+    id: 'no-match', name: 'Norsk Industri AS', country: 'NO', employees: 60,
+    projectTags: ['fou', 'industri'],
+    partnersCountries: ['NO'],
+  };
+  const result = matchGrants(noCompany, grants, 'sv', NOW);
+  assert.equal(result.matches.length, grants.length);
+  const m = result.matches.find((x) => x.grantId === 'no-ipn-industri-og-tjenester-2026');
+  assert.equal(m.status, 'eligible');
+  assert.equal(m.urgency.windowOpen, true);
+});
+
+test('T-036/HD-015 Q4: the Eurostars row carries the IFD Danish cap note, not a new row', () => {
+  const es = getGrant(grants, 'eurostars');
+  assert.ok(es.watchFor.sv.includes('300 000 EUR'));
+  assert.ok(es.watchFor.sv.includes('500 000 EUR'));
+  assert.ok(es.watchFor.en.includes('EUR 300,000'));
+  assert.ok(es.watchFor.en.includes('EUR 500,000'));
+  assert.ok(es.sources.some((s) => s.includes('innovationsfonden.dk')));
+  assert.equal(es.checkedOn, '2026-09-08');
+  assert.deepEqual(es.geography, ['EU'], 'no DK row and no geography change');
+  assert.ok(!grants.some((g) => g.id.startsWith('dk-') && g.id !== 'dk-innobooster-2026'), 'DK stays fail-closed');
+});
+
+test('T-036: no regional FI row was encoded (HD-015 Q2 deferral)', () => {
+  assert.ok(!grants.some((g) => g.id.includes('kehittamisavustus')), 'regional FI awaits region tokens');
+  assert.ok(!grants.some((g) => g.geography.includes('FI') && g.type === 'regional'));
 });

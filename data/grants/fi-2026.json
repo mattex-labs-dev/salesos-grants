@@ -12,7 +12,9 @@
         "en": "De minimis grant of EUR 75,000–100,000 (75% of eligible costs; the project's estimated cost EUR 100,000–133,334) for small Finnish companies developing innovative solutions for international markets. Sprint replaces the closed Tempo call and has a continuous application period from 1 September 2026 with ongoing processing and decisions. The grant does not need to be repaid and at least two-thirds of the project cost must be research and development."
       },
       "type": "national",
-      "geography": ["FI"],
+      "geography": [
+        "FI"
+      ],
       "amount": {
         "min": 75000,
         "max": 100000,
@@ -64,7 +66,14 @@
         "sv": "Förutsättningar vid anhängiggörandet: finländsk Business ID, aktiebolag som verkar i Finland, minst 50 000 EUR eget kapital på balansräkningen (inbetalt kontant; tidigare beviljad finansiering räknas, och signerade investeringsåtaganden kan godtas), tillräcklig likviditet (för ett fullskaligt projekt på 133 334 EUR krävs 63 334 EUR för företag under fem år med förskottsbetalning, annars 133 334 EUR) samt ett team på minst två personer i Finland där minst en arbetar heltid. Företag yngre än fem år får inte tidigare ha bevilgats Sprint-, Tempo-, FoU-, Young Innovative Companies- eller Deep Tech Accelerator-finansiering (samma hinder gäller för alla bolag avseende samma lösning); företag fem år eller äldre ska sikta på en betydande omläggning av verksamheten baserad på innovation. De minimis-ramen för koncernen får inte vara överskriden, och lösningen måste kräva betydande fortsatt FoU efter Sprint-projektet. Uteslutna bland annat: enskilda näringsidkare, handels- och kommanditbolag, kooperativ, ideella organisationer och stiftelser, på Åland registrerade bolag utan fast driftställe och verksamhet på fastlandet samt primärproduktion inom jordbruk, fiske och vattenbruk. Upphandlingar får göras först när ansökan blivit anhängig; upphandlingslagen gäller vid anskaffningar på minst 60 000 EUR exkl. moms.",
         "en": "Prerequisites when the application becomes pending: a Finnish Business ID, a limited liability company operating in Finland, at least EUR 50,000 of equity on the balance sheet (paid in in cash; previously received funding counts, and signed investment commitments can be accepted), sufficient financial resources (for a full-scale EUR 133,334 project, EUR 63,334 is required for companies under five years old with advance payment, otherwise EUR 133,334) and a team of at least two people in Finland with at least one working full-time. Companies under five years old must not previously have been granted Sprint, Tempo, R&D, Young Innovative Companies or Deep Tech Accelerator funding (the same obstacle applies to all companies regarding the same solution); companies five years old or over must aim for a significant change of direction based on innovation. The group's de minimis quota must not be exceeded, and the solution must still require significant further R&D after the Sprint project. Excluded include sole proprietors, general and limited partnerships, cooperatives, non-profit organisations and foundations, companies registered in the Åland Islands without a permanent establishment and operations in mainland Finland, and primary production in agriculture, fisheries and aquaculture. Procurements may be made only once the application has become pending; the Act on Public Procurement applies to purchases of at least EUR 60,000 excluding VAT."
       },
-      "fitTags": ["startup", "innovation", "internationalisering", "mvp", "fou", "sme"],
+      "fitTags": [
+        "startup",
+        "innovation",
+        "internationalisering",
+        "mvp",
+        "fou",
+        "sme"
+      ],
       "phase": 1,
       "url": "https://www.businessfinland.fi/en/services/funding/calls/2026/ongoing-sprint-grant-funding/",
       "sources": [
@@ -72,6 +81,58 @@
         "https://www.businessfinland.fi/en/whats-new/news/2026/what-do-business-finlands-funding-services-look-like-at-the-beginning-of-2026/"
       ],
       "checkedOn": "2026-09-07"
+    },
+    {
+      "id": "fi-bf-rd-smf-2026",
+      "provider": "Business Finland",
+      "name": {
+        "sv": "Forskning, utveckling och pilotering för SMF och midcap",
+        "en": "Research, development and piloting for SMEs and midcaps"
+      },
+      "summary": {
+        "sv": "Business Finlands kontinuerliga huvudtjänst för FoU: bidrag eller lån till finländska SMF och midcap-företag som siktar på betydande internationell tillväxt och utvecklar nya produkter, tjänster, produktionsmetoder eller affärsmodeller. Bidrag ges för forskning – 50 % för SMF (60 % om projektet i sin helhet är industriell forskning) och 40 % för midcap (50 % vid ren industriell forskning). Utvecklings- och piloteringsprojekt finansieras i stället med lån, som regel högst 50 % av kostnaderna. Ansökan är löpande.",
+        "en": "Business Finland's continuous core R&D service: grants or loans for Finnish SMEs and midcap companies aiming at significant international growth and developing new products, services, production methods or business models. Grants are awarded for research – 50% for SMEs (60% when the project is entirely industrial research) and 40% for midcaps (50% for entirely industrial research). Development and piloting projects are financed with loans instead, as a rule covering at most 50% of the costs. The call is continuous."
+      },
+      "type": "national",
+      "geography": [
+        "FI"
+      ],
+      "eligibility": [
+        {
+          "id": "bf-rd-size",
+          "field": "derived.revenueOrBalance",
+          "op": "lte",
+          "value": 300000000,
+          "currency": "EUR",
+          "severity": "soft",
+          "label": {
+            "sv": "SMF (färre än 250 anställda och omsättning ≤ 50 M€ eller balansomslutning ≤ 43 M€) eller midcap (koncernomsättning ≤ 300 M€) – kräver EUR-uppgifter i profilen",
+            "en": "SME (fewer than 250 employees and turnover ≤ EUR 50M or balance sheet total ≤ EUR 43M) or midcap (group-level turnover ≤ EUR 300M) – requires EUR figures in the profile"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar finländska SMF och midcap-företag som redan har eller bygger internationell tillväxtambition och behöver finansiera ett ambitiöst FoU-projekt – forskningsdelen som bidrag och utvecklings-/piloteringsdelen som förmånligt lån.",
+        "en": "Fits Finnish SMEs and midcap companies that already have or are building an international growth ambition and need to finance an ambitious R&D project – the research part as a grant and the development/piloting part as a low-cost loan."
+      },
+      "watchFor": {
+        "sv": "Instrumentet blandar bidrag och lån: bidrag ges bara för forskning, medan utveckling och pilotering finansieras med lån (i regel högst 50 % av totalkostnaden, 70 % vid motiverat skäl; 30 % av lånet kan betalas i förskott). Lånet är inte ett bidrag – ränta är basräntan minus tre procentenheter men minst en procent, löptid som regel sju eller tio år med tre eller fem amorteringsfria år, normalt utan säkerhet; om projektet misslyckas kan lånet delvis efterskänkas. Ingen fundingRate är kodad eftersom stödandelen är en matris (SMF 50/60 %, midcap 40/50 %) och ingen beloppsram publiceras på tjänstesidan. Finansieringen är konkurrensutsatt och prövas efter prövning. Insentivkrav: utan finansieringen ska projektet inte kunna genomföras alls, eller bara betydligt långsammare eller i mindre skala. Företaget ska registrera sig i My Business Finland och boka möte med rådgivare innan ansökan. Tjänstesidan är senast uppdaterad 2024-11-20 – kontrollera aktuella riktlinjer och villkor innan ansökan.",
+        "en": "The instrument mixes grants and loans: grants are awarded only for research, while development and piloting are financed with a loan (as a rule at most 50% of the total cost, 70% for a justified reason; 30% of the loan can be paid in advance). The loan is not a grant – the interest rate is the base rate minus three percentage points but at least one percent, the loan period is as a rule seven or ten years with three or five instalment-free years, normally without collateral; if the project fails the loan may be partially waived. No fundingRate is encoded because the support share is a matrix (SME 50/60%, midcap 40/50%) and no amount frame is published on the service page. Funding is competitive and discretionary. Incentive requirement: without the funding the project must either not be implementable at all, or only significantly more slowly or on a smaller scale. The company must register with My Business Finland and book a meeting with an advisor before applying. The service page was last updated on 20 November 2024 – check the current guidelines and terms before applying."
+      },
+      "fitTags": [
+        "fou",
+        "innovation",
+        "produktutveckling",
+        "internationalisering",
+        "sme",
+        "pilot"
+      ],
+      "phase": 2,
+      "url": "https://www.businessfinland.fi/en/services/funding/funding-services/research-and-development-funding/research-and-development-funding/",
+      "sources": [
+        "https://www.businessfinland.fi/en/services/funding/funding-services/research-and-development-funding/research-and-development-funding/"
+      ],
+      "checkedOn": "2026-09-08"
     }
   ]
 }

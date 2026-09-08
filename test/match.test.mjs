@@ -208,8 +208,9 @@ test('P-5/T-021: consortiumCo ranking keeps corrected expectations with new sour
   for (const m of r.matches) hist[m.status] = (hist[m.status] ?? 0) + 1;
   // T-021 adds one eligible CET entry (partners in PL/LT/LV satisfy the hard rule)
   // and one needs-review Vinnova test/demo entry (employees are unknown in this sparse proxy).
-  // T-024 adds the four DK/NO/FI Nordic rows — geography-ineligible for this SE company.
-  assert.deepEqual(hist, { eligible: 12, 'needs-review': 3, ineligible: 5 });
+  // T-024 adds the four DK/NO/FI Nordic rows and T-036 two more (NO IPN, FI BF R&D)
+  // — all six are geography-ineligible for this SE company.
+  assert.deepEqual(hist, { eligible: 12, 'needs-review': 3, ineligible: 7 });
   assert.equal(r.matches.find((m) => m.grantId === 'interreg-oks').status, 'ineligible');
   assert.deepEqual(
     r.matches.filter((m) => m.status === 'needs-review').map((m) => m.grantId).sort(),

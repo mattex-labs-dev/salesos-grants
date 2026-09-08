@@ -2,6 +2,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — T-036 second Nordic batch encoded (HD-015 recommended default, PENDING Human ✔)
+
+| Item | State |
+|---|---|
+| Context | PR #9 merged to `main` (`de99616`): T-024 + T-035 + T-037 are in. A catalog-vs-audit reconciliation confirmed that every **approved** candidate (HD-012 batch 1, HD-013 rows 1–2) is imported and that the only identified-but-unimported items are exactly the ones HD-015 gates. |
+| T-036 scope | Encoded the HD-015 **recommended default** so the rows are ready for review the moment the Human answers: `no-ipn-industri-og-tjenester-2026` (Q1), `fi-bf-rd-smf-2026` (Q1) and the Eurostars IFD Danish-cap note on the existing row (Q4). Q2/Q3 (regional FI) deferred and Q5 (DK fail-closed) honoured — no DK row, no regional FI row. |
+| ⚠ Decision status | **HD-015 is still OPEN.** These rows are encoded on the session branch as a prepared deliverable, not as an acted-on default. They must not be merged before the Human answers HD-015 Q1/Q4 and performs the per-row facts review (same protocol as T-024). |
+| Source re-verification | All three primary pages re-fetched **2026-09-08** before encoding: Forskningsrådet IPN (Status Aktiv, Søknadsfrist Løpende, Kr 1 000 000–16 000 000, 12–48 måneder, start 15 apr 2026–15 apr 2027, ramme Kr 678 000 000, partner-eller-FoU-leverandør, Foretaksregisteret, insentiveffekt); Business Finland R&D for SMEs/midcaps (Continuous call, SME < 250 & ≤ 50 M€/43 M€ or midcap ≤ 300 M€ group turnover, grant 50/60 % SME and 40/50 % midcap, loan ≤ 50 % (70 % justified), page updated 20.11.2024); IFD Eurostars 3 Call 11 (max EUR 300,000 per Danish partner, min EUR 50,000, EUR 500,000 for all Danish partners, no Danish SME → no IFD funding). `checkedOn` = 2026-09-08 on all three touched rows. |
+| Fail-closed discipline | No `fundingRate` invented on either row (both are state-aid/size matrices, not single numbers). No `amount` on the BF row — the service page publishes no frame. No `closes` on IPN and no `applicationWindow` at all on BF — both are continuous/rolling. The IPN partner requirement is an OR (partner **or** R&D provider) and is therefore a **soft** `exists` rule with the full text in the label; unmodellable facts (Foretaksregisteret registration, incentive effect, grant-vs-loan, competitive discretion) live in `watchFor` in sv/en. |
+| Tests | +9 in `test/nordic-catalog.test.mjs` (structural facts, no-invented-rate/amount/window, soft OR rule, soft EUR midcap ceiling with **no** employee hard gate, SEK-vs-EUR fail-closed → `unknown`, FI midcap eligible + rolling, NO company sees IPN, Eurostars note + no new DK row, no regional FI row). Two existing expectations updated for the larger catalog: the HD-012-only shortlist assertion became a HD-012+HD-015 assertion, and the SE `consortiumCo` histogram went 5 → 7 ineligible (the two new NO/FI rows are correctly geography-ineligible). |
+| Verification | `npm run build` clean; `npm test` **141 pass / 0 fail / 0 todo** + smoke (22 grants) under UTC, Europe/Stockholm and Pacific/Auckland. |
+| Catalog size | 16 SE/EU + 6 Nordic = **22** rows. |
+| Queue | T-036 → REVIEW (blocked on HD-015 + facts review). HD-014 still gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; BL-014/BL-003 remain with the Human/admin. |
+
 ## 2026-09-08 — T-037 cross-process lock steal/release race fix
 
 | Item | State |
