@@ -2,6 +2,45 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — Full verification green; HD-015 DECIDED; PR #11 merged; PR #10 closed
+
+| Item | State |
+|---|---|
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **141 pass / 0 fail / 0 todo** + exactly one smoke marker (22 grants) under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York**. |
+| Catalog integrity | 22 rows, 22 unique ids, 0 rows missing `sources[]`/`checkedOn`; the six Nordic rows are exactly the two approved batches; `checkedOn 2026-09-08` on precisely the three touched rows (`eurostars`, `fi-bf-rd-smf-2026`, `no-ipn-industri-og-tjenester-2026`). |
+| T-036 claim re-proof | 14/14 encoding claims re-verified against the built package: no invented `closes`/`fundingRate` on IPN, no `amount`/`fundingRate`/`applicationWindow` on BF, no employee hard gate, soft EUR 300 M ceiling, Eurostars still a single `["EU"]` row with the IFD source, no extra DK row, no regional FI row, and a SEK profile against the EUR ceiling still evaluates `unknown` (no FX). |
+| Package/secrets | `npm pack --dry-run` leaks 0 private paths (`web/`, `docs/`, `test/`, `src/`, `data/companies` all absent). Secret scan: only the two documented scan *patterns* in the workflow/audit docs; no credentials. |
+| HD-015 | **DECIDED (Human, 2026-09-08)** — recommended default approved in full: Q1 yes (both rows), Q2 defer regional FI, Q3 English canonical region tokens when it is done, Q4 yes (Eurostars note on the existing row), Q5 DK fail-closed. |
+| PR #11 | Merged to `main`. T-036 → DONE. Catalog = 22 rows. |
+| PR #10 / BL-017 | Closed **without merging** on the Human's explicit instruction. It was a stale pre-reset branch with unrelated history whose merge would have deleted ~2 078 lines from `main`. BL-017 → closed. |
+| CI caveat | The six `build-test` jobs still fail in 2–3 s with **zero steps executed** — BL-014 (broken runner), not a content failure; GitGuardian passes. Merge proceeded on local four-timezone evidence with the Human's explicit acknowledgement. BL-014/BL-003 remain open and delegated. |
+| Queue | **No implementation task is READY.** `HD-014` is the only open decision and gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-038) needs a fresh source sheet + region vocabulary. |
+
+## 2026-09-08 — Session recovery + BL-017: PR #10 identified as an unmergeable stale branch
+
+| Item | State |
+|---|---|
+| Sandbox recovery | The environment reset again (the A3-F1 pattern): the working tree reappeared as uncommitted changes with the branch pointer on `de99616`. Verified against the remote **before** touching anything — `git ls-remote` showed `arena/01a0817e-salesos-grants` at `9c12f22`, and `git diff --cached 9c12f22` was **empty**, i.e. the tree was byte-identical to the pushed T-036 commit. Recovered with `git reset --soft 9c12f22`; no history was rewritten and nothing was lost. |
+| Baseline re-verified | `npm ci` + build clean; `npm test` **141/141** + smoke (22 grants) under UTC, Europe/Stockholm and Pacific/Auckland. |
+| New finding | A previously unseen **PR #10** (`arena/01a07be7-salesos-grants`, "T-029 Nordic model prerequisites") is open against `main`. It is a **stale pre-reset branch**: no common ancestor with `main` (92 commits vs 1 after the squash), GitHub reports `CONFLICTING`. |
+| Why it must not merge | Every stated T-029 criterion is **already on `main`** via merged PR #8 — `CURRENCIES` includes DKK/NOK, fail-closed monetary comparison has 6 passing tests, `src/timezones.ts` provides IANA window zones, and the catalog count assertion is relative. PR #10 carries **no unique grant facts** (its country files are absent; its `2026.json` id set matches `main` exactly). Merging it would **delete 14 files / ~2 078 lines** present on `main`: `src/timezones.ts`, six test files (`persist`, `nordic-catalog`, `currency`, `catalog-validation`, `ics`, `strategy`), all four Nordic rows, Audit #2, Audit #3 and the T-035 source sheet. It also revives a **competing profile design** (flat `reportingCurrency`/`revenueLocal`/`*Local`) that `main` deliberately superseded with the nested `localFinancials` block. |
+| Action taken | Logged as **BL-017 (OPEN)** in `BLOCKERS.md` with the full evidence. **No PR was closed** — closing another agent's PR is a Human/admin call, so this is recommended, not executed. Recommended resolution: close PR #10 without merging. |
+| Queue | Unchanged and correct: **T-036 remains the only REVIEW item**, gated on HD-015 (PR #11). HD-014 gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; BL-003/BL-014 remain delegated. No implementation task is READY. |
+
+## 2026-09-08 — T-036 second Nordic batch encoded (HD-015 recommended default, PENDING Human ✔)
+
+| Item | State |
+|---|---|
+| Context | PR #9 merged to `main` (`de99616`): T-024 + T-035 + T-037 are in. A catalog-vs-audit reconciliation confirmed that every **approved** candidate (HD-012 batch 1, HD-013 rows 1–2) is imported and that the only identified-but-unimported items are exactly the ones HD-015 gates. |
+| T-036 scope | Encoded the HD-015 **recommended default** so the rows are ready for review the moment the Human answers: `no-ipn-industri-og-tjenester-2026` (Q1), `fi-bf-rd-smf-2026` (Q1) and the Eurostars IFD Danish-cap note on the existing row (Q4). Q2/Q3 (regional FI) deferred and Q5 (DK fail-closed) honoured — no DK row, no regional FI row. |
+| ⚠ Decision status | **HD-015 is still OPEN.** These rows are encoded on the session branch as a prepared deliverable, not as an acted-on default. They must not be merged before the Human answers HD-015 Q1/Q4 and performs the per-row facts review (same protocol as T-024). |
+| Source re-verification | All three primary pages re-fetched **2026-09-08** before encoding: Forskningsrådet IPN (Status Aktiv, Søknadsfrist Løpende, Kr 1 000 000–16 000 000, 12–48 måneder, start 15 apr 2026–15 apr 2027, ramme Kr 678 000 000, partner-eller-FoU-leverandør, Foretaksregisteret, insentiveffekt); Business Finland R&D for SMEs/midcaps (Continuous call, SME < 250 & ≤ 50 M€/43 M€ or midcap ≤ 300 M€ group turnover, grant 50/60 % SME and 40/50 % midcap, loan ≤ 50 % (70 % justified), page updated 20.11.2024); IFD Eurostars 3 Call 11 (max EUR 300,000 per Danish partner, min EUR 50,000, EUR 500,000 for all Danish partners, no Danish SME → no IFD funding). `checkedOn` = 2026-09-08 on all three touched rows. |
+| Fail-closed discipline | No `fundingRate` invented on either row (both are state-aid/size matrices, not single numbers). No `amount` on the BF row — the service page publishes no frame. No `closes` on IPN and no `applicationWindow` at all on BF — both are continuous/rolling. The IPN partner requirement is an OR (partner **or** R&D provider) and is therefore a **soft** `exists` rule with the full text in the label; unmodellable facts (Foretaksregisteret registration, incentive effect, grant-vs-loan, competitive discretion) live in `watchFor` in sv/en. |
+| Tests | +9 in `test/nordic-catalog.test.mjs` (structural facts, no-invented-rate/amount/window, soft OR rule, soft EUR midcap ceiling with **no** employee hard gate, SEK-vs-EUR fail-closed → `unknown`, FI midcap eligible + rolling, NO company sees IPN, Eurostars note + no new DK row, no regional FI row). Two existing expectations updated for the larger catalog: the HD-012-only shortlist assertion became a HD-012+HD-015 assertion, and the SE `consortiumCo` histogram went 5 → 7 ineligible (the two new NO/FI rows are correctly geography-ineligible). |
+| Verification | `npm run build` clean; `npm test` **141 pass / 0 fail / 0 todo** + smoke (22 grants) under UTC, Europe/Stockholm and Pacific/Auckland. |
+| Catalog size | 16 SE/EU + 6 Nordic = **22** rows. |
+| Queue | T-036 → REVIEW (blocked on HD-015 + facts review). HD-014 still gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; BL-014/BL-003 remain with the Human/admin. |
+
 ## 2026-09-08 — T-037 cross-process lock steal/release race fix
 
 | Item | State |
