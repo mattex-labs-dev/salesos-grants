@@ -2,6 +2,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — Full verification green; HD-015 DECIDED; PR #11 merged; PR #10 closed
+
+| Item | State |
+|---|---|
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **141 pass / 0 fail / 0 todo** + exactly one smoke marker (22 grants) under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York**. |
+| Catalog integrity | 22 rows, 22 unique ids, 0 rows missing `sources[]`/`checkedOn`; the six Nordic rows are exactly the two approved batches; `checkedOn 2026-09-08` on precisely the three touched rows (`eurostars`, `fi-bf-rd-smf-2026`, `no-ipn-industri-og-tjenester-2026`). |
+| T-036 claim re-proof | 14/14 encoding claims re-verified against the built package: no invented `closes`/`fundingRate` on IPN, no `amount`/`fundingRate`/`applicationWindow` on BF, no employee hard gate, soft EUR 300 M ceiling, Eurostars still a single `["EU"]` row with the IFD source, no extra DK row, no regional FI row, and a SEK profile against the EUR ceiling still evaluates `unknown` (no FX). |
+| Package/secrets | `npm pack --dry-run` leaks 0 private paths (`web/`, `docs/`, `test/`, `src/`, `data/companies` all absent). Secret scan: only the two documented scan *patterns* in the workflow/audit docs; no credentials. |
+| HD-015 | **DECIDED (Human, 2026-09-08)** — recommended default approved in full: Q1 yes (both rows), Q2 defer regional FI, Q3 English canonical region tokens when it is done, Q4 yes (Eurostars note on the existing row), Q5 DK fail-closed. |
+| PR #11 | Merged to `main`. T-036 → DONE. Catalog = 22 rows. |
+| PR #10 / BL-017 | Closed **without merging** on the Human's explicit instruction. It was a stale pre-reset branch with unrelated history whose merge would have deleted ~2 078 lines from `main`. BL-017 → closed. |
+| CI caveat | The six `build-test` jobs still fail in 2–3 s with **zero steps executed** — BL-014 (broken runner), not a content failure; GitGuardian passes. Merge proceeded on local four-timezone evidence with the Human's explicit acknowledgement. BL-014/BL-003 remain open and delegated. |
+| Queue | **No implementation task is READY.** `HD-014` is the only open decision and gates T-032/T-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-038) needs a fresh source sheet + region vocabulary. |
+
 ## 2026-09-08 — Session recovery + BL-017: PR #10 identified as an unmergeable stale branch
 
 | Item | State |

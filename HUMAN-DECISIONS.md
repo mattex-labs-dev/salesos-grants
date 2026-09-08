@@ -232,7 +232,7 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   4. Eurostars DK national cap (EUR 300k per Danish partner / 500k total): add one watchFor sentence (sv/en) + IFD URL to the existing `eurostars` row — no new row, text speaks to the next call?
   5. DK second batch: confirm fail-closed (no new DK row now), keeping the advisory check and defence collaboration on the watchlist?
 - **Recommended default:** 1 = yes (both rows); 2 = defer regional FI; 3 = yes (English-name canonical tokens); 4 = yes; 5 = yes.
-- **Status:** OPEN — **but the recommended default is now encoded on `arena/01a0817e-salesos-grants` (T-036) so it is review-ready.** Nothing has been merged and no default has been treated as accepted. Answer Q1/Q4 and ✔ the row facts below, or say no and the rows are reverted.
+- **Status:** DECIDED (2026-09-08, Human via Arena session)
 
 ### Prepared encoding (T-036, 2026-09-08) — per-row facts for ✔/✘
 
@@ -281,7 +281,15 @@ second DK row were created. A test asserts both absences.
 **Verification:** `npm test` 141/141 + smoke (22 grants) under UTC, Europe/Stockholm and
 Pacific/Auckland.
 
-- **Outcome:** _(pending — encoding prepared but not approved)_
+- **Outcome:** Human approved the **recommended default in full** after the prepared encoding was
+  presented for review: **Q1 = yes** (encode `no-ipn-industri-og-tjenester-2026` and
+  `fi-bf-rd-smf-2026`); **Q2 = defer** regional FI to a dedicated region-scoped task;
+  **Q3 = yes** (canonical English region tokens where established, documented in DATA-MODEL,
+  strict `eq` per the T-019 pattern, one row per region × track) — to be applied if/when regional
+  FI is encoded; **Q4 = yes** (Eurostars IFD Danish-cap sentence + IFD source on the existing row,
+  no new row); **Q5 = yes** (DK fail-closed, no second DK row; advisory check and defence
+  collaboration remain on the watchlist). The T-036 rows and their facts were approved as encoded
+  and merged to `main` in PR #11.
 
 ---
 
@@ -301,4 +309,5 @@ Pacific/Auckland.
 | HD-007 | 2026-09-06 | Internal sidecar API: 400/401/413, optional key, CORS env, loopback default |
 | HD-008 | 2026-09-06 | Standalone API/console/CLI for now; SalesOS host code/CRM contract still unknown |
 | HD-012 | 2026-09-07 | Nordic catalog full-model path: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist DK/NO/FI after model prereqs |
+| HD-015 | 2026-09-08 | Second Nordic batch approved: NO IPN + FI Business Finland R&D encoded; regional FI deferred (English region tokens when done); Eurostars IFD Danish-cap note on existing row; DK fail-closed |
 | HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |
