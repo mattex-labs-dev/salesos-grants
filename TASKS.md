@@ -1,6 +1,6 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
-_Generated 2026-09-07 and reconciled after PR #4 merged to `main` (`a84cd6e`)._
+_Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
@@ -14,42 +14,46 @@ are closed.
 
 ---
 
-## 1. Analysis snapshot (2026-09-07, post-PR #4 audit)
+## 1. Analysis snapshot (2026-09-07, post-PR #8 merge)
 
 | Area | Finding |
 |---|---|
-| Current main | PR #4 is **MERGED**; `main` / `origin/main` = `a84cd6e`. No open PRs or issues. |
-| Current branch | Fixed session branch `arena/01a07be0-salesos-grants`, based exactly on `a84cd6e`; clean before Audit #2. |
-| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **62 pass / 0 fail / 0 todo** + explicit legacy smoke (`16 grants`) in each timezone. |
-| Integrated review work | T-021, T-022, T-026, T-027 and T-028 are now **DONE** through PR #4. T-023 remains DONE through PR #7. |
-| New P0 finding | Audit #2 proved generated ICS dates are one day late because `toIcs()` reconstructs dates from rounded `daysToClose`. T-030 is claimed before T-029. |
-| Open decisions/blockers | `HD-014` remains the only open product/host decision. `BL-014`/`BL-003` still block GitHub CI confidence; `BL-015` blocks T-024 until T-029 lands. |
-| Queue conclusion | **T-030 P0 → T-029 P1 → T-031**. No Nordic grant rows may be encoded before T-029 is DONE. Full evidence: `docs/ai-development/audits/2026-09-07-arena-audit-02.md`. |
+| Current main | PR #8 is **MERGED**; `main` / `origin/main` = `2dc7f37`. No open PRs or issues. |
+| Current branch | Fixed session branch `arena/01a07d4b-salesos-grants`, based exactly on `2dc7f37`; clean before T-024. |
+| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **119 pass / 0 fail / 0 todo** + legacy smoke (16 grants) in each timezone. |
+| Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
+| Current work | **T-024** (P1, REVIEW): first Nordic batch encoded per HD-012. **T-035** (P2, REVIEW): docs-only second-batch source sheet + HD-015 decision pack — NO IPN and BF R&D (SMF/midcap) proposed, regional FI deferred, DK fail-closed. | **T-037** (P1, REVIEW): cross-process lock race fix in `persist.ts` shipped — dead-owner steal is now identity-re-verified, release is owner-checked, fresh acquisitions verify the path; 132/132 × 3 TZ + 200×/40×/3-load stress clean. |
+| Open decisions/blockers | `HD-014` (host/CRM contract) and `HD-015` (second Nordic batch) are open. `BL-014`/`BL-003` still block GitHub CI confidence. BL-015 is closed. |
+| Queue conclusion | **T-024 + T-035 + T-037 → REVIEW** on PR #9 (facts review + HD-015 answer rest with the Human; T-037 is code-only and needs only merge review). No implementation task is READY: batch-2 encoding awaits HD-015; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
 
 ## 2. Selection order for `fortsätt`
 
 1. Refresh remote metadata and reconcile any Human-merged work before claiming a task; never reset
    away unrelated user changes.
-2. Pick open **P0** work before numeric order. Audit #2 makes T-030 the current P0.
-3. After T-030, pick T-029 before any Nordic grant-data encoding. T-024 remains blocked until
-   T-029 is DONE and reviewed.
-4. Thereafter pick the highest-priority READY task in the active queue below; numeric ID only breaks ties.
-5. Do **not** start T-014/T-016/T-017/T-018/T-024/T-032 while their blocker/decision is open.
-6. T-025 is for a GitHub-admin-capable Human/AI/model, not for this integration unless its
+2. Pick the highest-priority READY task in the active queue below; P0 before P1, numeric ID only
+   breaks ties.
+3. Do **not** start T-014/T-016/T-017/T-018/T-032 while their blocker/decision is open.
+4. Nordic encoding beyond the HD-012 first batch is gated by **HD-015** (opened by T-035
+   with sourced candidates) and then Human facts review; regional FI additionally needs the
+   region-token decision (HD-015 Q3).
+5. T-025 is for a GitHub-admin-capable Human/AI/model, not for this integration unless its
    GitHub permissions change.
 
 ### Prioritized active queue
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-030 exact ICS deadline dates | **P0** | REVIEW | Fixed in `83e5915`; Human merge review remains |
-| 2 | T-029 Nordic full-model prerequisites | **P1** | REVIEW | Implemented in `f8bc2a4` + `4d646f4`; Human merge review remains |
-| 3 | T-031 runtime-state durability | **P1/P2** | REVIEW | Implemented in `9059150`; Human merge review remains |
+| 1 | T-037 lock steal/release race fix | **P1** | REVIEW | P0-class data-loss bug fixed and stress-verified on `arena/01a07d4b-salesos-grants` · PR #9 |
+| 2 | T-024 Nordic catalog first-batch encoding | **P1** | REVIEW | Encoded on `arena/01a07d4b-salesos-grants`; Human facts review at merge remains |
+| 3 | T-035 Nordic second-batch source sheet | **P2** | REVIEW | Docs-only; HD-015 opened for the Human — gates any batch-2 encoding |
 | 4 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
-| 5 | T-033 complete optional catalog validation | **P2** | REVIEW | Implemented in `da66cbe`; Human merge review remains |
-| 6 | T-034 deterministic reporting/test cleanup | **P3** | REVIEW | Implemented in `bb0bd7b`; Human merge review remains |
+| 5 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
+| 6 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
+| 7 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 
-**Queue after T-034:** no implementation task is `READY`. PR #8 contains T-030/T-029/T-031/T-033/T-034 for Human review. T-032/T-014 require HD-014; T-024 remains blocked by BL-015 until T-029 is reviewed; T-018 requires T-014/real outcomes.
+**Queue after T-024/T-035:** no implementation task is `READY`. Nordic batch-2 encoding (ev. T-036)
+is gated by **HD-015** and then Human facts review; T-032/T-014 require HD-014; T-018 requires
+T-014/real outcomes; T-016/T-017 require product scope.
 
 ---
 
@@ -85,12 +89,14 @@ are closed.
 | T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
-| T-029 | Nordic full-model prerequisites before first country rows | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023, HD-012 | — | PR #8 · `f8bc2a4` + `4d646f4` | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
-| T-030 | Preserve exact deadline dates in ICS | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `83e5915` | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
-| T-031 | Runtime-state durability and validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `9059150` | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
+| T-029 | Nordic full-model prerequisites before first country rows | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-023, HD-012 | — | PR #8 merged (`2dc7f37`) | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
+| T-030 | Preserve exact deadline dates in ICS | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
+| T-031 | Runtime-state durability and validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
 | T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
-| T-033 | Complete optional catalog-block validation | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-029 | — | PR #8 · `da66cbe` | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
-| T-034 | Deterministic reports and test-command cleanup | REVIEW | Arena (explicit Human continuation request) | Human merge review | — | — | PR #8 · `bb0bd7b` | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
+| T-033 | Complete optional catalog-block validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-029 | — | PR #8 merged (`2dc7f37`) | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
+| T-034 | Deterministic reports and test-command cleanup | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
+| T-035 | Nordic second-batch source sheet + HD-015 decision pack | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
+| T-037 | Cross-process lock steal/release race fix | REVIEW | Arena (explicit Human continuation request) | Human merge review | T-031 (merged) | — | `arena/01a07d4b-salesos-grants` · PR #9 | P0-class: dead-owner steal could unlink a reacquired live lock (lost update). Fix: identity re-verification before steal + owner-checked release + post-acquire verification. No grant facts. |
 
 ---
 
@@ -135,9 +141,53 @@ are closed.
 
 ### T-024 — Nordic catalog first-batch encoding
 
-- **State:** BLOCKED by `BL-015` until T-029 lands.
-- **Scope after unblock:** Encode the HD-012 first shortlist only after the full-model prerequisites are implemented and reviewed: DK Innobooster, NO Innovasjonskontrakter, NO SkatteFUNN, FI Sprint.
-- **Non-negotiables:** Official sources + `checkedOn`; no FX conversion; no note-only workaround for local currencies/profile thresholds/timezones; update validator/tests/docs in the same PR.
+- **State:** REVIEW · **Owner:** Arena on explicit Human "run next tasks" continuation · **Review:** Arena + Human facts review · **Branch:** `arena/01a07d4b-salesos-grants` (PR #9).
+- **Unblock:** BL-015 closed — T-029 full-model prerequisites merged to `main` in PR #8 (`2dc7f37`).
+- **Scope:** Encode the HD-012 first shortlist only, in country files per HD-012 outcome 1:
+  `dk-2026.json` (Innobooster), `no-2026.json` (Innovasjonskontrakter + SkatteFUNN),
+  `fi-2026.json` (Sprint). `2026.json` is untouched; shared EU programmes are not duplicated.
+- **Fact base:** the merged T-020/T-023 source sheets, re-verified against all four primary pages
+  and the two binding Innobooster guideline PDFs on 2026-09-07 (the PDF read closes the WP1 gap
+  "binding document not read page-by-page").
+- **Encoding decisions (within HD-012):**
+  - Amounts are structural: DKK 200 000–5 000 000 (Innobooster), NOK min 1 000 000
+    (Innovasjonskontrakter), NOK cost-cap note + `fundingRate 0.19` (SkatteFUNN),
+    EUR 75 000–100 000 + `fundingRate 0.75` (Sprint). No FX anywhere.
+  - EU-SMV/small-company financial ceilings are **soft, EUR-tagged** rules against
+    `derived.revenueOrBalance` (50 M€ / 43 M€ DK; 10 M€ FI). Soft severity means the
+    non-expressible "omsättning **eller** balans" OR can never produce a false *ineligible*;
+    labels quote the exact source rule and `watchFor` states that the funder's full definition governs.
+  - Headcount is hard where the source is categorical: `employees < 250` (DK, binding PDF),
+    `employees < 50` (FI prerequisite).
+  - Windows: DK period 4 `2026-08-20`–`2026-10-15` + `Europe/Copenhagen` + kl-12:00 note;
+    NO SkatteFUNN `opens 2026-01-01` + `Europe/Oslo` + guarantee-deadline note (rolling, no close —
+    1 Sep is not a close date); FI Sprint `opens 2026-09-01` + `Europe/Helsinki` (continuous);
+    NO Innovasjonskontrakter has no window at all (rolling).
+  - Not machine-encoded (no honest DSL): DK 100 k/250 k DKK capital-or-profit criterion, CVR,
+    pilot-customer ≥20 % contribution, FI team/equity/Business-ID prerequisites, Åland exclusion —
+    all quoted in `watchFor`.
+- **Acceptance criteria:**
+  - [x] Only the four HD-012 shortlist rows are added; no other grant/company fact changed.
+    Evidence: `data/` diff = three new files only; `test/nordic-catalog.test.mjs` asserts the exact
+    single-country id set.
+  - [x] Every row has `sources[]` from official pages (DK pool page + both binding PDFs; IN service
+    page; RC utlysning + hvem + søk; BF call + portfolio news) and `checkedOn: 2026-09-07`
+    from a same-day re-fetch of every primary URL.
+  - [x] No FX, no note-only local-currency amounts, no note-only timezone workaround.
+    Evidence: structural `amount.currency` DKK/NOK/EUR, EUR-tagged monetary rules, per-window
+    IANA zones; `test/nordic-catalog.test.mjs` proves a DKK block cannot satisfy the EUR-tagged
+    SMV rule and that the DK window closes at 23:59:59 Europe/Copenhagen.
+  - [x] 16 established rows unchanged and still passing; validator accepts all 20 rows.
+    Evidence: `loadGrants()` over four files; full suite green.
+  - [x] Tests updated in the same PR with justification: new 11-case
+    `test/nordic-catalog.test.mjs`; `test/match.test.mjs` P-5 histogram `ineligible 1 → 5`
+    (the four Nordic rows are geography-ineligible for the SE proxy company).
+  - [x] Docs updated: README (file layout + status), DATA-MODEL (country-file layout),
+    ARCHITECTURE (20 rows, T-024 state), STATUS/TASKS/BLOCKERS/EXECUTION_STATUS.
+  - [x] Pre-flight: `npm ci`, build, `npm test` **130/130** under UTC, Europe/Stockholm and
+    Pacific/Auckland; `node lib/cli.js list` OK; no secrets; `git status` shows only task files.
+- **Out of scope (needs new sourcing + Human facts review):** NO IPN, FI regional
+  `yrityksen kehittämisavustus`, DK Innofounder/SMV:Digital, Eurostars DK national-cap note.
 
 ### T-025 — GitHub Actions/required-check admin repair
 
@@ -187,7 +237,7 @@ are closed.
 
 ### T-029 — Nordic full-model prerequisites before first country rows
 
-- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
+- **State:** DONE via merged PR #8 (`2dc7f37`) · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review
 - **Implementation:** `f8bc2a4` (currency/profile/rules) + `4d646f4` (IANA windows/test cleanup).
 - **Why:** HD-012 chose the full-model path before Nordic encoding. PR #7 documented this as `docs/design/t021-nordic-model-prereqs.v1.md`; this v2 register remaps it to T-029 to avoid colliding with PR #4's T-021 September expansion.
 - **Scope:** Type/validator support for `DKK` and `NOK`; additive local-currency profile fields; fail-closed monetary rule/profile semantics; optional IANA timezone on `applicationWindow`; test cleanup away from brittle exact global grant-count locks; README/DATA-MODEL/ARCHITECTURE updates.
@@ -200,7 +250,7 @@ are closed.
 
 ### T-030 — Preserve exact deadline dates in ICS
 
-- **Priority/state:** P0 · REVIEW · implementation commit `83e5915`
+- **Priority/state:** P0 · DONE via merged PR #8 (`2dc7f37`) · implementation commit `83e5915`
 - **Owner:** Arena on explicit Human audit-and-continuation request · **Review:** Human merge review
 - **Finding:** A2-R1 in `docs/ai-development/audits/2026-09-07-arena-audit-02.md`.
 - **Scope:** Add the catalog close date to `DeadlineReminder`; make `toIcs()` use that exact date.
@@ -220,7 +270,7 @@ are closed.
 
 ### T-031 — Runtime-state durability and validation
 
-- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `9059150`
+- **State:** DONE via merged PR #8 (`2dc7f37`) · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `9059150`
 - **Scope:** Replace silent corruption-to-empty behavior with explicit/recoverable errors, introduce
   a versioned validated runtime shape and serialize mutations so concurrent requests/processes do
   not overwrite one another. Preserve the current file location and zero-runtime-dependency policy.
@@ -240,7 +290,7 @@ are closed.
 
 ### T-033 — Complete optional catalog-block validation
 
-- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `da66cbe`
+- **State:** DONE via merged PR #8 (`2dc7f37`) · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **Commit:** `da66cbe`
 - **Scope:** Validate amount/duration/window nested shapes, numeric finiteness/range ordering,
   semantic ISO dates, supported set names/country codes and URL shape without changing grant facts.
 - **Acceptance evidence:**
@@ -251,7 +301,7 @@ are closed.
 
 ### T-034 — Deterministic reports and test-command cleanup
 
-- **State:** REVIEW · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **PR/commit:** #8 / `bb0bd7b`
+- **State:** DONE via merged PR #8 (`2dc7f37`) · **Owner:** Arena on explicit Human continuation request · **Review:** Human merge review · **PR/commit:** #8 merged / `bb0bd7b`
 - **Scope:** Thread injected `now` through strategy report generation and remove the duplicate legacy
   smoke invocation only after proving the same coverage/behavior remains.
 - **Acceptance evidence:**
@@ -261,7 +311,71 @@ are closed.
   - [x] Focused strategy/API 19/19; final full suite 119/119 in UTC, Stockholm and Auckland, with exactly one smoke marker in each.
   - [x] Installed-package runtime/declaration, package-boundary, CLI, audit, cycle, docs, secret and no-data-diff gates pass.
 
+### T-035 — Nordic second-batch source sheet + HD-015 decision pack
+
+- **State:** REVIEW · **Owner:** Arena on explicit Human "next" continuation · **Review:** Human merge review · **Branch:** `arena/01a07d4b-salesos-grants` (PR #9, docs commit).
+- **Why:** T-024 encoded the HD-012 first batch; the register requires a new sourced investigation
+  + Human decision before any further Nordic row. This task prepares that decision without touching
+  `data/`.
+- **Files:** `docs/design/d11-sources-second-batch.md`, `HUMAN-DECISIONS.md` (HD-015 OPEN),
+  governance docs. No `src/**`, no `data/**`.
+- **Acceptance criteria:**
+  - [x] Every candidate verified against primary pages fetched 2026-09-07, with quotes, dates and
+    URLs: NO IPN utlysning (aktiv/löpande, 1–16 M NOK, 12–48 months, project start
+    15 Apr 2026–15 Apr 2027), BF R&D funding for SMEs/midcaps (continuous, SME/midcap definitions,
+    40–60 % grant matrix), FI regional page (three parallel 2026 tracks: EAKR hakujaksot,
+    Vakka-Suomi erillishaku 2.4–30.9, ReArm 15.4–31.10), Virksomhedsguiden index (DK re-scout).
+  - [x] Proposed batch-2 shortlist is concrete: `no-ipn-industri-og-tjenester-2026` and
+    `fi-bf-rd-smf-2026` with per-field encoding proposals and honest gaps (OR-rules, rate matrices).
+  - [x] Regional FI recommendation is defer, with the region-token question stated (HD-015 Q3).
+  - [x] DK verdict is fail-closed; advisory check (closes 8 Sep 2026) and defence collaboration on
+    the watchlist; DTA/NIY documented as watch-only with primary-source quotes; secondary sources
+    (peony.ink etc.) never proposed as `sources[]`.
+  - [x] HD-015 opened in `HUMAN-DECISIONS.md` (OPEN, five questions, recommended defaults); no
+    default has been acted on — no catalog row was added in this task.
+  - [x] Docs-only change verified: full `npm test` **130/130** under UTC, Europe/Stockholm and
+    Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
+
 ---
+
+### T-037 — Cross-process lock steal/release race fix
+
+- **Why:** While re-verifying the suite on 2026-09-08 (routine `fortsätt` state check), the
+  T-031 test `overlapping cross-process upserts retain every distinct record` failed once
+  under `TZ=Pacific/Auckland` (19 !== 20). Reproduced ~1/63 full-suite runs and root-caused:
+  `withRuntimeLock`'s steal path proved the *recorded* owner dead via `kill(pid, 0)` and then
+  unlinked whatever file currently sat at the lock path. If the previous owner released and a
+  new owner reacquired between the proof and the unlink, the new live owner's lock was removed
+  → two processes held the "lock" → lost update. A second cascade existed: any process whose
+  lock had been stolen would unlink the *next* owner's lock at release.
+- **Fix (src/persist.ts, zero-dependency protocol unchanged in spirit):**
+  1. Steal re-verification: the dead-owner proof is bound to an exact file identity
+     (dev/ino/mtime/size + recorded pid); the lock is unlinked only if the path still holds
+     that identical instance. A released-and-reacquired lock is a different instance and is
+     never stolen.
+  2. Owner-checked release: the lock is removed at release only while it still names this
+     process as owner (pid content check), so a robbed holder cannot delete a newer owner's
+     lock.
+  3. Post-acquire verification: after creating the lock, the holder verifies the path still
+     refers to the instance it created (fstat vs stat); a mismatch is a safe retry, not a
+     double hold.
+  4. Deadline check moved to the top of the acquisition loop (no infinite acquire/verify
+     ping-pong).
+- **Tests (test/persist.test.mjs):** dead-owner lock is stolen so waiters are not blocked;
+  live-owner lock is never stolen (waiter blocks, then proceeds after release); existing
+  20-worker overlap test unchanged. Pre-flight additionally loops the overlap scenario far
+  beyond suite cadence.
+- **Residual risk (documented honestly):** without a kernel lock primitive no portable
+  POSIX-file protocol can close the preemption gap between the final identity check and the
+  unlink; the fix shrinks the corruption window from an easily-preempted syscall sequence to
+  adjacent-syscall gaps.
+- **Delivered (2026-09-08):** suite 132/132 under UTC/Stockholm/Auckland; stress 200× persist
+  file + 40× full suite in the reproducing zone + 3× under full CPU load, 0 failures
+  (unpatched failed ~1/63 full-suite runs). One deliberate edge change: non-ENOENT errors
+  while stat-ing the lock now surface immediately instead of degrading into the 5 s
+  busy-timeout (fail loudly).
+- **DoD:** build + full suite green under UTC/Stockholm/Auckland; stress loops clean;
+  `data/grants/` untouched; docs + PR #9 body updated in the same PR; no secrets/PII.
 
 ## 5. Permanent invariants inherited from closed work
 

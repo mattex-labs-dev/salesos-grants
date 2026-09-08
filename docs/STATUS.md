@@ -2,6 +2,54 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-09-08 — T-037 cross-process lock steal/release race fix
+
+| Item | State |
+|---|---|
+| Context | Routine `fortsätt` state check after a sandbox re-clone re-ran the suite; the T-031 test `overlapping cross-process upserts retain every distinct record` failed once under `TZ=Pacific/Auckland` (19 !== 20). Reproduced (~1/63 full-suite runs) and root-caused before any fix was written; sandbox restored byte-identical from pushed `c6c425a` first (same recovery as A3-F1). |
+| Root cause | `withRuntimeLock` proved the *recorded* lock owner dead (`kill(pid, 0)` → ESRCH) and then unlinked whatever file sat at the lock path. If that owner's lock had been released and **reacquired by a live process** between proof and unlink (easy to hit on 2 cores × 20 children), the new owner's lock was deleted → two holders → lost update. Second cascade: a robbed holder's release deleted the *next* owner's lock. |
+| Fix | `src/persist.ts` lock protocol, zero-dependency and API-unchanged: (1) steal re-verification binds the dead-owner proof to the exact file instance (dev/ino/mtime/size/pid) and re-reads immediately before the unlink — a released-and-reacquired lock is a different instance and is never stolen; (2) owner-checked release removes the lock only while it still names this process (no cascade); (3) post-acquire verification (fstat vs stat) turns a stolen fresh lock into a safe retry, not a double hold; (4) deadline checked at the top of the acquisition loop. Live owners are never stolen from, at any age. Residual exposure (preemption between the final identity check and the unlink) is documented in the code — no portable POSIX file operation can close it. |
+| Tests | +2 in `test/persist.test.mjs`: a dead owner's lock is stolen so waiters are not blocked; a live owner's lock is never stolen (waiter blocks, then proceeds after release). Existing 20-worker overlap test unchanged. |
+| Verification | Build clean; full suite **132/132** under UTC, Europe/Stockholm and Pacific/Auckland; stress far beyond suite cadence: **200×** persist file + **40×** full suite (both `TZ=Pacific/Auckland`, the reproducing zone) + **3×** under full CPU load — **0 failures** (unpatched code failed ~1/63); secret scan and `git diff --check` clean. |
+| Scope | No `data/grants/` changes, no grant facts, no API surface change. One deliberate edge-behavior change: non-ENOENT errors while stat-ing the lock now surface immediately instead of degrading into the 5 s busy-timeout (fail loudly). |
+| Queue | T-037 joins T-024/T-035 in REVIEW on PR #9. PR #9 facts review + HD-015 + HD-014 still rest with the Human; batch-2 encoding (ev. T-036) still gated by HD-015. |
+
+## 2026-09-07 — Arena Audit #3: post-PR #8 merge verification (read-only, all PASS)
+
+| Item | State |
+|---|---|
+| Scope | Independent re-verification of the five PR #8 tasks on merged `main` (`2dc7f37`), in a temporary git worktree; no tracked files modified; worktree removed afterwards. Report: `docs/ai-development/audits/2026-09-07-arena-audit-03.md`. |
+| Probes | **13/13 PASS**: T-030 exact ICS `DTSTART` dates + legacy fallback; T-029 currency vocabulary, fail-closed DKK/EUR rules (no FX), IANA window instants with DST and end-of-day boundaries; T-033 full-row validation + six negative shapes; T-031 corruption → `RuntimeStateError`, `.bak` recovery, refusal on valid primary; T-034 deep-equal repeated orchestration at fixed `now`. |
+| Baseline | `main`: `npm ci` + build clean; `npm test` **119/119** under UTC, Europe/Stockholm and Pacific/Auckland with **exactly one** smoke marker each. |
+| Hygiene | Tarball = `lib/` + `data/grants/` + README + LICENSE only; no `web/`/`docs/`/`test/`/`src/`/`data/companies`; secret scan clean. |
+| Findings | No new product findings. Process notes: A3-F1 sandbox working-tree restore after re-clone (recovered byte-identical from pushed `d463db1`; soft reset, no history change); A3-F2 `gh pr edit` GraphQL bug — REST fallback used; A3-F3 BL-014 persists (403 + zero-step job failures, external). |
+| Session branch | PR #9 re-verified post-recovery: tree == `d463db1`, **130/130** under UTC. |
+| Queue | Unchanged: PR #9 facts review + HD-015 (+ HD-014) rest with the Human; batch-2 encoding (ev. T-036) only after HD-015. |
+
+## 2026-09-07 — T-035 second-batch source sheet + HD-015 opened (docs-only)
+
+| Item | State |
+|---|---|
+| Context | PR #8 merged and T-024 encoded earlier today; PR #9 (facts review) still open with no Human comments. BL-014 re-probed: Actions permissions and branch protection still 403 — T-025 stays delegated/external. |
+| T-035 | Docs-only continuation of the D11 line: `docs/design/d11-sources-second-batch.md`. All primary pages fetched 2026-09-07. Proposed batch-2 shortlist: **NO IPN Industri og tjenestenæringer** (aktiv/löpande, NOK 1–16 M, 12–48 months, project start 15 Apr 2026–15 Apr 2027, NOK 678 M frame) and **Business Finland R&D funding for SMEs/midcaps** (continuous, SME ≤ 50 M€/43 M€ or midcap ≤ 300 M€, grants 40–60 % by size/content). |
+| Deferred/watch | FI regional `yrityksen kehittämisavustus` deferred — three parallel 2026 tracks (EAKR hakujaksot incl. 2.9–30.11, Vakka-Suomi erillishaku 2.4–30.9, ReArm 15.4–31.10) + per-maakunta lines; needs region tokens (HD-015 Q3). DK fail-closed after Virksomhedsguiden re-scout (advisory check closes 8 Sep; defence/cluster items niche). BF DTA/NIY: watch only — primary says calls "later"/likely closed; secondary blog claims not usable as sources. |
+| Decision | **HD-015 opened** (OPEN): batch-2 shortlist, regional FI deferral + region tokens, Eurostars DK-cap note on the existing row, DK fail-closed confirmation. No default acted on; no `data/` changes. |
+| Verification | Docs-only diff; full `npm test` **130/130** under UTC, Europe/Stockholm and Pacific/Auckland after the change; secret scan and `git diff --check` clean. |
+| Queue | T-024 + T-035 in REVIEW on PR #9. Batch-2 encoding (ev. T-036) gated by HD-015 + facts review; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. |
+
+## 2026-09-07 — PR #8 merged; T-024 first Nordic batch encoded; PR #9 open
+
+| Item | State |
+|---|---|
+| Merge reconciliation | PR #8 is **MERGED** to `main` (`2dc7f37`): T-030, T-029, T-031, T-033, T-034 are DONE. Baseline re-verified on the fresh session branch `arena/01a07d4b-salesos-grants`: 119/119 + smoke in UTC, Europe/Stockholm, Pacific/Auckland. BL-015 closed (T-029 prerequisite merged). |
+| T-024 encoding | HD-012 first shortlist added as country files: `dk-2026.json` (Innobooster 200k–5M DKK, 35 %, period 4 window 2026-08-20→2026-10-15 Europe/Copenhagen), `no-2026.json` (Innovasjonskontrakter min 1M NOK rolling; SkatteFUNN 19 %, 1–48 months, rolling with 1 Sep guarantee note, Europe/Oslo), `fi-2026.json` (Sprint 75k–100k EUR, 75 %, continuous from 2026-09-01, Europe/Helsinki). `2026.json` and all 16 established rows untouched. |
+| Fact stewardship | All four primary pages re-fetched 2026-09-07; the two binding Innobooster guideline PDFs read (closing the WP1 gap); new confirmed facts encoded (SkatteFUNN latest project start 31 Dec 2026, IN 45 % small-company share + ≥20 % pilot contribution, BF team/equity prerequisites, DK 750 DKK hour rate + 32/36/32 theme split). |
+| Model usage | Structural DKK/NOK/EUR amounts, EUR-tagged soft SMV financial rules (fail-closed on missing/mismatched currency block; OR-semantics never yields false ineligible), hard headcount rules where categorical, per-window IANA zones. No FX, no note-only workarounds. |
+| Verification | New `test/nordic-catalog.test.mjs` 11/11; `test/match.test.mjs` P-5 histogram updated (ineligible 1 → 5) with justification; full `npm test` **130/130** under UTC, Europe/Stockholm and Pacific/Auckland; `npm ci` + build clean; `node lib/cli.js list` OK; secret scan clean. |
+| Commit/PR | Product + governance on `arena/01a07d4b-salesos-grants`; PR #9 open for **Human facts review** (per-row fact table in the PR description). T-024 → REVIEW. |
+| External CI | BL-014 zero-step Actions failures remain external/admin-level; local gates all green. |
+| Queue | After T-024: no implementation task READY. Nordic second batch needs new sourcing + Human facts review; T-032/T-014 await HD-014; T-018 needs T-014; T-016/T-017 need product scope. |
+
 ## 2026-09-07 — T-034 deterministic strategy/reporting complete; PR #8 open
 
 | Item | State |

@@ -161,6 +161,10 @@ enkelpråkiga där `lang` valts.
 ## Lägg till ett nytt bidrag
 
 Redigera `data/grants/<år>.json` (eller peka ut egen katalog med `SALESOS_GRANTS_DATA_DIR`).
+Sedan HD-012/T-024 gäller filayouten: `2026.json` håller svenska nationella/regionala
+poster **och** delade EU-program; nationella DK/NO/FI-poster läggs i `dk-2026.json`,
+`no-2026.json` och `fi-2026.json` (delade EU-program dupliceras aldrig till landfiler).
+Alla filer läses och valideras tillsammans och `id` måste vara unikt även mellan filer.
 **Validering sker vid inläsning** (`validateGrant`, kastar vid fel). Obligatoriska fält:
 `id` (unikt, även mellan filer), `provider`, `name.sv/en`, `summary.sv/en`,
 `type` (`national|eu|regional|tax|advisory`), `geography[]` (ISO-koder eller namngivna

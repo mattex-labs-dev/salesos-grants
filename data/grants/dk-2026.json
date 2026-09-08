@@ -1,0 +1,83 @@
+{
+  "grants": [
+    {
+      "id": "dk-innobooster-2026",
+      "provider": "Innovationsfonden",
+      "name": {
+        "sv": "Innobooster – utvecklingsstöd till danska SMF",
+        "en": "Innobooster – development grants for Danish SMEs"
+      },
+      "summary": {
+        "sv": "Innovationsfondens Innobooster ger 200 000–5 000 000 DKK i medfinansiering (max 35 % av projektets utgifter) till kunskapsbaserade utvecklingsprojekt i danska små och medelstora företag, inklusive nyföretagarföretag. Projektet får pågå i upp till 24 månader och ska resultera i en innovativ lösning innan marknadsintroduktion. Programmet söks i puljer under året; period 4 2026 har ansökningsfönstret 20 augusti–15 oktober 2026 med frist kl. 12:00.",
+        "en": "Innovationsfonden's Innobooster provides DKK 200,000–5,000,000 in co-financing (max 35% of project costs) for knowledge-based development projects in Danish small and medium-sized enterprises, including entrepreneurial companies. The project may run for up to 24 months and must result in an innovative solution ahead of market introduction. Applications are made in pools during the year; period 4 of 2026 has an application window of 20 August–15 October 2026 with a 12:00 noon deadline."
+      },
+      "type": "national",
+      "geography": ["DK"],
+      "amount": {
+        "min": 200000,
+        "max": 5000000,
+        "currency": "DKK",
+        "note": {
+          "sv": "Innobooster kan som mest täcka 35 % av projektets sammanlagda utgifter; resterande del bekostas av företaget själv. Fakturor under budgetposten utrustning och material måste vara på minst 10 000 DKK exkl. moms för att kunna räknas med (gäller inte kunskapsleverantörer). Medarbetartimmar räknas till fast timpris på 750 DKK.",
+          "en": "Innobooster can cover at most 35% of the project's total costs; the remaining share is paid by the company itself. Invoices under the equipment and materials budget post must be at least DKK 10,000 excluding VAT to be included (does not apply to knowledge suppliers). Employee hours are calculated at a fixed rate of DKK 750 per hour."
+        }
+      },
+      "fundingRate": 0.35,
+      "durationMonths": { "max": 24 },
+      "applicationWindow": {
+        "opens": "2026-08-20",
+        "closes": "2026-10-15",
+        "timeZone": "Europe/Copenhagen",
+        "note": {
+          "sv": "Period 4 2026: 20 augusti–15 oktober; ansökan ska vara inskickad senast kl. 12:00 på fristdagen. Innobooster tar emot ansökningar löpande medan programmet är öppet – inskickningsdagen avgör vilken pulje ansökan konkurrerar i. Period 3–4 2026 är budgeten fördelad på tre tema: 32 % grön teknik och innovation, 36 % life science/hälsa/välfärdsteknik och 32 % kritiska och digitala teknologier. Skattat svar för period 4: 8–26 februari 2027.",
+          "en": "Period 4 of 2026: 20 August–15 October; the application must be submitted by 12:00 noon on the deadline day. Innobooster accepts applications on a rolling basis while the programme is open – the submission date decides which pool the application competes in. The period 3–4 2026 budget is split across three themes: 32% green technology and innovation, 36% life science/health/welfare technology and 32% critical and digital technologies. Estimated decision for period 4: 8–26 February 2027."
+        }
+      },
+      "recurring": true,
+      "eligibility": [
+        {
+          "id": "ib-smv-employees",
+          "field": "employees",
+          "op": "lt",
+          "value": 250,
+          "severity": "hard",
+          "label": {
+            "sv": "EU-SMV-krav: färre än 250 anställda (bedöms för hela koncerngemenskapen)",
+            "en": "EU SME requirement: fewer than 250 employees (assessed for the whole group)"
+          }
+        },
+        {
+          "id": "ib-smv-financials",
+          "field": "derived.revenueOrBalance",
+          "op": "lte",
+          "value": 50000000,
+          "currency": "EUR",
+          "severity": "soft",
+          "label": {
+            "sv": "EU-SMV-krav: årsomsättning högst 50 M€ eller årlig balansomslutning högst 43 M€ (kräver EUR-uppgifter i profilen)",
+            "en": "EU SME requirement: annual turnover ≤ EUR 50M or annual balance sheet total ≤ EUR 43M (requires EUR figures in the profile)"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar danska SMF och nyföretagarföretag med riskfyllda, kunskapsbaserade utvecklingsprojekt i fasen innan lansering – t.ex. en ny produkt, tjänst eller process som kräver betydande fortsatt utveckling.",
+        "en": "Fits Danish SMEs and entrepreneurial companies with risky, knowledge-based development projects in the phase before launch – e.g. a new product, service or process that still requires significant development."
+      },
+      "watchFor": {
+        "sv": "Danskt CVR-nummer krävs, och den sökande juridiska personen ska vid ansökningstillfället uppfylla minst ett av två ekonomiska kriterier: samlat inskap av riskvilligt kapital eller utvecklingsstöd på minst 100 000 DKK inom de senaste tre åren, ELLER bruttovinst på minst 250 000 DKK i minst ett av de senaste tre offentliggjorda årsredovisningarna. Stöd ges inte till lösningar som är klara för marknadsintroduktion eller till ordinarie drift, marknadsföring och etablering. Inga bidrag till företag under tvångsupplösning, konkurs, frivillig likvidation eller betalningsstillestånd, företag som ägs till mer än 50 % av stat, regioner eller kommuner, företag med driftsstöd över hälften av omsättningen eller företag i svårigheter enligt EU-definitionen. De juridiskt bindande riktlinjerna (PDF) går före webbplatsens text; ansökan görs via e-grant på danska eller engelska. Den automatiska finansiella kontrollen ovan är en approximation av EU:s SMV-definition – givarens fullständiga definition (inkl. koncern- och partnerkopplingar) gäller.",
+        "en": "A Danish CVR number is required, and at the time of application the applying legal entity must meet at least one of two economic criteria: a combined injection of risk capital or development grants of at least DKK 100,000 within the last three years, OR a gross profit of at least DKK 250,000 in at least one of the last three published annual reports. No support for solutions that are ready for market launch or for ordinary operations, marketing and establishment. No grants to companies under forced dissolution, bankruptcy, voluntary liquidation or suspension of payments, companies owned more than 50% by the state, regions or municipalities, companies with operating subsidies above half of turnover, or companies in difficulty under the EU definition. The legally binding guidelines (PDF) prevail over the website text; applications are made via e-grant in Danish or English. The automatic financial check above is an approximation of the EU SME definition – the funder's full definition (including group and partner links) applies."
+      },
+      "fitTags": ["innovation", "produktutveckling", "fou", "sme", "startup"],
+      "phase": 1,
+      "url": "https://innovationsfonden.dk/da/p/innobooster/innobooster-4-pulje-2026",
+      "sources": [
+        "https://innovationsfonden.dk/da/p/innobooster/innobooster-4-pulje-2026",
+        "https://innovationsfonden.dk/en/p/innobooster/innobooster-4th-pool-2026",
+        "https://innovationsfonden.dk/sites/default/files/2026-05/Innobooster%20retningslinjer%20De%20minimis%20%28Maj%202026%29.pdf",
+        "https://innovationsfonden.dk/sites/default/files/2026-05/Innobooster%20retningslinjer%20udner%20gruppefritagelsesforordningen%20%28Maj%202026%29.pdf",
+        "https://innovationsfonden.dk/da/news-article/saadan-investerer-innovationsfonden-i"
+      ],
+      "checkedOn": "2026-09-07"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "grants": [
+    {
+      "id": "no-innovasjonskontrakter-2026",
+      "provider": "Innovasjon Norge",
+      "name": {
+        "sv": "Innovasjonskontrakter – utvecklingsstöd tillsammans med pilotkund",
+        "en": "Innovation contracts – development grants together with a pilot customer"
+      },
+      "summary": {
+        "sv": "Innovasjon Norge ger stöd till leverantörföretag som utvecklar nya produkter eller lösningar i bindande samarbete med en eller flera pilotkunder (offentliga eller privata). Minsta stödbelopp är 1 miljon NOK och små företag kan få upp till 45 % av kostnaderna täckta. Lösningen ska ha betydande kommersiell potential och rättigheterna ska tillhöra leverantörföretaget. Ansökningsfristen är löpande.",
+        "en": "Innovasjon Norge provides grants to supplier companies developing new products or solutions in binding collaboration with one or more pilot customers (public or private). The minimum grant is NOK 1 million and small companies can have up to 45% of costs covered. The solution must have significant commercial potential and the rights must belong to the supplier company. The application deadline is rolling."
+      },
+      "type": "national",
+      "geography": ["NO"],
+      "amount": {
+        "min": 1000000,
+        "currency": "NOK",
+        "note": {
+          "sv": "Minst 1 miljon NOK; ingen övre gräns anges på ordningssidan. Små företag kan få upp till 45 % av projektkostnaderna täckta; för medelstora och stora företag är stödandelen lägre.",
+          "en": "Minimum NOK 1 million; no upper limit is stated on the scheme page. Small companies can have up to 45% of project costs covered; for medium-sized and large companies the support share is lower."
+        }
+      },
+      "eligibility": [
+        {
+          "id": "ik-pilotkunde",
+          "field": "partnersCountries",
+          "op": "exists",
+          "severity": "soft",
+          "label": {
+            "sv": "Bindande utvecklingssamarbete med minst en pilotkund som bidrar aktivt i projektet",
+            "en": "Binding development collaboration with at least one pilot customer who contributes actively to the project"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar norska leverantör-SMF som utvecklar något väsentligt nytt jämfört med dagens alternativ, tillsammans med en engagerad pilotkund som kan bli referenskund, med sikte på kommersialisering, skalning och internationell tillväxt.",
+        "en": "Fits Norwegian supplier SMEs developing something substantially new compared with today's alternatives, together with a committed pilot customer who can act as a reference customer, aiming at commercialisation, scaling and international growth."
+      },
+      "watchFor": {
+        "sv": "Huvudmålgruppen är små och medelstora företag; undantagsvis kan även stora företag få stöd om de klassas som stora på grund av ägarkoppling (partnervirksomhet). Pilotkundens insats ska utgöra minst 20 % av projektets totala kostnader och täcks inte av stödet. Stödet ska i första hand finansiera utvecklingsaktiviteter fram till en förkommersiell prototyp. Ordningen omfattar inte rutinmässiga förbättringar, projekt som i huvudsak löser behov hos en enda kund, exklusiva avtal, ordinarie driftskostnader, marknadsföring och försäljning eller förstudier (2026). Stödet kan kombineras med SkatteFUNN eller lån från Innovasjon Norge inom statsstödsreglerna (GBER art. 22, 25, 28 och 29); annan offentlig finansiering ska uppges i ansökan.",
+        "en": "The main target group is small and medium-sized companies; exceptionally, large companies can also receive support if they are classified as large due to ownership links (partner enterprise). The pilot customer's contribution must amount to at least 20% of the project's total costs and is not covered by the grant. The grant should primarily finance development activities up to a pre-commercial prototype. The scheme does not cover routine improvements, projects that mainly solve the needs of a single customer, exclusive agreements, ordinary operating costs, marketing and sales, or feasibility studies (2026). The grant can be combined with SkatteFUNN or loans from Innovasjon Norge within the state aid rules (GBER articles 22, 25, 28 and 29); other public financing must be declared in the application."
+      },
+      "fitTags": ["innovation", "produktutveckling", "fou", "sme", "internationalisering"],
+      "phase": 1,
+      "url": "https://www.innovasjonnorge.no/tjeneste/tilskudd-til-innovasjonskontrakter",
+      "sources": [
+        "https://www.innovasjonnorge.no/tjeneste/tilskudd-til-innovasjonskontrakter"
+      ],
+      "checkedOn": "2026-09-07"
+    },
+    {
+      "id": "no-skattefunn-2026",
+      "provider": "Forskningsrådet / Skatteetaten",
+      "name": {
+        "sv": "SkatteFUNN – skatteavdrag för forskning och utveckling",
+        "en": "SkatteFUNN – tax deduction for research and development"
+      },
+      "summary": {
+        "sv": "Rättighetsbaserat skatteavdrag för norska företag: 19 % av kostnaderna för ett forsknings- och utvecklingsprojekt, med kostnadstak 25 miljoner NOK per intäktsår och företag. Projektstart tillåten mellan 1 januari och 31 december 2026; ansökningsfristen är löpande med garantifrist 1 september 2026 för behandling och skatteavdrag samma år. Projektperioden är 1–48 månader och godkännande söks för upp till tre år i taget.",
+        "en": "Rights-based tax deduction for Norwegian companies: 19% of the costs of a research and development project, with a cost ceiling of NOK 25 million per income year per company. Project start is permitted between 1 January and 31 December 2026; the application deadline is rolling, with a guarantee deadline of 1 September 2026 for processing and tax deduction in the same year. The project period is 1–48 months and approval is sought for up to three years at a time."
+      },
+      "type": "tax",
+      "geography": ["NO"],
+      "amount": {
+        "currency": "NOK",
+        "note": {
+          "sv": "Skatteavdrag med 19 % av FoU-kostnaderna; projektet kan ha kostnader på max 25 miljoner NOK per intäktsår och företag (vid samarbetsprojekt gäller ramen även per projekt och stödet fördelas på deltagarna).",
+          "en": "Tax deduction of 19% of R&D costs; the project can have costs of at most NOK 25 million per income year per company (in collaborative projects the ceiling also applies per project and the support is shared among the participants)."
+        }
+      },
+      "fundingRate": 0.19,
+      "durationMonths": { "min": 1, "max": 48 },
+      "applicationWindow": {
+        "opens": "2026-01-01",
+        "timeZone": "Europe/Oslo",
+        "note": {
+          "sv": "Löpande ansökningsfrist (ordningen är aktiv). Garantifrist 1 september 2026: ansökningar som skickats senast detta datum behandlas färdigt inom året och ger skatteavdrag för 2026 – efter fristen kan innevarande års avdrag gå förlorat. Tidigaste tillåtna projektstart 1 januari 2026; senaste tillåtna projektstart 31 december 2026.",
+          "en": "Rolling application deadline (the scheme is active). Guarantee deadline 1 September 2026: applications submitted by this date are fully processed within the year and give a tax deduction for 2026 – after the deadline the current year's deduction may be lost. Earliest permitted project start 1 January 2026; latest permitted project start 31 December 2026."
+        }
+      },
+      "recurring": true,
+      "eligibility": [
+        {
+          "id": "sf-fou-prosjekt",
+          "field": "projectSummary",
+          "op": "exists",
+          "severity": "soft",
+          "label": {
+            "sv": "Projektet ska uppfylla SkatteFUNN:s FoU-kriterier: ny kunskap eller nytt sätt att använda befintlig kunskap, systematisk metod och tydligt avgränsat mål",
+            "en": "The project must meet SkatteFUNN's R&D criteria: new knowledge or a new way of using existing knowledge, systematic approach and a clearly delimited goal"
+          }
+        }
+      ],
+      "bestFor": {
+        "sv": "Passar norska företag med organisationsnummer och skatteplikt till Norge som driver kvalificerade FoU-projekt, även i kombination med andra stödordningar – sök övriga stöd först och SkatteFUNN senare.",
+        "en": "Fits Norwegian companies with an organisation number and tax liability to Norway running qualifying R&D projects, also in combination with other schemes – apply for other support first and SkatteFUNN later."
+      },
+      "watchFor": {
+        "sv": "Krav: norskt organisationsnummer och skatteplikt till Norge; det krävs inte att företaget ligger i skatteposition. Garantifristen 1 september är inte sista ansökningsdag – ordningen är löpande, men sena ansökningar kan mista årets skatteavdrag. Vid samarbetsprojekt lämnar varje företag sin egen ansökan. SkatteFUNN räknas som statsstöd (GBER art. 25 b och c): projektet får inte vara påbörjat när ni söker annat stöd till samma projekt, och det finns gränser för hur stor andel av ett FoU-projekt som kan finansieras offentligt. Obligatoriska roller (projektledare och organisationsrepresentant) måste bekräftas i Min side innan ansökan kan skickas in.",
+        "en": "Requirements: a Norwegian organisation number and tax liability to Norway; the company does not need to be in a tax position. The 1 September guarantee deadline is not the last day to apply – the scheme is rolling, but late applications may lose the current year's tax deduction. In collaborative projects each company submits its own application. SkatteFUNN counts as state aid (GBER articles 25(b) and (c)): the project must not have started when you apply for other support for the same project, and there are limits on how large a share of an R&D project can be publicly funded. Mandatory roles (project manager and organisational representative) must be confirmed in Min side before the application can be submitted."
+      },
+      "fitTags": ["fou", "innovation", "produktutveckling"],
+      "phase": 1,
+      "url": "https://www.forskningsradet.no/utlysninger/2026/skattefunn-skattefradrag-for-forskning-og-utvikling-i-et-nyskapende-naringsliv/",
+      "sources": [
+        "https://www.forskningsradet.no/utlysninger/2026/skattefunn-skattefradrag-for-forskning-og-utvikling-i-et-nyskapende-naringsliv/",
+        "https://www.forskningsradet.no/skattefunn/hvem/",
+        "https://www.forskningsradet.no/skattefunn/sok/"
+      ],
+      "checkedOn": "2026-09-07"
+    }
+  ]
+}

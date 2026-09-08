@@ -260,6 +260,69 @@ test('T-031: overlapping cross-process upserts retain every distinct record', as
   });
 });
 
+test('T-037: a lock left by a dead process is stolen instead of blocking waiters', async () => {
+  await withRuntimeDir(async (dir) => {
+    const lock = path.join(dir, 'state.json.lock');
+    // Simulate a crash: a child records itself as the lock owner and exits without releasing.
+    await runChild(
+      `const fs = require('fs'); fs.writeFileSync(${JSON.stringify(lock)}, JSON.stringify({ pid: process.pid, acquiredAt: new Date().toISOString() }));`,
+      { ...process.env, SALESOS_GRANTS_RUNTIME_DIR: dir },
+    );
+    assert.ok(fs.existsSync(lock), 'the dead owner must leave its lock behind');
+
+    // The young lock names a dead pid, so the waiter must steal it (not wait out
+    // LOCK_STALE_MS or time out with RUNTIME_STATE_LOCKED).
+    upsertCompany({ id: 'after-crash', name: 'After Crash', country: 'SE' });
+
+    const loaded = loadRuntime();
+    assert.equal(loaded.companies.length, 1);
+    assert.equal(loaded.companies[0].id, 'after-crash');
+    assertNoWriteDebris(dir);
+  });
+});
+
+test('T-037: a lock owned by a live process is never stolen', async () => {
+  await withRuntimeDir(async (dir) => {
+    const lock = path.join(dir, 'state.json.lock');
+    const marker = path.join(dir, 'waiter-started');
+    // This live test process is the lock owner.
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, acquiredAt: new Date().toISOString() }));
+    const child = spawn(process.execPath, ['-e',
+      `const fs = require('fs'); fs.writeFileSync(${JSON.stringify(marker)}, '');`
+      + `const p = require(${JSON.stringify(persistModule)});`
+      + `p.upsertCompany({ id: 'blocked-waiter', name: 'Blocked Waiter', country: 'SE' });`,
+    ], { cwd: process.cwd(), env: { ...process.env, SALESOS_GRANTS_RUNTIME_DIR: dir }, stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    const exited = new Promise((resolve, reject) => {
+      child.on('error', reject);
+      child.on('exit', (code) => resolve(code));
+    });
+    try {
+      const startedBy = Date.now() + 10_000;
+      while (!fs.existsSync(marker)) {
+        if (Date.now() > startedBy) throw new Error('waiter child never started');
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      // Give the waiter many acquisition attempts (it rechecks every ~10 ms).
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      assert.equal(JSON.parse(fs.readFileSync(lock, 'utf8')).pid, process.pid,
+        "a live owner's lock must survive every steal attempt");
+      assert.equal(child.exitCode, null, 'the waiter must still be waiting, not crashed');
+      // Release the lock the way the owner would; the waiter must then proceed.
+      fs.unlinkSync(lock);
+      assert.equal(await exited, 0, `waiter child failed: ${stderr}`);
+      assert.deepEqual(
+        loadRuntime().companies.map((company) => company.id),
+        ['blocked-waiter'],
+      );
+      assertNoWriteDebris(dir);
+    } finally {
+      if (child.exitCode === null) child.kill('SIGKILL');
+    }
+  });
+});
+
 test('T-031: overlapping API patches merge against latest state inside the lock', async () => {
   await withRuntimeDir(async (dir) => {
     upsertApplication(application());
