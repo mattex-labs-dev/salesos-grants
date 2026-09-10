@@ -214,8 +214,10 @@ assert.ok(home.body.includes('SalesOS Grants'));
 assert.ok(home.body.includes('/app.js'));
 const css = await get('/styles.css');
 assert.equal(css.status, 200);
-const post = (p, payload) => new Promise((resolve, reject) => {
-  const req = http.request({ host: '127.0.0.1', port, path: p, method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
+assert.ok(JSON.parse(list.body).every((grant) => grant.checkedOn), 'catalog list must expose checkedOn');
+assert.ok(JSON.parse(list.body).every((grant) => Array.isArray(grant.sources) && grant.sources.length > 0), 'catalog list must expose sources');
+const post = (path, payload) => new Promise((resolve, reject) => {
+  const req = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
     let data = '';
     res.on('data', (c) => (data += c));
     res.on('end', () => resolve({ status: res.statusCode, body: data }));

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="256" viewBox="0 0 1000 256">
+    <g>
+
+    <path d="M104 20 L184 66 L184 158 L104 204 L24 158 L24 66 Z" fill="#141A22" stroke="#FFC857" stroke-width="8"/>
+
+        <path d="M64 132L92 104L112 118L146 76" fill="none" stroke="#E8EEF5" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="64" cy="132" r="9" fill="#7C9CFF"/>
+        <circle cx="92" cy="104" r="9" fill="#FFC857"/>
+        <circle cx="112" cy="118" r="9" fill="#7C9CFF"/>
+        <circle cx="146" cy="76" r="11" fill="#FFC857"/>
+    </g>
+    <text x="300" y="152" font-family="Inter,Arial,sans-serif" font-size="66" font-weight="700" fill="#0B0F14" letter-spacing="-2">SalesOS Grants</text>
+    </svg>

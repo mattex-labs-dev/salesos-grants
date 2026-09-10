@@ -269,6 +269,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
           fitTags: g.fitTags,
           geography: g.geography,
           urgency: computeUrgency(g, lang, now),
+          sources: g.sources,
+          checkedOn: g.checkedOn,
         })));
         return;
       }
