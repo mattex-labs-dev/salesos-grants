@@ -1,6 +1,7 @@
 node_modules/
 lib/
 *.log
+.ci-local/
 .env
 .env.*
 .DS_Store
