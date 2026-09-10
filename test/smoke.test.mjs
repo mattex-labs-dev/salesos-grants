@@ -108,6 +108,8 @@ assert.equal(health.status, 200);
 assert.ok(JSON.parse(health.body).ok);
 const list = await get('/v1/grants?lang=en');
 assert.equal(JSON.parse(list.body).length, grants.length);
+assert.ok(JSON.parse(list.body).every((grant) => grant.checkedOn), 'catalog list must expose checkedOn');
+assert.ok(JSON.parse(list.body).every((grant) => Array.isArray(grant.sources) && grant.sources.length > 0), 'catalog list must expose sources');
 const post = (path, payload) => new Promise((resolve, reject) => {
   const req = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers: { 'Content-Type': 'application/json' } }, (res) => {
     let data = '';

@@ -1,0 +1,40 @@
+{
+  "brand": {
+    "name": "SalesOS Grants",
+    "tagline": "Find. Qualify. Win.",
+    "positioning": "A focused grants workspace for discovery, qualification, applications and pipeline control."
+  },
+  "colors": {
+    "ink": "#0B0F14",
+    "graphite": "#141A22",
+    "slate": "#27313D",
+    "mist": "#E8EEF5",
+    "white": "#FFFFFF",
+    "muted": "#8FA0B3",
+    "danger": "#FF6B6B",
+    "warning": "#FFB86B",
+    "success": "#63E6BE",
+    "accent": "#FFC857",
+    "accent2": "#7C9CFF"
+  },
+  "typography": {
+    "display": "Inter, ui-sans-serif, system-ui, sans-serif",
+    "body": "Inter, ui-sans-serif, system-ui, sans-serif",
+    "mono": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+  },
+  "radius": {
+    "sm": "6px",
+    "md": "10px",
+    "lg": "16px",
+    "xl": "24px"
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "6": "24px",
+    "8": "32px",
+    "12": "48px"
+  }
+}

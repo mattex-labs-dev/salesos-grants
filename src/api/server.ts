@@ -102,6 +102,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
           applicationWindow: g.applicationWindow,
           phase: g.phase,
           url: g.url,
+          sources: g.sources,
+          checkedOn: g.checkedOn,
         })));
         return;
       }
