@@ -23,6 +23,8 @@ continues in parallel.
 - **Options:** (a) stay standalone with file runtime; (b) adapter behind explicit config;
   (c) direct CRM/API integration.
 - **Recommended:** (b) — narrow adapter contract first, no secrets in repo, no live dispatch.
+- **Scope narrowed 2026-09-11 (T-044):** the idempotency half of T-032 shipped without any host
+  assumption. Only DNS-resolved IP/metadata-range blocking still waits on this decision.
 - **Risks:** (a) caps the product at demo value; (c) needs authz/tenant/retention answers
   first and is the highest-risk option.
 - **Can work continue?** Yes — everything not touching host data (engine, catalog,

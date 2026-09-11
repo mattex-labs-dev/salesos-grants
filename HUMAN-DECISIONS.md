@@ -222,6 +222,15 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Recommended default:** keep `salesos-grants` standalone; do not wire live SalesOS persistence or non-dry-run dispatch yet. First create a narrow adapter/contract document, then implement behind explicit config with no secrets committed.
 - **Status:** OPEN
 - **Outcome:** _(pending)_
+- **Log 2026-09-11 (Human, `keep_waiting`):** the Human chose to keep this blocked and spend the
+  effort on unblocked work instead of drafting an adapter spec. Nothing here reopens that choice.
+  Note for whoever answers it later: the P2 webhook item that used to sit behind this decision was
+  **two** questions, and the one that needed no host contract is already answered — dispatch
+  idempotency shipped in T-044 (`dispatchLog` keyed by hook + grant + closing date, failed sends
+  not recorded, `force` re-sends). What remains gated by HD-014 is therefore narrower than before:
+  DNS-resolved IP/metadata-range blocking for outbound webhooks, i.e. what "internal" means.
+  Question 5 (live dispatch: allowed? retry/idempotency contract) is now half-answered in code —
+  the idempotency half. The dispatch itself stays non-dry-run only on explicit operator call.
 
 ---
 
