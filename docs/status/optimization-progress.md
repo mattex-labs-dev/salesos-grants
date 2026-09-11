@@ -34,6 +34,7 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 | T-043 | TESTING | 6 new tests: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare`, dispatch dry-run, `/health` | The read surfaces that every client depends on went from zero coverage to the full response shape |
 | T-043 | OBSERVABILITY | `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable | A corrupt state file fails a health probe instead of hiding until the next write; no state contents are exposed |
 | T-044 | RELIABILITY | Dispatch idempotency: `dispatchLog` in runtime state keyed by (hook, grant, closing date); failed sends are not recorded; `force: true` re-sends | A repeated dispatch no longer spams a webhook target — verified end-to-end (2nd dispatch = 0 posts), and a mutation check proves the test catches the regression |
+| T-045 | INFRASTRUCTURE | Catalog reload without a restart: `catalogSignature()` (mtime+size) checked per request behind a 2 s throttle; failed reloads keep the last good catalog and degrade `catalogState` in `/health` | A catalog correction is served without a restart, and a bad edit can no longer break a running instance |
 | Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
 
 ## In progress
@@ -46,9 +47,7 @@ consistent state.
 1. DNS-resolved IP/metadata-range blocking for webhooks (P2, **gated by HD-014** — Human asked to
    keep it blocked). The idempotency half of that item shipped in T-044; only the part that needs
    the host contract remains.
-2. Catalog reload without a restart (P3, only worth it once the host edits data at runtime —
-   also HD-014).
-3. Latency percentiles in the API (P3, deliberately deferred: no performance question yet, and
+2. Latency percentiles in the API (P3, deliberately deferred: no performance question yet, and
    the correlation id + `/health` already cover incident triage).
 
 ## Blocked / questions

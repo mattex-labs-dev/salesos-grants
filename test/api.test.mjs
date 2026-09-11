@@ -672,3 +672,105 @@ test('T-044: a second dispatch does not resend the same deadlines', async () => 
     target.close();
   }
 });
+
+/* --- T-045: the catalog reloads when the files change --- */
+
+/**
+ * The reload check is throttled (1 ms in these tests), so give the running
+ * server a moment to observe a filesystem change before asserting on it.
+ */
+function settle(ms = 10) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function withDataDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-grants-data-'));
+  const previousData = process.env.SALESOS_GRANTS_DATA_DIR;
+  const previousRefresh = process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS;
+  process.env.SALESOS_GRANTS_DATA_DIR = dir;
+  process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS = '1';
+  fs.mkdirSync(path.join(dir, 'grants'));
+  // One valid row to start from, so the server has something to serve.
+  const seed = { id: 'seed-grant', provider: 'Test', name: { sv: 'Frö', en: 'Seed' }, summary: { sv: 's', en: 's' }, type: 'national', geography: ['SE'], bestFor: { sv: 'b', en: 'b' }, watchFor: { sv: 'w', en: 'w' }, fitTags: ['test'], phase: 1, url: 'https://example.test/seed', sources: ['https://example.test/seed'], checkedOn: '2026-09-01', eligibility: [] };
+  fs.writeFileSync(path.join(dir, 'grants', 'seed.json'), JSON.stringify([seed]), 'utf8');
+  return Promise.resolve(fn(dir)).finally(() => {
+    if (previousData === undefined) delete process.env.SALESOS_GRANTS_DATA_DIR;
+    else process.env.SALESOS_GRANTS_DATA_DIR = previousData;
+    if (previousRefresh === undefined) delete process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS;
+    else process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS = previousRefresh;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+}
+
+function grantRow(id) {
+  return { id, provider: 'Test', name: { sv: id, en: id }, summary: { sv: 's', en: 's' }, type: 'national', geography: ['SE'], bestFor: { sv: 'b', en: 'b' }, watchFor: { sv: 'w', en: 'w' }, fitTags: ['test'], phase: 1, url: `https://example.test/${id}`, sources: [`https://example.test/${id}`], checkedOn: '2026-09-01', eligibility: [] };
+}
+
+test('T-045: an edited catalog is picked up without a restart', async () => {
+  await withDataDir(async (dir) => {
+    await withTempRuntime(async () => {
+      await withEphemeralServer({}, async (targetPort) => {
+        const before = JSON.parse((await get('/v1/grants', targetPort)).body);
+        assert.deepEqual(before.map((g) => g.id), ['seed-grant']);
+
+        fs.writeFileSync(path.join(dir, 'grants', 'extra.json'), JSON.stringify([grantRow('added-grant')]), 'utf8');
+        await settle();
+
+        const after = JSON.parse((await get('/v1/grants', targetPort)).body);
+        assert.deepEqual(
+          after.map((g) => g.id).sort(),
+          ['added-grant', 'seed-grant'],
+          'the new file is served by the running server, no restart',
+        );
+
+        fs.rmSync(path.join(dir, 'grants', 'extra.json'));
+        await settle();
+        const removed = JSON.parse((await get('/v1/grants', targetPort)).body);
+        assert.deepEqual(removed.map((g) => g.id), ['seed-grant']);
+      });
+    });
+  });
+});
+
+test('T-045: a catalog edit that fails validation does not take the service down', async () => {
+  await withDataDir(async (dir) => {
+    await withTempRuntime(async () => {
+      await withEphemeralServer({}, async (targetPort) => {
+        assert.equal(JSON.parse((await get('/v1/grants', targetPort)).body).length, 1);
+
+        // Duplicates an existing id: loadGrants() throws on it.
+        fs.writeFileSync(path.join(dir, 'grants', 'broken.json'), JSON.stringify([grantRow('seed-grant')]), 'utf8');
+        await settle();
+
+        const served = await get('/v1/grants', targetPort);
+        assert.equal(served.status, 200, 'the last good catalog keeps serving');
+        assert.deepEqual(JSON.parse(served.body).map((g) => g.id), ['seed-grant']);
+
+        const health = await get('/health', targetPort);
+        assert.equal(health.status, 503, 'the failure is visible to a health probe');
+        assert.equal(JSON.parse(health.body).catalogState, 'error');
+
+        fs.rmSync(path.join(dir, 'grants', 'broken.json'));
+        await settle();
+        const recovered = await get('/health', targetPort);
+        assert.equal(recovered.status, 200, 'and it clears once the file is fixed or gone');
+        assert.equal(JSON.parse(recovered.body).catalogState, 'ok');
+      });
+    });
+  });
+});
+
+test('T-045: SALESOS_GRANTS_CATALOG_REFRESH_MS=0 pins the catalog to boot time', async () => {
+  await withDataDir(async (dir) => {
+    await withTempRuntime(async () => {
+      process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS = '0';
+      await withEphemeralServer({}, async (targetPort) => {
+        const before = JSON.parse((await get('/v1/grants', targetPort)).body).length;
+        fs.writeFileSync(path.join(dir, 'grants', 'extra.json'), JSON.stringify([grantRow('added-grant')]), 'utf8');
+        await settle();
+        const after = JSON.parse((await get('/v1/grants', targetPort)).body);
+        assert.equal(after.length, before, 'a host that pins the catalog keeps the boot-time view');
+      });
+    });
+  });
+});

@@ -31,6 +31,28 @@ export function listGrantFiles(dataDir?: string): string[] {
     .sort();
 }
 
+/**
+ * Cheap fingerprint of the catalog files: name + mtime + size, no reads.
+ * Used to reload the catalog when a host edits `data/grants/*.json` without
+ * restarting the sidecar (T-045). Two writes inside the same filesystem mtime
+ * tick can look identical; a restart or a further edit still converges.
+ */
+export function catalogSignature(dataDir?: string): string {
+  const dir = path.join(dataDir ?? loadDataDir(), 'grants');
+  const files = listGrantFiles(dataDir);
+  const parts: string[] = [];
+  for (const file of files) {
+    try {
+      const st = fs.statSync(path.join(dir, file));
+      parts.push(`${file}:${st.mtimeMs}:${st.size}`);
+    } catch (error) {
+      // A file that disappears mid-scan is itself a change: fall back to name-only.
+      parts.push(`${file}:?`);
+    }
+  }
+  return parts.join('|');
+}
+
 /** Load and validate all grant entries from the catalog. */
 export function loadGrants(dataDir?: string): Grant[] {
   const dir = path.join(dataDir ?? loadDataDir(), 'grants');

@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadGrants, getGrant, validateGrant } from '../lib/catalog.js';
+import { catalogSignature, loadGrants, getGrant, validateGrant } from '../lib/catalog.js';
 
 const grants = loadGrants();
 
@@ -108,4 +108,35 @@ test('validator accepts set ops + strict eq values (boolean/string); numeric ops
     ],
   };
   assert.throws(() => validateGrant(badNumeric), /gte requires numeric value/);
+});
+
+/* --- T-045: catalog fingerprint --- */
+
+test('T-045: the catalog signature is stable until a file actually changes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-sig-'));
+  const previous = process.env.SALESOS_GRANTS_DATA_DIR;
+  process.env.SALESOS_GRANTS_DATA_DIR = dir;
+  try {
+    fs.mkdirSync(path.join(dir, 'grants'));
+    const file = path.join(dir, 'grants', 'a.json');
+    fs.writeFileSync(file, JSON.stringify([{ id: 'a' }]), 'utf8');
+
+    const first = catalogSignature();
+    assert.equal(catalogSignature(), first, 'an unchanged catalog does not trigger a reload');
+
+    fs.writeFileSync(file, JSON.stringify([{ id: 'a' }, { id: 'b' }]), 'utf8');
+    assert.notEqual(catalogSignature(), first, 'an edit is detected');
+
+    const edited = catalogSignature();
+    // Touch without changing content: mtime moves, the signature follows.
+    const when = new Date(Date.now() + 2_000);
+    fs.utimesSync(file, when, when);
+    assert.notEqual(catalogSignature(), edited, 'even a touch is detected');
+
+    assert.equal(catalogSignature(path.join(dir, 'nope')), '', 'a missing catalog has an empty signature');
+  } finally {
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_DATA_DIR;
+    else process.env.SALESOS_GRANTS_DATA_DIR = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

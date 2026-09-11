@@ -108,6 +108,7 @@ product scope.
 | T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
 | T-042 | Console empty state: create the first company profile | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: a packaged install ships no `data/companies`, so the console failed every company-scoped call. It now renders a create-profile form (POST `/v1/companies`) and continues into the normal flow. |
 | T-043 | HTTP-level tests for the read surfaces + a health probe that can fail | DONE | Arena | Human merge review | T-041 | — | `arena/01a08e1b-salesos-grants` | P3: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare` and the dispatch preview had no HTTP coverage; `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable. |
+| T-045 | Catalog reload without a restart | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: `createServer` read `data/grants/*.json` once, so a catalog correction needed a restart. The catalog is now fingerprinted (mtime+size) and reloaded on change; an edit that fails validation keeps the last good catalog and only shows `catalogState: error` in `/health`. |
 | T-044 | Webhook dispatch idempotency | DONE | Arena | Human merge review | T-040b | — | `arena/01a08e1b-salesos-grants` | P2: repeated dispatches posted the same deadlines every time. Each (hook, grant, closing date) is delivered once and recorded in `dispatchLog`; failed sends are not recorded and retry on the next run; `force: true` re-sends. DNS-resolved IP blocking stays gated by HD-014. |
 
 ---
@@ -610,6 +611,34 @@ product scope.
   - [ ] DNS-resolved IP/metadata blocking — deliberately not done here (HD-014, `keep_waiting`).
 
 ---
+
+---
+
+### T-045 — Catalog reload without a restart
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** `createServer` loaded `data/grants/*.json` once, so any catalog correction — the thing the
+  freshness report exists to trigger — needed a full restart of the sidecar.
+- **Implementation:**
+  - `src/catalog.ts`: `catalogSignature()` fingerprints the grant files (name + mtime + size), no
+    reads, so the check is cheap enough to run per request behind a throttle.
+  - `src/api/server.ts`: `refreshCatalog()` re-loads when the signature changes, at most every
+    `SALESOS_GRANTS_CATALOG_REFRESH_MS` ms (default 2000, `0` pins the catalog to boot time).
+    A reload that fails validation keeps the **last good catalog**, sets `catalogState: 'error'`
+    and logs the reason once — an edit must never take the running service down. The bad signature
+    is consumed, so removing or fixing the file clears the error on the next check.
+  - `/health` reports `catalogState` alongside `runtimeState`.
+- **Acceptance criteria:**
+  - [x] A file added while the server runs is served on the next request; removing it rolls back.
+    Evidence: `test/api.test.mjs` T-045 case 1 (temp `SALESOS_GRANTS_DATA_DIR`).
+  - [x] A duplicate-id edit keeps serving 200 from the last good catalog, turns `/health` into 503
+    with `catalogState: error`, and recovers when the file is removed. Evidence: case 2.
+  - [x] `SALESOS_GRANTS_CATALOG_REFRESH_MS=0` restores the boot-time behaviour. Evidence: case 3.
+  - [x] The signature is unchanged by an idle read and is empty for a missing catalog.
+    Evidence: `test/catalog.test.mjs` T-045 case.
+  - [x] Build clean; `npm test` **187 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York (5 consecutive clean runs — the throttled check has a settle delay in the
+    tests, not a sleep in production code).
 
 ---
 

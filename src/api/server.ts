@@ -8,7 +8,7 @@ import {
   PipelineStatus,
   pick,
 } from '../types';
-import { loadGrants, getGrant } from '../catalog';
+import { catalogSignature, loadGrants, getGrant } from '../catalog';
 import { matchGrants } from '../engine/match';
 import { computeUrgency } from '../engine/deadlines';
 import { generateDraft } from '../application/draft';
@@ -283,11 +283,77 @@ function requireCompany(id: string | undefined): CompanyProfile {
 
 const PIPELINE_SET = new Set<string>(PIPELINE_STATUSES);
 
+/**
+ * How often the catalog files are fingerprinted for changes (T-045). A host that
+ * edits `data/grants/*.json` used to need a full restart to see the change; the
+ * sidecar now picks it up on the next request after the interval.
+ *
+ * Set `SALESOS_GRANTS_CATALOG_REFRESH_MS=0` to pin the catalog to the one loaded
+ * at boot (the pre-T-045 behaviour); values are clamped to 0–60000 ms and a
+ * non-numeric value falls back to the default.
+ */
+export const DEFAULT_CATALOG_REFRESH_MS = 2_000;
+
+export function resolveCatalogRefreshMs(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_CATALOG_REFRESH_MS;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_CATALOG_REFRESH_MS;
+  return Math.min(parsed, 60_000);
+}
+
 /** Create (but do not start) the standalone HTTP API + console server. */
 export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
   const cors = corsHeaders(cfg);
-  const grants = loadGrants();
+  const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
+  let grants = loadGrants();
+  let loadedSignature = catalogSignature();
+  /** 'error' means the newest files failed validation and the last good catalog is still served. */
+  let catalogState: 'ok' | 'error' = 'ok';
+  let lastCatalogError = '';
+  let lastCatalogCheck = Date.now();
+
+  /**
+   * Reload when the grant files change. A reload that fails validation keeps the
+   * previous catalog and only degrades `catalogState` — an edit must never take
+   * the running service down.
+   */
+  function refreshCatalog(): void {
+    if (refreshIntervalMs === 0) return;
+    const now = Date.now();
+    if (now - lastCatalogCheck < refreshIntervalMs) return;
+    lastCatalogCheck = now;
+    let signature: string;
+    try {
+      signature = catalogSignature();
+    } catch {
+      return; // Unreadable right now (e.g. the directory is being replaced); retry later.
+    }
+    if (signature === loadedSignature) return;
+    try {
+      grants = loadGrants();
+      loadedSignature = signature;
+      catalogState = 'ok';
+      lastCatalogError = '';
+    } catch (err) {
+      // Consume this signature either way: otherwise removing the bad file would
+      // restore an already-seen signature and the error would stick forever.
+      loadedSignature = signature;
+      catalogState = 'error';
+      const message = (err as Error).message;
+      if (message !== lastCatalogError) {
+        lastCatalogError = message;
+        logLine(buildLogLine({
+          level: 'error',
+          method: 'RELOAD',
+          path: 'catalog',
+          status: 500,
+          durationMs: 0,
+          message,
+        }));
+      }
+    }
+  }
 
   function json(res: http.ServerResponse, status: number, body: unknown): void {
     const data = JSON.stringify(body, null, 2);
@@ -310,6 +376,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    refreshCatalog();
     const method = req.method ?? 'GET';
     const p = url.pathname;
     const now = parseNow(url);
@@ -356,10 +423,11 @@ export function createServer(options: ServerOptions = {}): http.Server {
         } catch {
           runtimeState = 'error';
         }
-        json(res, runtimeState === 'ok' ? 200 : 503, {
-          ok: runtimeState === 'ok',
+        json(res, runtimeState === 'ok' && catalogState === 'ok' ? 200 : 503, {
+          ok: runtimeState === 'ok' && catalogState === 'ok',
           service: 'salesos-grants',
           runtimeState,
+          catalogState,
           grants: grants.length,
           companies,
           applications,

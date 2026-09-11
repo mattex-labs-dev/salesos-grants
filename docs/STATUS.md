@@ -20,6 +20,15 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (evening, fourth pass) — T-045: the catalog reloads without a restart
+
+| Item | State |
+|---|---|
+| **T-045 (P3)** | `createServer` läste `data/grants/*.json` en gång, så varje katalogrättning krävde omstart. Katalogen fingeravtrycks nu (namn + mtime + storlek, inga filläsningar) och läses om när filerna ändras — högst var `SALESOS_GRANTS_CATALOG_REFRESH_MS` ms (standard 2000, `0` låser till starttillfället). |
+| Felsäkerhet | En redigering som **inte** klarar valideringen behåller förra fungerande katalog, loggar orsaken en gång och visas som `catalogState: error` i `/health` (503). En redigering kan alltså aldrig ta ner en körande instans. |
+| Verifiering | 4 nya tester (3 API med temporär `SALESOS_GRANTS_DATA_DIR` + 1 enhetstest för signaturen). 5 körningar i rad gröna — throttle-kontrollen har en kort settle-fördröjning i testen, inte i produktionskoden. |
+| Suite | `npm test` **187 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
 ## 2026-09-11 (evening, third pass) — T-044: webhook dispatch is idempotent
 
 | Item | State |

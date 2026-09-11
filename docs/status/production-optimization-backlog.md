@@ -72,11 +72,13 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   appears; the correlation id plus `/health` already cover incident triage.
 
 ### P3 — Catalog is loaded once per server instance
-- **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** DISCOVERED
-- **Problem:** `createServer` calls `loadGrants()` once; catalog corrections require a restart.
+- **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** RESOLVED (T-045, 2026-09-11)
+- **Problem:** `createServer` called `loadGrants()` once; catalog corrections required a restart.
 - **Evidence:** `src/api/server.ts` `const grants = loadGrants();`.
-- **Recommended action:** mtime-checked reload (or an explicit `POST /v1/admin/reload` behind the
-  API key). Only worth it once the host actually edits data at runtime (HD-014).
+- **Resolved:** `catalogSignature()` (name + mtime + size, no reads) is checked on request behind a
+  `SALESOS_GRANTS_CATALOG_REFRESH_MS` throttle (default 2000 ms, `0` pins to boot). A reload that
+  fails validation keeps the last good catalog and only degrades `catalogState` in `/health`, so an
+  edit can never take the service down. No admin endpoint, no restart, no new dependency.
 
 ### P3 — Brand/UI drift between `branding/` and `web/`
 - **Area:** UX · **Status:** BLOCKED on D-04
