@@ -23,9 +23,9 @@ const exampleSme = JSON.parse(
 let server;
 let port;
 
-const get = (path, targetPort = port) =>
+const get = (path, targetPort = port, extraHeaders = {}) =>
   new Promise((resolve, reject) => {
-    http.get({ host: '127.0.0.1', port: targetPort, path }, (res) => {
+    http.get({ host: '127.0.0.1', port: targetPort, path, headers: extraHeaders }, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));
       res.on('end', () => resolve({ status: res.statusCode, body: data, headers: res.headers }));
@@ -773,4 +773,54 @@ test('T-045: SALESOS_GRANTS_CATALOG_REFRESH_MS=0 pins the catalog to boot time',
       });
     });
   });
+});
+
+/* --- T-046: request metrics --- */
+
+test('T-046: /v1/metrics reports per-route latency without leaking identifiers', async () => {
+  await withEphemeralServer({}, async (targetPort) => {
+    await get('/v1/grants', targetPort);
+    await get('/v1/grants', targetPort);
+    await get(`/v1/orchestrate?companyId=example-sme`, targetPort);
+    await get('/v1/applications/app-does-not-exist', targetPort); // 404, still measured
+    await get('/health', targetPort);
+
+    const snapshot = JSON.parse((await get('/v1/metrics', targetPort)).body);
+    assert.equal(snapshot.service, 'salesos-grants');
+    assert.ok(snapshot.uptimeSeconds >= 0);
+    assert.ok(snapshot.requests >= 5, 'every finished request is counted');
+
+    const byRoute = new Map(snapshot.routes.map((r) => [r.route, r]));
+    assert.equal(byRoute.get('/v1/grants').count, 2);
+    assert.equal(byRoute.get('/v1/orchestrate').count, 1);
+    assert.ok(byRoute.get('/v1/applications/*'), 'the id is collapsed, not used as a label');
+    for (const route of snapshot.routes) {
+      assert.equal(route.p95Ms >= route.p50Ms, true, `${route.route}: p95 >= p50`);
+      assert.ok(Number.isFinite(route.avgMs) && route.avgMs >= 0, `${route.route}: finite average`);
+      assert.equal(route.count >= route.errorCount, true);
+    }
+
+    // Nothing in the payload may carry a customer or application identifier.
+    const serialized = JSON.stringify(snapshot);
+    assert.equal(serialized.includes('example-sme'), false, 'no companyId in metrics');
+    assert.equal(serialized.includes('app-does-not-exist'), false, 'no application id in metrics');
+  });
+});
+
+test('T-046: /v1/metrics follows the same API-key rule as the rest of /v1', async () => {
+  const previous = process.env.SALESOS_GRANTS_API_KEY;
+  process.env.SALESOS_GRANTS_API_KEY = 'metrics-secret';
+  try {
+    await withEphemeralServer({}, async (targetPort) => {
+      const denied = await get('/v1/metrics', targetPort);
+      assert.equal(denied.status, 401);
+
+      const allowed = await get('/v1/metrics', targetPort, { 'x-api-key': 'metrics-secret' });
+      assert.equal(allowed.status, 200);
+      assert.equal(JSON.parse(allowed.body).service, 'salesos-grants');
+    });
+  } finally {
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_API_KEY;
+    else process.env.SALESOS_GRANTS_API_KEY = previous;
+  }
 });

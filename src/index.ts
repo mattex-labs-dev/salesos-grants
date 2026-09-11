@@ -36,3 +36,12 @@ export {
   newId,
 } from './persist';
 export { createServer, startServer, ServerOptions } from './api/server';
+export {
+  createMetrics,
+  percentile,
+  routeLabel,
+  RESERVOIR_SIZE,
+  Metrics,
+  MetricsSnapshot,
+  RouteMetrics,
+} from './api/metrics';

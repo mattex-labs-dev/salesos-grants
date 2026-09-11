@@ -68,8 +68,13 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   metrics and `/health` did not report whether the runtime state is readable.
 - **Resolved:** `/health` reports `runtimeState: ok|error` and answers **503** when the state file
   is unreadable, without leaking contents (6 tests in `test/api.test.mjs`).
-- **Remaining:** duration percentiles — deliberately parked until a real performance question
-  appears; the correlation id plus `/health` already cover incident triage.
+- **Resolved (T-046, 2026-09-11):** `GET /v1/metrics` reports per-route count, 5xx count and
+  latency (`avgMs`, `maxMs`, `p50Ms`, `p95Ms`) from a bounded in-memory reservoir (200 samples per
+  route, at most 100 route labels). Route labels are coarse (`/v1/<resource>` or `/v1/<resource>/*`)
+  so no identifier can leak, and the endpoint follows the same `x-api-key` rule as the rest of
+  `/v1`. Nothing is persisted and no dependency was added.
+- **Deliberately not done:** persistence and histograms across restarts, and an external
+  metrics/OTLP exporter. Neither earns its keep until something consumes the numbers.
 
 ### P3 — Catalog is loaded once per server instance
 - **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** RESOLVED (T-045, 2026-09-11)

@@ -20,6 +20,16 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (evening, fifth pass) — T-046: request metrics
+
+| Item | State |
+|---|---|
+| **T-046 (P3)** | Korrelations-id:t svarar på *vad hände med det här anropet* och `/health` på *kan tjänsten köra* — inget svarade på *är den långsam, och var*. `GET /v1/metrics` ger nu per rutt: `count`, `errorCount` (bara 5xx), `avgMs`, `maxMs`, `p50Ms`, `p95Ms`. |
+| Integritet & minne | Ruttetiketter är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`), så ett företags- eller ansöknings-id kan aldrig hamna i mätvärden. p95 beräknas över de senaste 200 proverna per rutt och ruttkartan är cappad till 100 etiketter med en `*`-hink för övriga — en flod av okända sökvägar kan inte växa minnet. |
+| Åtkomst | Samma `x-api-key`-regel som övriga `/v1/*`. Värdena ligger i minnet och nollas vid omstart; inget skrivs till runtime-state och ingen ny beroende tillkom. |
+| Verifiering | 7 nya tester (enhet + API). Manuell körning: 40 anrop mot `/v1/grants` → `avgMs 0.83`, `p95Ms 1`; 5 mot `/v1/orchestrate` → `avgMs 6.2`, `p95Ms 12`. |
+| Suite | `npm test` **195 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
 ## 2026-09-11 (evening, fourth pass) — T-045: the catalog reloads without a restart
 
 | Item | State |

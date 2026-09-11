@@ -108,6 +108,7 @@ product scope.
 | T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
 | T-042 | Console empty state: create the first company profile | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: a packaged install ships no `data/companies`, so the console failed every company-scoped call. It now renders a create-profile form (POST `/v1/companies`) and continues into the normal flow. |
 | T-043 | HTTP-level tests for the read surfaces + a health probe that can fail | DONE | Arena | Human merge review | T-041 | — | `arena/01a08e1b-salesos-grants` | P3: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare` and the dispatch preview had no HTTP coverage; `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable. |
+| T-046 | Request metrics for latency and volume | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: the correlation id answers "what happened to this request" and `/health` answers "can it run", but nothing answered "is it slow, and where". `GET /v1/metrics` now reports per-route count/error/latency percentiles from a bounded in-memory reservoir, with no identifiers in route labels. |
 | T-045 | Catalog reload without a restart | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: `createServer` read `data/grants/*.json` once, so a catalog correction needed a restart. The catalog is now fingerprinted (mtime+size) and reloaded on change; an edit that fails validation keeps the last good catalog and only shows `catalogState: error` in `/health`. |
 | T-044 | Webhook dispatch idempotency | DONE | Arena | Human merge review | T-040b | — | `arena/01a08e1b-salesos-grants` | P2: repeated dispatches posted the same deadlines every time. Each (hook, grant, closing date) is delivered once and recorded in `dispatchLog`; failed sends are not recorded and retry on the next run; `force: true` re-sends. DNS-resolved IP blocking stays gated by HD-014. |
 
@@ -639,6 +640,34 @@ product scope.
   - [x] Build clean; `npm test` **187 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
     and America/New_York (5 consecutive clean runs — the throttled check has a settle delay in the
     tests, not a sleep in production code).
+
+---
+
+### T-046 — Request metrics for latency and volume
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the correlation id (T-041) answers "what happened to this request" and `/health` (T-043)
+  answers "can the service run"; nothing answered "is it slow, and where". The backlog asked for
+  duration percentiles "only if a real performance question appears" — the `/v1/orchestrate` call
+  fans out into seven agents, so the question is real enough to want an answer on hand.
+- **Implementation (`src/api/metrics.ts`, no new dependency):**
+  - `createMetrics()` records `routeLabel(path) → duration/status` on `res.finish`, so every exit
+    path is measured, including errors and static files.
+  - `routeLabel()` keeps at most two path segments (`/v1/applications/app-1` → `/v1/applications/*`),
+    so a company or application id can never end up in a metric label.
+  - Percentiles come from a bounded reservoir (200 samples/route) and the route map is capped at
+    100 labels with an `*` overflow bucket, so a flood of unknown paths cannot grow memory.
+  - `GET /v1/metrics` sits behind the same `x-api-key` rule as the rest of `/v1`. Values are
+    in-process and in-memory: they reset on restart and are never written to runtime state.
+- **Acceptance criteria:**
+  - [x] Per-route `count`, `errorCount` (5xx only), `avgMs`, `maxMs`, `p50Ms`, `p95Ms`.
+    Evidence: `test/metrics.test.mjs` and `test/api.test.mjs` T-046 case 1.
+  - [x] No identifier leaks into the payload (asserted by searching the serialized snapshot for the
+    company id and the application id used in the test).
+  - [x] `/v1/metrics` is 401 without the key and 200 with it. Evidence: T-046 case 2.
+  - [x] Bounded memory: reservoir capped at 200 samples, route map capped at 100 labels.
+  - [x] Build clean; `npm test` **195 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
 
 ---
 

@@ -40,6 +40,7 @@ import {
   upsertWebhook,
 } from '../persist';
 import { resolveStatic, sendFile } from './static';
+import { createMetrics, routeLabel } from './metrics';
 import { validateProfileShape } from '../profile';
 
 export interface ServerOptions {
@@ -305,6 +306,7 @@ export function resolveCatalogRefreshMs(raw: string | undefined): number {
 export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
   const cors = corsHeaders(cfg);
+  const metrics = createMetrics();
   const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
   let grants = loadGrants();
   let loadedSignature = catalogSignature();
@@ -400,6 +402,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
 
+      // Latency/volume metrics (T-046). In-process and in-memory only, behind the
+      // same shared secret as the rest of /v1. Route labels carry no identifiers.
+      res.on('finish', () => {
+        metrics.record(routeLabel(p), Date.now() - startedAt, res.statusCode);
+      });
+
       // Optional shared secret (HD-007): enforced on /v1/* when configured; / and /health stay open.
       if (cfg.apiKey && p.startsWith('/v1')) {
         const presented = req.headers['x-api-key'];
@@ -410,6 +418,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
         }
       }
 
+      if (method === 'GET' && p === '/v1/metrics') {
+        json(res, 200, metrics.snapshot());
+        return;
+      }
       if (method === 'GET' && p === '/health') {
         // Report the dependency the service actually has: the local runtime
         // state file. A corrupt file must show up here — and as a 503 for any

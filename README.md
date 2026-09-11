@@ -93,6 +93,7 @@ generiskt fel (T-042).
 | Metod | Sökväg | Beskrivning |
 |---|---|---|
 | GET | `/` | Agentkonsol (SPA) |
+| GET | `/v1/metrics` | Latens och volym per rutt (`count`, `avgMs`, `maxMs`, `p50Ms`, `p95Ms`) — i minnet, inga id:n i etiketterna |
 | GET | `/health` | Status + antal bidrag, företag, agenter + `runtimeState: ok\|error` och `catalogState: ok\|error` (`503` om någon av dem inte går att läsa) |
 | GET | `/v1/grants?lang=sv&type=eu&q=` | Lista (typ + fritext) |
 | GET | `/v1/grants/:id?lang=en` | Ett bidrag i fullständig form + urgency |
@@ -124,6 +125,7 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 - Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
 - Korrelations-id (T-041): varje svar bär `x-request-id`. Skickar klienten med ett eget (enkelt token, 1–64 tecken) återanvänds det; annars genereras ett. Samma id står i loggrader → ett kundärende kan matchas mot en loggrad.
 - Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll).
+- Mätvärden (T-046): `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Etiketterna är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`) och kan därför aldrig innehålla kund-id. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
 - Katalogomladdning (T-045): `data/grants/*.json` läses om när filerna ändras (mtime+storlek, kontrollintervall `SALESOS_GRANTS_CATALOG_REFRESH_MS`, standard 2000 ms, `0` = lås katalogen till starttillfället). En redigering som **inte** klarar valideringen behåller förra fungerande katalog och syns som `catalogState: error` i `/health` — tjänsten går aldrig ner av en redigering.
 - Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
