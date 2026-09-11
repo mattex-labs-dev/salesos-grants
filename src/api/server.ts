@@ -1,5 +1,6 @@
 import * as http from 'http';
 import { URL } from 'url';
+import { createHash, timingSafeEqual } from 'crypto';
 import {
   ApplicationRecord,
   CompanyProfile,
@@ -19,6 +20,7 @@ import { learnWeights } from '../engine/outcomes';
 import { toIcs } from '../engine/ics';
 import { defaultChecklist } from '../engine/checklist';
 import { previewDispatch, fireDispatch } from '../engine/dispatch';
+import { DEFAULT_STALE_AFTER_DAYS, catalogFreshness } from '../engine/freshness';
 import { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from '../agents';
 import {
   deleteApplication,
@@ -36,6 +38,7 @@ import {
   upsertWebhook,
 } from '../persist';
 import { resolveStatic, sendFile } from './static';
+import { validateProfileShape } from '../profile';
 
 export interface ServerOptions {
   port?: number;
@@ -50,6 +53,40 @@ export interface ServerOptions {
 
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+
+/**
+ * Minimal structured logging (T-040).
+ *
+ * Until now the API emitted nothing: a 500 (for example an unreadable runtime
+ * state file) was visible only to the caller, never in the service log, so the
+ * failure could not be diagnosed after the fact. Only *server-side* failures
+ * are logged; 4xx are expected client behaviour and stay silent to avoid noise.
+ * Set `SALESOS_GRANTS_REQUEST_LOG=1` to log a line per request as well.
+ */
+export interface LogLine {
+  level: 'error' | 'info';
+  ts: string;
+  service: 'salesos-grants';
+  method?: string;
+  path?: string;
+  status?: number;
+  durationMs?: number;
+  message?: string;
+}
+
+export function buildLogLine(fields: Omit<LogLine, 'service' | 'ts'> & { ts?: string }): LogLine {
+  const { ts, ...rest } = fields;
+  return { ...rest, ts: ts ?? new Date().toISOString(), service: 'salesos-grants' };
+}
+
+export function logLine(line: LogLine): void {
+  const stream = line.level === 'error' ? process.stderr : process.stdout;
+  stream.write(`${JSON.stringify(line)}\n`);
+}
+
+function requestLoggingEnabled(): boolean {
+  return process.env.SALESOS_GRANTS_REQUEST_LOG === '1';
+}
 
 export interface ResolvedServerConfig {
   corsOrigin: string;
@@ -133,6 +170,8 @@ function requireProfile(input: unknown): CompanyProfile {
   if (typeof c.id !== 'string' || c.id === '' || typeof c.name !== 'string' || c.name === '' || typeof c.country !== 'string' || c.country === '') {
     throw Object.assign(new Error('company profile requires non-empty string id, name and country'), { status: 400 });
   }
+  // T-040: a mistyped figure would silently degrade to `unknown` in every rule.
+  validateProfileShape(c);
   return c;
 }
 
@@ -163,6 +202,34 @@ function parseNow(url: URL): Date {
     if (!Number.isNaN(d.getTime())) return d;
   }
   return new Date();
+}
+
+/**
+ * Read a bounded positive-integer query parameter (`days`).
+ *
+ * Previously `?days=abc` produced `NaN`, which silently compared false against
+ * every countdown and returned an empty 200 list — a client typo looked exactly
+ * like "no deadlines". Fail loudly with 400 instead (T-010 validation stance).
+ */
+function parseDays(url: URL, fallback: number, max = 3650): number {
+  const raw = url.searchParams.get('days');
+  if (raw === null || raw === '') return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw Object.assign(new Error(`days must be a positive integer (got '${raw}')`), { status: 400 });
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 1 || value > max) {
+    throw Object.assign(new Error(`days must be between 1 and ${max} (got '${raw}')`), { status: 400 });
+  }
+  return value;
+}
+
+/** Constant-time comparison of the shared secret (length-independent). */
+export function apiKeyMatches(provided: string | undefined, expected: string): boolean {
+  if (typeof provided !== 'string') return false;
+  const a = createHash('sha256').update(provided, 'utf8').digest();
+  const b = createHash('sha256').update(expected, 'utf8').digest();
+  return timingSafeEqual(a, b);
 }
 
 function requireCompany(id: string | undefined): CompanyProfile {
@@ -204,6 +271,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
     const method = req.method ?? 'GET';
     const p = url.pathname;
     const now = parseNow(url);
+    const startedAt = Date.now();
+    const verbose = requestLoggingEnabled();
 
     try {
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
@@ -212,12 +281,17 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'OPTIONS') {
         res.writeHead(204, cors);
         res.end();
+        if (verbose) {
+          logLine(buildLogLine({ level: 'info', method, path: p, status: 204, durationMs: Date.now() - startedAt }));
+        }
         return;
       }
 
       // Optional shared secret (HD-007): enforced on /v1/* when configured; / and /health stay open.
       if (cfg.apiKey && p.startsWith('/v1')) {
-        if (req.headers['x-api-key'] !== cfg.apiKey) {
+        const presented = req.headers['x-api-key'];
+        const provided = Array.isArray(presented) ? presented[0] : presented;
+        if (!apiKeyMatches(provided, cfg.apiKey)) {
           json(res, 401, { error: 'missing or invalid x-api-key' });
           return;
         }
@@ -305,8 +379,11 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         const id = companyMatch[1];
+        // T-040: validate before persisting — a bad figure would otherwise be
+        // stored and quietly turn every dependent rule into `unknown`.
+        validateProfileShape({ ...body, id, name: body.name ?? id });
         const merged = updateCompany(id, (current) => ({
-          ...(current ?? { id, name: body.name, country: body.country ?? 'SE' }),
+          ...(current ?? { id, name: body.name ?? id, country: body.country ?? 'SE' }),
           ...body,
           id,
         }));
@@ -319,6 +396,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'id, name and country are required' });
           return;
         }
+        validateProfileShape(body);
         json(res, 201, upsertCompany(body));
         return;
       }
@@ -399,7 +477,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
 
       if (method === 'GET' && p === '/v1/reminders') {
-        const maxDays = Number(url.searchParams.get('days') ?? 45);
+        const maxDays = parseDays(url, 45);
         const includeClosed = url.searchParams.get('closed') === '1';
         json(res, 200, listDeadlines(grants, lang, { maxDays, includeClosed, now }));
         return;
@@ -505,14 +583,22 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       if (method === 'POST' && p === '/v1/webhooks') {
         const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
-        if (!body.url) {
-          json(res, 400, { error: 'url is required' });
+        // Scheme check only: a webhook is an HTTP callback, so anything else
+        // (file:, ftp:, data:) can never be a legitimate target. Host/IP policy
+        // (SSRF) stays with T-032/HD-014 — it needs a deployment decision.
+        if (!body.url || !/^https?:\/\//i.test(body.url)) {
+          json(res, 400, { error: 'url must be an absolute http(s) URL' });
+          return;
+        }
+        const thresholdDays = body.thresholdDays ?? 14;
+        if (!Number.isInteger(thresholdDays) || thresholdDays < 1 || thresholdDays > 365) {
+          json(res, 400, { error: 'thresholdDays must be an integer between 1 and 365' });
           return;
         }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
           url: body.url,
-          thresholdDays: body.thresholdDays ?? 14,
+          thresholdDays,
           createdAt: new Date().toISOString(),
         }));
         return;
@@ -534,8 +620,13 @@ export function createServer(options: ServerOptions = {}): http.Server {
         json(res, 200, aidHeadroom(company, listApplications()));
         return;
       }
+      if (method === 'GET' && p === '/v1/freshness') {
+        json(res, 200, catalogFreshness(grants, now, parseDays(url, DEFAULT_STALE_AFTER_DAYS)));
+        return;
+      }
+
       if (method === 'GET' && (p === '/v1/calendar.ics' || p === '/v1/calendar')) {
-        const maxDays = Number(url.searchParams.get('days') ?? 45);
+        const maxDays = parseDays(url, 45);
         const body = toIcs(listDeadlines(grants, lang, { maxDays, now }), lang, now);
         res.writeHead(200, {
           'Content-Type': 'text/calendar; charset=utf-8',
@@ -582,13 +673,33 @@ export function createServer(options: ServerOptions = {}): http.Server {
         const file = resolveStatic(p);
         if (file) {
           sendFile(res, file);
+          if (verbose) {
+            logLine(buildLogLine({ level: 'info', method, path: p, status: 200, durationMs: Date.now() - startedAt }));
+          }
           return;
         }
       }
 
       json(res, 404, { error: 'not found', path: p });
+      if (verbose) {
+        logLine(buildLogLine({ level: 'info', method, path: p, status: 404, durationMs: Date.now() - startedAt }));
+      }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
+      // Server-side failures must be diagnosable after the fact; client errors
+      // (4xx) are expected and would only be noise.
+      if (status >= 500) {
+        logLine(buildLogLine({
+          level: 'error',
+          method,
+          path: p,
+          status,
+          durationMs: Date.now() - startedAt,
+          message: (err as Error).message,
+        }));
+      } else if (verbose) {
+        logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt }));
+      }
       json(res, status, { error: (err as Error).message });
     }
   });

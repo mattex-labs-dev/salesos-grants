@@ -1,5 +1,9 @@
 # September watchlist — non-selected opportunities (T-027)
 
+> **Status:** HISTORICAL (point-in-time research)
+> Retained for context only. These are **not** active catalog rows; every item needs a fresh
+> primary-source check and a new `HD-` decision before it can be encoded.
+
 _Date checked: 2026-09-07_
 
 _Scope: docs-only watchlist. No active grant rows, no `data/grants/**` changes._

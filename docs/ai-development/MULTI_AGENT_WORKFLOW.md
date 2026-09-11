@@ -1,5 +1,8 @@
 # Multi-agent workflow — `salesos-grants`
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11
+
 How work moves from idea to `main` with five roles (Arena, OpenClaw, OpenCode, Codex, Human).
 Roles and hard rules are defined in `AGENTS.md`; this file is the *procedure*.
 

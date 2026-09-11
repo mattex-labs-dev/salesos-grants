@@ -1,5 +1,9 @@
 # SalesOS Grants — Brand & UI Guide
 
+> **Documentation status:** REQUIRES VERIFICATION (design intent, not applied)
+> **Reviewed:** 2026-09-11 — `web/styles.css` ships a different palette (pine `#16382c` /
+> gold `#c4a35a`). Alignment is pending decision `D-04` and the host-shell answer (HD-014).
+
 **Tagline:** Find. Qualify. Win.
 
 A focused grants workspace for discovery, qualification, applications and pipeline control.

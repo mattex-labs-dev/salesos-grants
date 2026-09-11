@@ -58,6 +58,8 @@
     'watch.title': { sv: 'Ansökningsfönster och deadlines', en: 'Application windows and deadlines' },
     'watch.lead': { sv: 'Öppna utlysningar sorterade efter dagar kvar. Återkommande program flaggas när omgången stängt.', en: 'Open calls sorted by days left. Recurring programmes are flagged when a round has closed.' },
     'days': { sv: 'Visa fönster inom', en: 'Show windows within' },
+    'freshness': { sv: 'Katalogvård', en: 'Catalog care' },
+    'freshness.ok': { sv: 'Katalogen är uppdaterad.', en: 'The catalog is up to date.' },
     'pipe.kicker': { sv: 'Pipen', en: 'Pipeline' },
     'pipe.title': { sv: 'Ansökningar per status', en: 'Applications by status' },
     'pipe.lead': { sv: 'Från identifierad till beviljad. En rad per företag × bidrag.', en: 'From identified to awarded. One row per company × grant.' },
@@ -126,7 +128,7 @@
     lang: store('grants.lang', 'sv') === 'en' ? 'en' : 'sv',
     view: 'home',
     id: '',
-    companyId: store('grants.company', 'formkok'),
+    companyId: store('grants.company', ''),
     companies: [],
     grants: [],
     stats: null,
@@ -136,6 +138,7 @@
     applications: [],
     selectedGrant: null,
     draftMd: '',
+    freshness: null,
     q: '',
     type: '',
     statusFilter: '',
@@ -468,9 +471,20 @@
       </section>`).join('')}</div>`;
   }
 
+  function freshnessBar(f) {
+    if (!f) return '';
+    if (!f.rows.length) return `<p class="card">${esc(T('freshness'))}: ${esc(T('freshness.ok'))}</p>`;
+    const worst = f.rows.filter((r) => r.dead).length;
+    const text = state.lang === 'sv'
+      ? `${f.rows.length} av ${f.grants} poster behöver granskas (${worst} stängda engångsutlysningar, ${f.closed.length} stängda fönster).`
+      : `${f.rows.length} of ${f.grants} entries need review (${worst} closed one-off calls, ${f.closed.length} closed windows).`;
+    return `<p class="card"><strong>${esc(T('freshness'))}</strong> — ${esc(text)}</p>`;
+  }
+
   function renderWatch() {
     const rows = state.reminders;
     return `${pageHead(T('watch.kicker'), T('watch.title'), T('watch.lead'))}
+      ${freshnessBar(state.freshness)}
       <div class="filters">
         <span class="tiny">${T('days')}</span>
         ${[14, 30, 45, 90].map((d) => `<button class="chip${state.days === d ? ' on' : ''}" data-days="${d}">${d}d</button>`).join('')}
@@ -598,7 +612,12 @@
   }
 
   async function loadReminders() {
-    state.reminders = await api('/v1/reminders?days=' + state.days);
+    const [reminders, freshness] = await Promise.all([
+      api('/v1/reminders?days=' + state.days),
+      api('/v1/freshness').catch(() => null),
+    ]);
+    state.reminders = reminders;
+    state.freshness = freshness;
   }
 
   async function loadApps() {

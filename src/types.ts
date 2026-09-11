@@ -402,3 +402,38 @@ export interface OrchestrationResult {
   aid: AidHeadroom;
   weights: ScoreWeights;
 }
+
+/** One catalog row that needs an editorial review (catalog freshness, T-039). */
+export interface FreshnessRow {
+  grantId: string;
+  name: LocalizedText;
+  provider: string;
+  type: GrantType;
+  url: string;
+  /** ISO date the entry was last verified against its sources. */
+  checkedOn: string;
+  ageDays: number;
+  /** `checkedOn` is older than the configured threshold. */
+  stale: boolean;
+  /** The application window had already closed at the reported instant. */
+  windowClosed: boolean;
+  closesOn?: string;
+  recurring: boolean;
+  /** Closed and not recurring: the row cannot reopen without new source data. */
+  dead: boolean;
+  sources: number;
+}
+
+export interface FreshnessReport {
+  now: string;
+  grants: number;
+  staleAfterDays: number;
+  /** Rows needing attention, worst first (dead → closed → stale). */
+  rows: FreshnessRow[];
+  stale: FreshnessRow[];
+  closed: FreshnessRow[];
+  dead: FreshnessRow[];
+  /** Rows that are neither stale nor closed. */
+  healthy: number;
+  summary: LocalizedText;
+}

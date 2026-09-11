@@ -1,5 +1,8 @@
 # @salesos/grants — SalesOS Grants module
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 (T-038 closed-window handling, T-039 catalog freshness)
+
 **Svenska** | [English below](#english)
 
 Modul till SalesOS som hanterar **bidrag och ansökningar åt företag**: en kvalitetssäkrad
@@ -57,6 +60,7 @@ node lib/cli.js match data/companies/example-sme.json --lang sv
 node lib/cli.js draft data/companies/example-sme.json vinnova-innovativa-startups-2026 --lang en --out utkast.md
 node lib/cli.js briefing data/companies/example-sme.json --lang sv
 node lib/cli.js reminders --days 14
+node lib/cli.js freshness --days 90      # katalogposter att verifiera om
 ```
 
 Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bindande för testsviten), `nordic-spark` (komplett SMF-profil), `vastkust-industri` (större bolag).
@@ -92,6 +96,7 @@ Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okä
 | GET/POST | `/v1/draft` | `company`/`companyId` + `grantId` → markdown |
 | GET/POST | `/v1/orchestrate?companyId=` | Alla agenter i ett anrop |
 | GET | `/v1/reminders?days=14` | Öppna fönster inom N dagar; `closesOn` bär exakt katalogdatum |
+| GET | `/v1/freshness?days=90` | Katalogposter att verifiera om: stängda fönster, stängda engångsutlysningar, gamla `checkedOn` |
 | GET/PUT | `/v1/companies/:id` | Företagsprofil (seed + runtime) |
 | GET/POST/PATCH | `/v1/applications` | Pipeline per företag × bidrag |
 | GET | `/v1/briefing?companyId=` | Talbar lägesbild |
@@ -111,6 +116,8 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 
 - Felkoder: felaktig JSON → `400`, icke-objekt-body eller ofullständig `company`-profil (`id`/`name`/`country`) → `400`, okänt `lang` → `400` på `/v1/*` (konsolens `/` behåller sv-fallback), saknad/fel `x-api-key` → `401`, okänt bidrag/företag → `404`, för stor body → `413`.
 - Body-gräns: 1 MiB som standard, via `SALESOS_GRANTS_MAX_BODY_BYTES` (byte).
+- Profilvalidering (T-040): `company`-profiler och `PUT/POST /v1/companies` valideras till formen — fel typ på nyckeltal (t.ex. `"8"` i stället för `8`) ger `400` i stället för att lagras och tyst försämra varje regel till `unknown`. Okända fält släpps igenom.
+- Loggning (T-040): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
@@ -153,7 +160,9 @@ enkelpråkiga där `lang` valts.
 - Okända värden (t.ex. omsättning) ger status **needs-review** — aldrig tyst godkänt.
   `unknownSoftRules` berättar hur många mjuka krav som är oprövade.
 - Hard-regel ej uppfylld → **ineligible**. Soft-regel ej uppfylld → **conditional**.
-- Poäng 0–100 baseras på taggöverlapp + regelresultat; sortering på status, fas, poäng.
+- Poäng 0–100 baseras på taggöverlapp + regelresultat.
+- **Sortering (T-038):** status → **fönsterstatus** (`öppet/löpande` → `öppnar senare` → `stängt`) → fas → poäng. Ett stängt fönster kan inte sökas, så det rangordnas alltid under bidrag som går att skicka i dag.
+- Rekommendationstexten följer fönstret: öppet → ”Sök – kraven är uppfyllda.”, öppnar senare → ”Förbered ansökan – kraven är uppfyllda.”, **stängt → ”Behörig, men ansökningsfönstret är stängt – kan inte sökas just nu.”** Nästa steg föreslår aldrig utkast eller pipeline för en stängd utlysning.
 - `recommendation` renderas **per språk** — `sv` och `en` är varsin riktig text.
 - Resultatet innehåller **följdfrågor** att ställa till företaget — perfekt för
   SalesOS-uppgifter och kunddialog.
@@ -182,6 +191,29 @@ Validatorn avvisar även null/array i objektblock, icke-ändliga eller omvända 
 varaktighetsintervall, omöjliga/omvända kalenderdatum, okända geo-set, icke-boolesk
 `recurring` samt relativa, icke-HTTP(S) eller credential-bärande `url`/`sources`.
 Se `docs/DATA-MODEL.md` för hela kontraktet.
+
+### Katalogvård (T-039)
+
+Katalogen är modulens kärnvärde: varje rad lovar att fönster, belopp och regler
+kontrollerats mot primärkällor på `checkedOn`. Det löftet åldras, och en stängd
+engångsutlysning är värre än ett gammalt datum — den är en död lead.
+
+```bash
+node lib/cli.js freshness            # standard: 90 dagar
+node lib/cli.js freshness --days 30  # striktare
+curl "http://127.0.0.1:3000/v1/freshness?days=90"
+```
+
+Rapporten listar bara rader som behöver åtgärd, värst först:
+
+| Flagga | Betyder | Åtgärd |
+|---|---|---|
+| `DEAD` | fönstret har stängt **och** `recurring` är `false` | kan inte öppnas igen utan ny källdata — uppdatera eller ta bort raden |
+| `CLOSED` | fönstret har stängt, programmet är återkommande | bevaka nästa omgång; uppdatera `checkedOn` när ny utlysning publiceras |
+| `STALE` | `checkedOn` är äldre än tröskeln | verifiera om mot primärkällan och uppdatera `checkedOn` |
+
+Konsolens **Bevakaren**-vy visar samma sammanfattning. Rapporten ändrar aldrig
+data: nya grant-fakta kräver primärkälla och Human-granskning (se `AGENTS.md` §3.4).
 
 ## Arkitektur & datamodell
 
@@ -226,8 +258,12 @@ See the API table and matching rules above (identical for both languages).
 Data lives in `data/grants/*.json` and `data/companies/*.json`; override the data
 directory with `SALESOS_GRANTS_DATA_DIR`.
 
-**Status:** v0.3.0 — 16 Swedish/EU funding entries as of September 2026, with sources per
-entry. Background material stays internal and outside the package; test/company seed data is
-synthetic (see `data/companies/example-sme.json`). Nordic DK/NO/FI rows are not implemented yet;
-T-029's currency/profile/timezone prerequisites are implemented on this branch; T-024 may encode
-rows only after review.
+**Status:** v0.3.0 — **22** funding entries as of September 2026 (16 Swedish/EU in `2026.json`
+plus 6 Nordic rows in `dk-` / `no-` / `fi-2026.json`), each with sources and a `checkedOn` date.
+Background material stays internal and outside the package; test/company seed data is synthetic
+(see `data/companies/example-sme.json`). Matching ranks open and upcoming windows above closed
+ones and never recommends applying to a closed call; `node lib/cli.js freshness` (or
+`GET /v1/freshness`) lists catalog rows whose window has closed or whose sources are stale.
+Nordic DK/NO/FI rows are implemented for the two Human-approved batches (HD-012, HD-015); any
+further Nordic row — including regional Finland — needs a new sourced sheet and a new Human
+decision.

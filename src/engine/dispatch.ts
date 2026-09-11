@@ -31,15 +31,20 @@ const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 const MAX_ATTEMPTS = 3;
 const BACKOFF_MS = [0, 50, 150];
 
+/** Per-attempt timeout: a hung webhook target must never hold the API request. */
+export const DISPATCH_TIMEOUT_MS = 5_000;
+
 async function postOnce(
   fetchImpl: typeof fetch,
   url: string,
   body: string,
+  timeoutMs: number = DISPATCH_TIMEOUT_MS,
 ): Promise<{ ok: boolean; status: number }> {
   const res = await fetchImpl(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
+    signal: AbortSignal.timeout(timeoutMs),
   });
   return { ok: res.ok, status: res.status };
 }

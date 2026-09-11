@@ -12,6 +12,22 @@ function daysBetween(from: Date, to: Date): number {
   return Math.ceil((to.getTime() - from.getTime()) / 86_400_000);
 }
 
+/**
+ * True when the grant's application window has already closed at `now`.
+ *
+ * `windowOpen` in `Urgency` is false for *both* "opens later" and "already
+ * closed". Callers that rank or recommend must be able to tell them apart:
+ * chasing a call that closed yesterday is a dead lead, while a call that opens
+ * in three weeks is still worth preparing. Rolling/continuous entries (no
+ * `closes`) are never closed.
+ */
+export function isWindowClosed(grant: Grant, now: Date = new Date()): boolean {
+  const w = grant.applicationWindow;
+  if (!w?.closes) return false;
+  const closes = applicationWindowInstant(w.closes, true, w.timeZone ?? DEFAULT_APPLICATION_TIME_ZONE);
+  return now > closes;
+}
+
 function fmt(dateIso: string): string {
   return dateIso; // ISO dates are unambiguous in both languages
 }

@@ -1,5 +1,8 @@
 # Bidragskartläggning & ansökningstyper — AI-baserad Kitchen Planner
 
+> **Status:** HISTORICAL (sensitive) — retained for context only; package-excluded per HD-001; not product authority.
+> **Reviewed:** 2026-09-11
+
 > **SENSITIVE INTERNAL / HISTORICAL BACKGROUND.** Detta dokument är inte current product- eller
 > katalogauthority och innehåller kundspecifikt bakgrundsmaterial. Det är exkluderat från
 > npm/git-paketet enligt HD-001. Aktuell implementation finns i kod/tests; aktuella grantfakta

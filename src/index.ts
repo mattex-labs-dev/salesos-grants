@@ -12,6 +12,7 @@ export { computeUrgency } from './engine/deadlines';
 export { generateDraft } from './application/draft';
 export { profileCompleteness } from './engine/completeness';
 export { listDeadlines, closingSoonCount } from './engine/reminders';
+export { catalogFreshness, ageInDays, DEFAULT_STALE_AFTER_DAYS } from './engine/freshness';
 export { generateBriefing } from './engine/briefing';
 export { aidHeadroom, SE_DE_MINIMIS_SEK, EU_DE_MINIMIS_EUR } from './engine/aid';
 export { learnWeights } from './engine/outcomes';

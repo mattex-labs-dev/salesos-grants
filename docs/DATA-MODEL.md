@@ -1,5 +1,8 @@
 # Datamodell — @salesos/grants
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 (T-038 sortering, T-039 freshness-kontrakt)
+
 Allt innehåll ligger som JSON under `data/`. Fält med text är tvåspråkiga:
 `{ "sv": "...", "en": "..." }`.
 
@@ -171,7 +174,12 @@ bidragsram endast när budget och ram har samma valuta.
 
 Status: `eligible` (sök nu) · `conditional` (sök efter justering) ·
 `needs-review` (kontrollera behörighet) · `ineligible` (passar ej).
-Sortering: statusrank → phase → score.
+
+Sortering (T-038): statusrank → **fönsterstatus** → phase → score.
+Fönsterstatus: `öppet/löpande` (0) → `öppnar senare` (1) → `stängt` (2).
+Ett stängt fönster (`closes` passerat) kan inte sökas och rangordnas därför
+alltid under poster som går att skicka i dag. `recommendation` speglar samma
+tillstånd: ”Sök”, ”Förbered ansökan” respektive ”fönstret är stängt”.
 
 `unknownSoftRules` (T-006/R-4): antal mjuka regler med utfall `unknown` — en yta
 kan visa "behörig med reservation" utan att tolka `ruleOutcomes`. Status påverkas
@@ -202,6 +210,25 @@ en bakåtkompatibel countdown-fallback.
 Varje mängd bär källa + hämtdatum som kommentar i koden — geo.ts är den enda
 källan (R-8). Vid uppdatering av en mängd: kör hela testsviten (mängdbindningarna
 i T-006:s probes bryter om en mängd krymper under de använda koderna).
+
+## FreshnessReport (T-039)
+
+`GET /v1/freshness?days=90` och `cli freshness` returnerar endast rader som
+behöver åtgärd, sorterade värst först (`dead` → `closed` → `stale`):
+
+```
+{ now, grants, staleAfterDays, healthy,
+  rows:   [ { grantId, name, provider, type, url, checkedOn, ageDays,
+              stale, windowClosed, closesOn, recurring, dead, sources } ],
+  stale:  [ ... ], closed: [ ... ], dead: [ ... ],
+  summary: { sv, en } }
+```
+
+- `ageDays` = hela dygn sedan `checkedOn`, beräknat i UTC (process-TZ-oberoende).
+- `windowClosed` = `closes` passerat i fönstrets IANA-zon (samma funktion som
+  sorteringen i `match` använder).
+- `dead` = `windowClosed && !recurring` — kan inte öppnas igen utan ny källdata.
+- `healthy + rows.length === grants`. Rapporten skriver aldrig data.
 
 ## RuntimeState v1 och ApplicationRecord (pipeline)
 

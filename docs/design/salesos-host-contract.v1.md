@@ -1,5 +1,8 @@
 # SalesOS host/CRM contract v1 — decision pack (T-026)
 
+> **Documentation status:** UP TO DATE (current proposal)
+> **Reviewed:** 2026-09-11 — still the input to the open **HD-014**; no live wiring exists.
+
 _Date: 2026-09-07_
 
 _Status: proposal / decision pack only_

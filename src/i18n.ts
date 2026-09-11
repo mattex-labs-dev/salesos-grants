@@ -4,6 +4,7 @@ import { Lang, LocalizedText } from './types';
 type Key =
   | 'status.eligible' | 'status.conditional' | 'status.needs-review' | 'status.ineligible'
   | 'rec.actNow' | 'rec.conditional' | 'rec.needsReview' | 'rec.ineligible'
+  | 'rec.eligibleClosed' | 'rec.conditionalClosed' | 'rec.actUpcoming'
   | 'rec.windowOpen' | 'rec.windowClosedRecurring' | 'rec.windowClosed'
   | 'rec.windowOpensSoon' | 'rec.rolling'
   | 'rule.pass' | 'rule.fail' | 'rule.unknown'
@@ -20,6 +21,22 @@ const STRINGS: Record<Key, LocalizedText> = {
   'rec.conditional': { sv: 'Sök efter justering:', en: 'Apply after adjusting:' },
   'rec.needsReview': { sv: 'Kontrollera behörigheten först:', en: 'Verify eligibility first:' },
   'rec.ineligible': { sv: 'Passar inte i nuläget:', en: 'Not a fit right now:' },
+  // Closed window: the company qualifies, but no application can be submitted
+  // right now — the recommendation must never read as "apply".
+  'rec.eligibleClosed': {
+    sv: 'Behörig, men ansökningsfönstret är stängt – kan inte sökas just nu.',
+    en: 'Eligible, but the application window is closed – cannot be applied to right now.',
+  },
+  'rec.conditionalClosed': {
+    sv: 'Behörig efter justering, men fönstret är stängt:',
+    en: 'Eligible after adjusting, but the window is closed:',
+  },
+  // Window not open yet: the company qualifies and should prepare, but the
+  // call cannot be submitted today.
+  'rec.actUpcoming': {
+    sv: 'Förbered ansökan – kraven är uppfyllda.',
+    en: 'Prepare the application – requirements are met.',
+  },
 
   'rec.windowOpen': { sv: 'Ansökan är öppen', en: 'Application window is open' },
   'rec.windowClosedRecurring': {

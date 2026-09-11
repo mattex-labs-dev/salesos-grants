@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadGrants, getGrant } from '../lib/catalog.js';
+import { orchestrate } from '../lib/agents.js';
 import { matchGrants, matchGrant } from '../lib/engine/match.js';
 
 const NOW = new Date('2026-09-04T12:00:00Z');
@@ -224,4 +225,80 @@ test('R-4: unknownSoftRules counts unknown soft rules (status semantics unchange
   assert.equal(es.status, 'eligible');
   const complete = matchGrant(getGrant(grants, 'eurostars'), exampleSme, 'sv', NOW);
   assert.equal(complete.unknownSoftRules, 0);
+});
+
+/* --- T-038: closed application windows must not be sold as actionable --- */
+
+// 2026-09-11, after `vinnova-test-demo-smf-2026` closed (2026-09-08) and
+// `eurostars` closed (2026-09-10). `vinnova-innovativa-startups-2026` opens
+// later (2026-10-12) and `vgr-digitaliseringscheck` is rolling (open).
+const LATE = new Date('2026-09-11T12:00:00Z');
+const late = matchGrants(exampleSme, grants, 'sv', LATE);
+const lateById = Object.fromEntries(late.matches.map((m) => [m.grantId, m]));
+
+test('T-038: a closed window never reads as "apply"', () => {
+  const closed = lateById['vinnova-test-demo-smf-2026'];
+  assert.equal(closed.status, 'eligible', 'eligibility itself is unchanged');
+  assert.equal(closed.urgency.windowOpen, false);
+  assert.ok(
+    !closed.recommendation.sv.includes('Sök – kraven är uppfyllda.'),
+    closed.recommendation.sv,
+  );
+  assert.match(closed.recommendation.sv, /ansökningsfönstret är stängt/);
+  assert.match(closed.recommendation.en, /application window is closed/);
+});
+
+test('T-038: an upcoming window says prepare, not apply', () => {
+  const upcoming = lateById['vinnova-innovativa-startups-2026'];
+  assert.equal(upcoming.urgency.windowOpen, false);
+  assert.match(upcoming.recommendation.sv, /Förbered ansökan/);
+  assert.match(upcoming.recommendation.en, /Prepare the application/);
+});
+
+test('T-038: an open window still says apply', () => {
+  const open = lateById['vgr-digitaliseringscheck'];
+  assert.equal(open.urgency.windowOpen, true);
+  assert.ok(open.recommendation.sv.includes('Sök – kraven är uppfyllda.'));
+});
+
+test('T-038: closed windows sort below open and upcoming ones within a status', () => {
+  const eligible = late.matches.filter((m) => m.status === 'eligible');
+  const rank = (m) => (m.urgency.windowOpen ? 0 : m.grantId === 'vinnova-innovativa-startups-2026' ? 1 : 2);
+  const ranks = eligible.map(rank);
+  assert.deepEqual(ranks, [...ranks].sort((a, b) => a - b));
+  const firstClosed = eligible.findIndex((m) => rank(m) === 2);
+  assert.ok(firstClosed > 0, 'at least one open entry exists');
+  assert.ok(
+    eligible.slice(0, firstClosed).every((m) => rank(m) < 2),
+    'no closed window precedes an actionable one',
+  );
+  // The concrete business case: the call that closed on 2026-09-08 must not be
+  // the first thing a consultant sees above rolling, submittable calls.
+  assert.ok(
+    eligible.findIndex((m) => m.grantId === 'vgr-digitaliseringscheck')
+      < eligible.findIndex((m) => m.grantId === 'vinnova-test-demo-smf-2026'),
+  );
+});
+
+test('T-038: next-actions never propose drafting or tracking a closed call', () => {
+  const actions = orchestrate(exampleSme, grants, 'sv', LATE).next;
+  const hrefs = actions.map((a) => a.href).join(' ');
+  assert.ok(!hrefs.includes('vinnova-test-demo-smf-2026'), hrefs);
+  assert.ok(!hrefs.includes('eurostars'), hrefs);
+  const draft = actions.find((a) => a.agent === 'draft');
+  assert.ok(draft, 'an actionable draft suggestion still exists');
+  assert.match(draft.href, /^#\/draft\//);
+});
+
+test('T-038: open entries keep phase-then-score order; upcoming ones are demoted last', () => {
+  // Regression guard: on 2026-09-04 nothing in the catalog had closed yet, so
+  // ordering among open entries must remain status -> phase -> score.
+  const openView = matchGrants(exampleSme, grants, 'sv', NOW);
+  const notOpen = openView.matches.filter((m) => !m.urgency.windowOpen);
+  assert.deepEqual(notOpen.map((m) => m.grantId), ['vinnova-innovativa-startups-2026']);
+  const eligible = openView.matches.filter((m) => m.status === 'eligible');
+  assert.equal(eligible[eligible.length - 1].grantId, 'vinnova-innovativa-startups-2026');
+  const openEligible = eligible.filter((m) => m.urgency.windowOpen);
+  const keys = openEligible.map((m) => `${m.phase}-${1000 - m.score}`);
+  assert.deepEqual(keys, [...keys].sort(), 'open eligible ordering is phase-then-score');
 });

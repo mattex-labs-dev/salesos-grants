@@ -1,5 +1,8 @@
 # D11 källblad — Danmark
 
+> **Status:** HISTORICAL (source evidence snapshot, fetched 2026-09-06) — evidence for the encoded DK row; not a runtime source.
+> **Reviewed:** 2026-09-11
+
 _Hämtad **2026-09-06**. Inga poster i `data/`. Citat är från primärsidor.
 Belopp/datum här är **spaningsanteckningar**, inte katalogfakta — kodning kräver
 HD-012 + Human ✔ på raden (samma protokoll som HD-005)._

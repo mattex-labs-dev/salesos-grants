@@ -12,7 +12,7 @@ import { matchGrants } from './engine/match';
 import { profileCompleteness } from './engine/completeness';
 import { closingSoonCount, listDeadlines } from './engine/reminders';
 import { generateBriefing } from './engine/briefing';
-import { computeUrgency } from './engine/deadlines';
+import { computeUrgency, isWindowClosed } from './engine/deadlines';
 import { aidHeadroom } from './engine/aid';
 import { learnWeights } from './engine/outcomes';
 import { buildStrategy } from './engine/strategy';
@@ -108,6 +108,7 @@ function suggestNext(
   match: ReturnType<typeof matchGrants>,
   completeness: ReturnType<typeof profileCompleteness>,
   reminders: ReturnType<typeof listDeadlines>,
+  now: Date = new Date(),
 ): NextAction[] {
   const actions: NextAction[] = [];
   if (completeness.score < 80) {
@@ -135,7 +136,10 @@ function suggestNext(
       priority: 1,
     });
   }
-  const ready = match.matches.find((m) => m.status === 'eligible' && m.phase === 1);
+  // Never propose drafting (or tracking) a call whose window has already closed:
+  // the customer cannot submit it, so the action would be a dead end.
+  const actionable = match.matches.filter((m) => !isWindowClosed(m.grant, now));
+  const ready = actionable.find((m) => m.status === 'eligible' && m.phase === 1);
   if (ready) {
     actions.push({
       agent: 'draft',
@@ -157,7 +161,7 @@ function suggestNext(
       priority: 2,
     });
   }
-  const trackable = match.matches.find((m) => m.status === 'eligible' || m.status === 'conditional');
+  const trackable = actionable.find((m) => m.status === 'eligible' || m.status === 'conditional');
   if (trackable) {
     actions.push({
       agent: 'pipeline',
@@ -202,7 +206,7 @@ export function orchestrate(
     completeness,
     reminders,
     briefing,
-    next: suggestNext(company, match, completeness, reminders),
+    next: suggestNext(company, match, completeness, reminders, now),
     strategy,
     aid,
     weights,

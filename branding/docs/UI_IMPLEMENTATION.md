@@ -1,5 +1,9 @@
 # SalesOS Grants — UI Implementation
 
+> **Documentation status:** REQUIRES VERIFICATION (design intent, not applied)
+> **Reviewed:** 2026-09-11 — the listed platform components (AppShell, PermissionGate, …) do not
+> exist in this repository; the console in `web/` is standalone.
+
 Use the shared platform shell rather than a standalone launcher.
 
 Recommended core components:

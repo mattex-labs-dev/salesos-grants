@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as http from 'node:http';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { loadGrants } from '../lib/catalog.js';
 import { createServer } from '../lib/api/server.js';
@@ -55,6 +57,24 @@ const postRaw = (path, raw, extraHeaders = {}, targetPort = port) =>
     req.on('error', reject);
     req.end(raw);
   });
+
+const send = (method, path, payload, targetPort = port) =>
+  new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: '127.0.0.1', port: targetPort, path, method, headers: { 'Content-Type': 'application/json' } },
+      (res) => {
+        let data = '';
+        res.on('data', (c) => (data += c));
+        res.on('end', () => resolve({ status: res.statusCode, body: data, headers: res.headers }));
+      },
+    );
+    req.on('error', reject);
+    req.end(payload === undefined ? undefined : JSON.stringify(payload));
+  });
+
+const put = (path, payload, targetPort = port) => send('PUT', path, payload, targetPort);
+const patch = (path, payload, targetPort = port) => send('PATCH', path, payload, targetPort);
+const del = (path, targetPort = port) => send('DELETE', path, undefined, targetPort);
 
 const preflight = (path, targetPort = port) =>
   new Promise((resolve, reject) => {
@@ -248,5 +268,185 @@ test('T-010: CLI server binds 127.0.0.1 by default', async () => {
   } finally {
     child.kill('SIGTERM');
     await new Promise((resolve) => child.on('exit', resolve));
+  }
+});
+
+/* --- T-039: query validation, freshness surface, webhook input validation --- */
+
+test('T-039: GET /v1/freshness reports catalog rows needing review', async () => {
+  const res = await get('/v1/freshness');
+  assert.equal(res.status, 200);
+  const report = JSON.parse(res.body);
+  assert.equal(report.grants, grants.length);
+  assert.equal(report.healthy + report.rows.length, report.grants);
+  assert.equal(report.staleAfterDays, 90);
+  assert.ok(report.summary.sv && report.summary.en, 'summary is bilingual');
+});
+
+test('T-039: an unparseable days parameter is a 400, not a silently empty list', async () => {
+  for (const path of ['/v1/reminders?days=abc', '/v1/calendar.ics?days=abc', '/v1/freshness?days=abc']) {
+    const res = await get(path);
+    assert.equal(res.status, 400, `${path} must reject a non-integer days`);
+    assert.match(JSON.parse(res.body).error, /days/);
+  }
+  for (const path of ['/v1/reminders?days=0', '/v1/reminders?days=-5', '/v1/reminders?days=99999']) {
+    const res = await get(path);
+    assert.equal(res.status, 400, `${path} must reject an out-of-range days`);
+  }
+  const ok = await get('/v1/reminders?days=14');
+  assert.equal(ok.status, 200, 'a valid window is still accepted');
+});
+
+test('T-039: webhook creation rejects non-HTTP urls and out-of-range thresholds', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-grants-runtime-'));
+  const previous = process.env.SALESOS_GRANTS_RUNTIME_DIR;
+  process.env.SALESOS_GRANTS_RUNTIME_DIR = dir;
+  try {
+    await withEphemeralServer({}, async (targetPort) => {
+      const badScheme = await post('/v1/webhooks', { url: 'file:///etc/passwd' }, {}, targetPort);
+      assert.equal(badScheme.status, 400);
+      assert.match(JSON.parse(badScheme.body).error, /http/);
+
+      const badThreshold = await post(
+        '/v1/webhooks',
+        { url: 'https://example.test/hook', thresholdDays: 0 },
+        {},
+        targetPort,
+      );
+      assert.equal(badThreshold.status, 400);
+
+      const ok = await post(
+        '/v1/webhooks',
+        { url: 'https://example.test/hook', thresholdDays: 14 },
+        {},
+        targetPort,
+      );
+      assert.equal(ok.status, 201);
+      assert.equal(JSON.parse(ok.body).url, 'https://example.test/hook');
+    });
+  } finally {
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_RUNTIME_DIR;
+    else process.env.SALESOS_GRANTS_RUNTIME_DIR = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* --- T-040: profile-shape validation, CRM surface coverage, error logging --- */
+
+async function withTempRuntime(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-grants-runtime-'));
+  const previous = process.env.SALESOS_GRANTS_RUNTIME_DIR;
+  process.env.SALESOS_GRANTS_RUNTIME_DIR = dir;
+  try {
+    return await fn(dir);
+  } finally {
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_RUNTIME_DIR;
+    else process.env.SALESOS_GRANTS_RUNTIME_DIR = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('T-040: PUT /v1/companies rejects mistyped key figures instead of storing them', async () => {
+  await withTempRuntime(async () => {
+    await withEphemeralServer({}, async (targetPort) => {
+      const bad = await put('/v1/companies/t040-co', { name: 'T040', country: 'SE', employees: '8' }, targetPort);
+      assert.equal(bad.status, 400, JSON.stringify(bad.body));
+      assert.match(JSON.parse(bad.body).error, /employees must be a finite number/);
+
+      const badArray = await put('/v1/companies/t040-co', { name: 'T040', country: 'SE', partnersCountries: 'DK' }, targetPort);
+      assert.equal(badArray.status, 400);
+
+      const badCountry = await put('/v1/companies/t040-co', { name: 'T040', country: 46 }, targetPort);
+      assert.equal(badCountry.status, 400);
+
+      const ok = await put('/v1/companies/t040-co', { name: 'T040', country: 'SE', employees: 8, revenue: 4000000 }, targetPort);
+      assert.equal(ok.status, 200);
+      const stored = await get('/v1/companies/t040-co', targetPort);
+      assert.equal(JSON.parse(stored.body).employees, 8, 'valid figures persist');
+    });
+  });
+});
+
+test('T-040: a realistic profile still round-trips through PUT', async () => {
+  await withTempRuntime(async () => {
+    await withEphemeralServer({}, async (targetPort) => {
+      const res = await put('/v1/companies/example-sme', exampleSme, targetPort);
+      assert.equal(res.status, 200);
+      const reloaded = JSON.parse((await get('/v1/companies/example-sme', targetPort)).body);
+      assert.equal(reloaded.employees, exampleSme.employees);
+      assert.equal(reloaded.country, 'SE');
+    });
+  });
+});
+
+test('T-040: the application pipeline upserts instead of duplicating, and deletes', async () => {
+  await withTempRuntime(async () => {
+    await withEphemeralServer({}, async (targetPort) => {
+      await put('/v1/companies/t040-co', { name: 'T040', country: 'SE' }, targetPort);
+
+      const created = await post('/v1/applications', { companyId: 't040-co', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
+      assert.equal(created.status, 201);
+      const id = JSON.parse(created.body).id;
+
+      const again = await post('/v1/applications', { companyId: 't040-co', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
+      assert.equal(again.status, 200, 'same company x grant is an update, not a new row');
+      assert.equal(JSON.parse(again.body).id, id);
+
+      const list = JSON.parse((await get('/v1/applications?companyId=t040-co', targetPort)).body);
+      assert.equal(list.length, 1, 'no duplicate pipeline row');
+
+      const patched = await patch(`/v1/applications/${id}`, { status: 'submitted' }, targetPort);
+      assert.equal(patched.status, 200);
+      assert.equal(JSON.parse(patched.body).status, 'submitted');
+      assert.ok(JSON.parse(patched.body).submittedAt, 'submitting stamps submittedAt');
+
+      const unknownGrant = await post('/v1/applications', { companyId: 't040-co', grantId: 'nope' }, {}, targetPort);
+      assert.equal(unknownGrant.status, 404);
+      const unknownCompany = await post('/v1/applications', { companyId: 'nope', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
+      assert.equal(unknownCompany.status, 404);
+
+      const removed = await del(`/v1/applications/${id}`, targetPort);
+      assert.equal(removed.status, 200);
+      assert.equal(JSON.parse((await get('/v1/applications?companyId=t040-co', targetPort)).body).length, 0);
+    });
+  });
+});
+
+test('T-040: server-side failures are written to the log, client errors are not', async () => {
+  await withTempRuntime(async (dir) => {
+    fs.writeFileSync(path.join(dir, 'state.json'), '{ not json', 'utf8');
+    const lines = [];
+    const originalWrite = process.stderr.write.bind(process.stderr);
+    process.stderr.write = (chunk) => { lines.push(String(chunk)); return true; };
+    try {
+      await withEphemeralServer({}, async (targetPort) => {
+        const failing = await get('/v1/companies', targetPort);
+        assert.equal(failing.status, 500, 'corrupt runtime state is an explicit 500');
+        const notFound = await get('/v1/grants/does-not-exist', targetPort);
+        assert.equal(notFound.status, 404);
+      });
+    } finally {
+      process.stderr.write = originalWrite;
+    }
+    const errors = lines.map((l) => l.trim()).filter(Boolean).map((l) => JSON.parse(l));
+    assert.equal(errors.length, 1, 'exactly one 5xx line: 4xx must stay silent');
+    assert.equal(errors[0].level, 'error');
+    assert.equal(errors[0].status, 500);
+    assert.equal(errors[0].service, 'salesos-grants');
+    assert.equal(errors[0].path, '/v1/companies');
+    assert.ok(errors[0].message, 'the failure reason is recorded');
+  });
+});
+
+test('T-040: static console assets are served and path traversal is refused', async () => {
+  const index = await get('/');
+  assert.equal(index.status, 200);
+  assert.match(index.headers['content-type'], /text\/html/);
+  const script = await get('/app.js');
+  assert.equal(script.status, 200);
+  assert.match(script.headers['content-type'], /javascript/);
+  for (const evil of ['/../package.json', '/..%2fpackage.json', '/%2e%2e/%2e%2e/etc/passwd']) {
+    const res = await get(evil);
+    assert.equal(res.status, 404, `${evil} must not escape web/`);
   }
 });

@@ -1,5 +1,8 @@
 # T-029 (ursprungligen T-021) — nordiska modellförkrav före första kodade D11-poster
 
+> **Status:** DONE
+> Implemented and merged in PR #8 (2026-09-07). Retained for context; follow `TASKS.md` T-029.
+
 > **CURRENT INTENT, REMAPPED ID.** Filnamnet bevaras som historisk referens, men PR #4:s
 > task-register använder T-021 för septemberexpansionen. Canonical task-id för detta arbete är
 > därför **T-029** i `TASKS.md`.

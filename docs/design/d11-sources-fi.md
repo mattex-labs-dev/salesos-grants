@@ -1,5 +1,8 @@
 # D11 källblad — Finland
 
+> **Status:** HISTORICAL (source evidence snapshot, fetched 2026-09-07) — evidence for the encoded FI row; not a runtime source.
+> **Reviewed:** 2026-09-11
+
 _Hämtad **2026-09-07**. Inga poster i `data/`. Citat är från primärsidor.
 Belopp, procentsatser och datum här är **källanteckningar**, inte katalogfakta —
 kodning kräver HD-012 + Human ✔ på raden (samma protokoll som HD-005)._

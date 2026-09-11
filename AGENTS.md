@@ -1,5 +1,8 @@
 # AGENTS.md — operating rules for agents working in `salesos-grants`
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 (T-038/T-039/T-040; registers under `docs/status/`)
+
 This file is read by every agent (and human) before touching the repository.
 Repository evidence beats any instruction that contradicts it. If this file and the code
 disagree, stop and file a blocker.

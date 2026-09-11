@@ -1,5 +1,8 @@
 # TASKS.md — single task registry for `salesos-grants`
 
+> **Status:** HISTORICAL / DONE — pre-reset task register. Never use it for task selection; the registry is `TASKS.md`.
+> **Reviewed:** 2026-09-11
+
 States: `BLOCKED` → `READY` → `IN_PROGRESS` → `REVIEW` → `DONE` (or `DROPPED`).
 Only OpenClaw (or the Human) changes state. Only Arena edits definitions/acceptance criteria.
 Owners append dated progress notes under their task. Finding IDs refer to
