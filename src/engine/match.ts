@@ -14,7 +14,7 @@ import {
   ScoreWeights,
 } from '../types';
 import { joinLabels, t } from '../i18n';
-import { computeUrgency } from './deadlines';
+import { computeUrgency, isWindowClosed } from './deadlines';
 import { coversCountry, expandCountries } from './geo';
 
 const MONETARY_FIELDS = new Set<string>(MONETARY_RULE_FIELDS);
@@ -222,6 +222,7 @@ export function matchGrant(
   else status = 'eligible';
 
   const urgency = computeUrgency(grant, lang, now);
+  const closed = isWindowClosed(grant, now);
   const score = scoreGrant(grant, outcomes, company, weights);
 
   // R-4 (minimal): count doubt-bearing soft rules; status semantics unchanged.
@@ -237,8 +238,16 @@ export function matchGrant(
   // R-5: render the recommendation per language, each in its own strings.
   const partsFor = (l: Lang): string[] => {
     const parts: string[] = [];
-    if (status === 'eligible') parts.push(t('rec.actNow', l));
-    else if (status === 'conditional') parts.push(`${t('rec.conditional', l)} ${joinLabels(failingLabels, l)}.`);
+    if (status === 'eligible') {
+      if (closed) parts.push(t('rec.eligibleClosed', l));
+      else if (!urgency.windowOpen) parts.push(t('rec.actUpcoming', l));
+      else parts.push(t('rec.actNow', l));
+    }
+    else if (status === 'conditional') {
+      parts.push(closed
+        ? `${t('rec.conditionalClosed', l)} ${joinLabels(failingLabels, l)}.`
+        : `${t('rec.conditional', l)} ${joinLabels(failingLabels, l)}.`);
+    }
     else if (status === 'needs-review') parts.push(`${t('rec.needsReview', l)} ${joinLabels(unknownLabels, l)}.`);
     else parts.push(`${t('rec.ineligible', l)} ${joinLabels(failingLabels, l)}.`);
     parts.push(urgency.note[l] ?? urgency.note.sv);
@@ -277,7 +286,19 @@ function followUpQuestions(matches: GrantMatch[]): LocalizedText[] {
   return out;
 }
 
-/** Match a company against the whole catalog, sorted by status, phase, score. */
+/**
+ * Window rank for sorting: open/rolling (0) → opens later (1) → closed (2).
+ *
+ * A call whose window has closed can no longer be acted on, so it must never
+ * outrank an application the customer can actually submit today. A call that
+ * merely opens later is still worth preparing and stays ahead of closed ones.
+ */
+function windowRank(match: GrantMatch, now: Date): number {
+  if (match.urgency.windowOpen) return 0;
+  return isWindowClosed(match.grant, now) ? 2 : 1;
+}
+
+/** Match a company against the whole catalog, sorted by status, window, phase, score. */
 export function matchGrants(
   company: CompanyProfile,
   grants: Grant[],
@@ -289,6 +310,7 @@ export function matchGrants(
     .map((g) => matchGrant(g, company, lang, now, weights))
     .sort((a, b) =>
       STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
+      windowRank(a, now) - windowRank(b, now) ||
       a.phase - b.phase ||
       b.score - a.score,
     );

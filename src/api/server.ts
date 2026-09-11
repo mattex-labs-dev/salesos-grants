@@ -1,5 +1,6 @@
 import * as http from 'http';
 import { URL } from 'url';
+import { createHash, randomUUID, timingSafeEqual } from 'crypto';
 import {
   ApplicationRecord,
   CompanyProfile,
@@ -7,7 +8,7 @@ import {
   PipelineStatus,
   pick,
 } from '../types';
-import { loadGrants, getGrant } from '../catalog';
+import { catalogSignature, loadGrants, getGrant } from '../catalog';
 import { matchGrants } from '../engine/match';
 import { computeUrgency } from '../engine/deadlines';
 import { generateDraft } from '../application/draft';
@@ -19,6 +20,7 @@ import { learnWeights } from '../engine/outcomes';
 import { toIcs } from '../engine/ics';
 import { defaultChecklist } from '../engine/checklist';
 import { previewDispatch, fireDispatch } from '../engine/dispatch';
+import { DEFAULT_STALE_AFTER_DAYS, catalogFreshness } from '../engine/freshness';
 import { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from '../agents';
 import {
   deleteApplication,
@@ -27,7 +29,9 @@ import {
   getCompany,
   listApplications,
   listCompanies,
+  listDispatchLog,
   listWebhooks,
+  recordDispatch,
   newId,
   updateApplication,
   updateCompany,
@@ -36,6 +40,8 @@ import {
   upsertWebhook,
 } from '../persist';
 import { resolveStatic, sendFile } from './static';
+import { createMetrics, routeLabel } from './metrics';
+import { validateProfileShape } from '../profile';
 
 export interface ServerOptions {
   port?: number;
@@ -51,21 +57,95 @@ export interface ServerOptions {
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
+/**
+ * Minimal structured logging (T-040).
+ *
+ * Until now the API emitted nothing: a 500 (for example an unreadable runtime
+ * state file) was visible only to the caller, never in the service log, so the
+ * failure could not be diagnosed after the fact. Only *server-side* failures
+ * are logged; 4xx are expected client behaviour and stay silent to avoid noise.
+ * Set `SALESOS_GRANTS_REQUEST_LOG=1` to log a line per request as well.
+ */
+export interface LogLine {
+  level: 'error' | 'info';
+  ts: string;
+  service: 'salesos-grants';
+  method?: string;
+  path?: string;
+  status?: number;
+  durationMs?: number;
+  message?: string;
+}
+
+export function buildLogLine(fields: Omit<LogLine, 'service' | 'ts'> & { ts?: string }): LogLine {
+  const { ts, ...rest } = fields;
+  return { ...rest, ts: ts ?? new Date().toISOString(), service: 'salesos-grants' };
+}
+
+export function logLine(line: LogLine): void {
+  const stream = line.level === 'error' ? process.stderr : process.stdout;
+  stream.write(`${JSON.stringify(line)}\n`);
+}
+
+function requestLoggingEnabled(): boolean {
+  return process.env.SALESOS_GRANTS_REQUEST_LOG === '1';
+}
+
 export interface ResolvedServerConfig {
   corsOrigin: string;
   apiKey?: string;
   maxBodyBytes: number;
+  /**
+   * Optional outbound-webhook host allowlist (`SALESOS_GRANTS_WEBHOOK_HOSTS`,
+   * comma-separated hostnames). Unset keeps today's behaviour (scheme-checked
+   * only); set it in any deployment where the sidecar can reach internal
+   * services, because a webhook URL is otherwise an operator-controlled request
+   * from inside the network (T-032/D-03).
+   */
+  webhookHosts?: string[];
 }
 
 /** Resolve effective server config: explicit options win, then env, then safe defaults. */
 export function resolveServerConfig(options: ServerOptions = {}): ResolvedServerConfig {
   const maxRaw = options.maxBodyBytes ?? Number(process.env.SALESOS_GRANTS_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES);
   const apiKeyRaw = options.apiKey ?? process.env.SALESOS_GRANTS_API_KEY;
+  const hostsRaw = process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
+  const hosts = hostsRaw
+    ? hostsRaw.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
+    : undefined;
   return {
     corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
     apiKey: apiKeyRaw ? apiKeyRaw : undefined,
     maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
+    webhookHosts: hosts && hosts.length ? hosts : undefined,
   };
+}
+
+/** True when the host may be used as a webhook target under the current policy. */
+export function webhookHostAllowed(url: string, cfg: ResolvedServerConfig): boolean {
+  if (!cfg.webhookHosts) return true;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return cfg.webhookHosts.includes(host);
+}
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+/**
+ * Correlation id for one request: reuse a well-formed caller-supplied
+ * `x-request-id`, otherwise generate one. Anything that is not a simple token
+ * (CRLF, spaces, very long values) is rejected so a header can never inject
+ * header or log lines.
+ */
+export function resolveRequestId(raw: string | string[] | undefined): string {
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  return typeof candidate === 'string' && REQUEST_ID_PATTERN.test(candidate)
+    ? candidate
+    : randomUUID();
 }
 
 function corsHeaders(cfg: ResolvedServerConfig): Record<string, string> {
@@ -133,6 +213,8 @@ function requireProfile(input: unknown): CompanyProfile {
   if (typeof c.id !== 'string' || c.id === '' || typeof c.name !== 'string' || c.name === '' || typeof c.country !== 'string' || c.country === '') {
     throw Object.assign(new Error('company profile requires non-empty string id, name and country'), { status: 400 });
   }
+  // T-040: a mistyped figure would silently degrade to `unknown` in every rule.
+  validateProfileShape(c);
   return c;
 }
 
@@ -165,6 +247,34 @@ function parseNow(url: URL): Date {
   return new Date();
 }
 
+/**
+ * Read a bounded positive-integer query parameter (`days`).
+ *
+ * Previously `?days=abc` produced `NaN`, which silently compared false against
+ * every countdown and returned an empty 200 list — a client typo looked exactly
+ * like "no deadlines". Fail loudly with 400 instead (T-010 validation stance).
+ */
+function parseDays(url: URL, fallback: number, max = 3650): number {
+  const raw = url.searchParams.get('days');
+  if (raw === null || raw === '') return fallback;
+  if (!/^\d+$/.test(raw)) {
+    throw Object.assign(new Error(`days must be a positive integer (got '${raw}')`), { status: 400 });
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 1 || value > max) {
+    throw Object.assign(new Error(`days must be between 1 and ${max} (got '${raw}')`), { status: 400 });
+  }
+  return value;
+}
+
+/** Constant-time comparison of the shared secret (length-independent). */
+export function apiKeyMatches(provided: string | undefined, expected: string): boolean {
+  if (typeof provided !== 'string') return false;
+  const a = createHash('sha256').update(provided, 'utf8').digest();
+  const b = createHash('sha256').update(expected, 'utf8').digest();
+  return timingSafeEqual(a, b);
+}
+
 function requireCompany(id: string | undefined): CompanyProfile {
   if (!id) throw Object.assign(new Error('companyId required'), { status: 400 });
   const c = getCompany(id);
@@ -174,11 +284,78 @@ function requireCompany(id: string | undefined): CompanyProfile {
 
 const PIPELINE_SET = new Set<string>(PIPELINE_STATUSES);
 
+/**
+ * How often the catalog files are fingerprinted for changes (T-045). A host that
+ * edits `data/grants/*.json` used to need a full restart to see the change; the
+ * sidecar now picks it up on the next request after the interval.
+ *
+ * Set `SALESOS_GRANTS_CATALOG_REFRESH_MS=0` to pin the catalog to the one loaded
+ * at boot (the pre-T-045 behaviour); values are clamped to 0–60000 ms and a
+ * non-numeric value falls back to the default.
+ */
+export const DEFAULT_CATALOG_REFRESH_MS = 2_000;
+
+export function resolveCatalogRefreshMs(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_CATALOG_REFRESH_MS;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_CATALOG_REFRESH_MS;
+  return Math.min(parsed, 60_000);
+}
+
 /** Create (but do not start) the standalone HTTP API + console server. */
 export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
   const cors = corsHeaders(cfg);
-  const grants = loadGrants();
+  const metrics = createMetrics();
+  const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
+  let grants = loadGrants();
+  let loadedSignature = catalogSignature();
+  /** 'error' means the newest files failed validation and the last good catalog is still served. */
+  let catalogState: 'ok' | 'error' = 'ok';
+  let lastCatalogError = '';
+  let lastCatalogCheck = Date.now();
+
+  /**
+   * Reload when the grant files change. A reload that fails validation keeps the
+   * previous catalog and only degrades `catalogState` — an edit must never take
+   * the running service down.
+   */
+  function refreshCatalog(): void {
+    if (refreshIntervalMs === 0) return;
+    const now = Date.now();
+    if (now - lastCatalogCheck < refreshIntervalMs) return;
+    lastCatalogCheck = now;
+    let signature: string;
+    try {
+      signature = catalogSignature();
+    } catch {
+      return; // Unreadable right now (e.g. the directory is being replaced); retry later.
+    }
+    if (signature === loadedSignature) return;
+    try {
+      grants = loadGrants();
+      loadedSignature = signature;
+      catalogState = 'ok';
+      lastCatalogError = '';
+    } catch (err) {
+      // Consume this signature either way: otherwise removing the bad file would
+      // restore an already-seen signature and the error would stick forever.
+      loadedSignature = signature;
+      catalogState = 'error';
+      const message = (err as Error).message;
+      if (message !== lastCatalogError) {
+        lastCatalogError = message;
+        logLine(buildLogLine({
+          level: 'error',
+          method: 'RELOAD',
+          path: 'catalog',
+          status: 500,
+          durationMs: 0,
+          message,
+        }));
+      }
+    }
+  }
 
   function json(res: http.ServerResponse, status: number, body: unknown): void {
     const data = JSON.stringify(body, null, 2);
@@ -201,9 +378,16 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    refreshCatalog();
     const method = req.method ?? 'GET';
     const p = url.pathname;
     const now = parseNow(url);
+    const startedAt = Date.now();
+    const verbose = requestLoggingEnabled();
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    // Set once so every response — JSON, static file, 404 and 5xx alike —
+    // carries the correlation id that also appears in the log line.
+    res.setHeader('x-request-id', requestId);
 
     try {
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
@@ -212,24 +396,53 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'OPTIONS') {
         res.writeHead(204, cors);
         res.end();
+        if (verbose) {
+          logLine(buildLogLine({ level: 'info', method, path: p, status: 204, durationMs: Date.now() - startedAt, message: requestId }));
+        }
         return;
       }
 
+      // Latency/volume metrics (T-046). In-process and in-memory only, behind the
+      // same shared secret as the rest of /v1. Route labels carry no identifiers.
+      res.on('finish', () => {
+        metrics.record(routeLabel(p), Date.now() - startedAt, res.statusCode);
+      });
+
       // Optional shared secret (HD-007): enforced on /v1/* when configured; / and /health stay open.
       if (cfg.apiKey && p.startsWith('/v1')) {
-        if (req.headers['x-api-key'] !== cfg.apiKey) {
+        const presented = req.headers['x-api-key'];
+        const provided = Array.isArray(presented) ? presented[0] : presented;
+        if (!apiKeyMatches(provided, cfg.apiKey)) {
           json(res, 401, { error: 'missing or invalid x-api-key' });
           return;
         }
       }
 
+      if (method === 'GET' && p === '/v1/metrics') {
+        json(res, 200, metrics.snapshot());
+        return;
+      }
       if (method === 'GET' && p === '/health') {
-        json(res, 200, {
-          ok: true,
+        // Report the dependency the service actually has: the local runtime
+        // state file. A corrupt file must show up here — and as a 503 for any
+        // probe — instead of only surfacing on the next write.
+        let runtimeState: 'ok' | 'error' = 'ok';
+        let companies = 0;
+        let applications = 0;
+        try {
+          companies = listCompanies().length;
+          applications = listApplications().length;
+        } catch {
+          runtimeState = 'error';
+        }
+        json(res, runtimeState === 'ok' && catalogState === 'ok' ? 200 : 503, {
+          ok: runtimeState === 'ok' && catalogState === 'ok',
           service: 'salesos-grants',
+          runtimeState,
+          catalogState,
           grants: grants.length,
-          companies: listCompanies().length,
-          applications: listApplications().length,
+          companies,
+          applications,
           agents: AGENTS.map((a) => a.id),
         });
         return;
@@ -305,8 +518,11 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         const id = companyMatch[1];
+        // T-040: validate before persisting — a bad figure would otherwise be
+        // stored and quietly turn every dependent rule into `unknown`.
+        validateProfileShape({ ...body, id, name: body.name ?? id });
         const merged = updateCompany(id, (current) => ({
-          ...(current ?? { id, name: body.name, country: body.country ?? 'SE' }),
+          ...(current ?? { id, name: body.name ?? id, country: body.country ?? 'SE' }),
           ...body,
           id,
         }));
@@ -319,6 +535,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'id, name and country are required' });
           return;
         }
+        validateProfileShape(body);
         json(res, 201, upsertCompany(body));
         return;
       }
@@ -399,7 +616,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
 
       if (method === 'GET' && p === '/v1/reminders') {
-        const maxDays = Number(url.searchParams.get('days') ?? 45);
+        const maxDays = parseDays(url, 45);
         const includeClosed = url.searchParams.get('closed') === '1';
         json(res, 200, listDeadlines(grants, lang, { maxDays, includeClosed, now }));
         return;
@@ -505,14 +722,28 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       if (method === 'POST' && p === '/v1/webhooks') {
         const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
-        if (!body.url) {
-          json(res, 400, { error: 'url is required' });
+        // Scheme check only: a webhook is an HTTP callback, so anything else
+        // (file:, ftp:, data:) can never be a legitimate target. Host/IP policy
+        // (SSRF) stays with T-032/HD-014 — it needs a deployment decision.
+        if (!body.url || !/^https?:\/\//i.test(body.url)) {
+          json(res, 400, { error: 'url must be an absolute http(s) URL' });
+          return;
+        }
+        const thresholdDays = body.thresholdDays ?? 14;
+        if (!Number.isInteger(thresholdDays) || thresholdDays < 1 || thresholdDays > 365) {
+          json(res, 400, { error: 'thresholdDays must be an integer between 1 and 365' });
+          return;
+        }
+        if (!webhookHostAllowed(body.url, cfg)) {
+          json(res, 400, {
+            error: `webhook host is not allowed; set SALESOS_GRANTS_WEBHOOK_HOSTS to include it (allowed: ${(cfg.webhookHosts ?? []).join(', ')})`,
+          });
           return;
         }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
           url: body.url,
-          thresholdDays: body.thresholdDays ?? 14,
+          thresholdDays,
           createdAt: new Date().toISOString(),
         }));
         return;
@@ -534,8 +765,13 @@ export function createServer(options: ServerOptions = {}): http.Server {
         json(res, 200, aidHeadroom(company, listApplications()));
         return;
       }
+      if (method === 'GET' && p === '/v1/freshness') {
+        json(res, 200, catalogFreshness(grants, now, parseDays(url, DEFAULT_STALE_AFTER_DAYS)));
+        return;
+      }
+
       if (method === 'GET' && (p === '/v1/calendar.ics' || p === '/v1/calendar')) {
-        const maxDays = Number(url.searchParams.get('days') ?? 45);
+        const maxDays = parseDays(url, 45);
         const body = toIcs(listDeadlines(grants, lang, { maxDays, now }), lang, now);
         res.writeHead(200, {
           'Content-Type': 'text/calendar; charset=utf-8',
@@ -564,17 +800,26 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'GET' && p === '/v1/reminders/dispatch') {
-        json(res, 200, { dryRun: true, payloads: previewDispatch(grants, listWebhooks(), lang, now) });
+        // Preview: what would be sent now, and what the dedup log would skip.
+        const delivered = new Set(listDispatchLog().map((entry) => entry.key));
+        json(res, 200, { dryRun: true, payloads: previewDispatch(grants, listWebhooks(), lang, now, delivered) });
         return;
       }
       if (method === 'POST' && p === '/v1/reminders/dispatch') {
-        const body = asObjectBody<{ dryRun?: boolean }>(await readJson(req));
-        const payloads = previewDispatch(grants, listWebhooks(), lang, now);
+        const body = asObjectBody<{ dryRun?: boolean; force?: boolean }>(await readJson(req));
+        const delivered = new Set(listDispatchLog().map((entry) => entry.key));
+        const payloads = previewDispatch(grants, listWebhooks(), lang, now, delivered);
         if (body.dryRun !== false) {
           json(res, 200, { dryRun: true, payloads });
           return;
         }
-        json(res, 200, { dryRun: false, payloads, sent: await fireDispatch(payloads) });
+        // A closing date is announced to a hook once. `force` re-sends anyway,
+        // for an operator who has decided the previous send was lost.
+        const sent = await fireDispatch(payloads, { delivered, force: body.force === true });
+        for (const result of sent) {
+          if (result.ok && result.delivered?.length) recordDispatch(result.delivered, result.hookId);
+        }
+        json(res, 200, { dryRun: false, force: body.force === true, payloads, sent });
         return;
       }
 
@@ -582,13 +827,34 @@ export function createServer(options: ServerOptions = {}): http.Server {
         const file = resolveStatic(p);
         if (file) {
           sendFile(res, file);
+          if (verbose) {
+            logLine(buildLogLine({ level: 'info', method, path: p, status: 200, durationMs: Date.now() - startedAt, message: requestId }));
+          }
           return;
         }
       }
 
       json(res, 404, { error: 'not found', path: p });
+      if (verbose) {
+        logLine(buildLogLine({ level: 'info', method, path: p, status: 404, durationMs: Date.now() - startedAt, message: requestId }));
+      }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
+      // Server-side failures must be diagnosable after the fact; client errors
+      // (4xx) are expected and would only be noise. The correlation id lets an
+      // operator match a customer report to the log line.
+      if (status >= 500) {
+        logLine(buildLogLine({
+          level: 'error',
+          method,
+          path: p,
+          status,
+          durationMs: Date.now() - startedAt,
+          message: `${requestId} ${(err as Error).message}`,
+        }));
+      } else if (verbose) {
+        logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt, message: requestId }));
+      }
       json(res, status, { error: (err as Error).message });
     }
   });

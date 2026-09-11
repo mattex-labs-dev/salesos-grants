@@ -1,5 +1,10 @@
 # Catalog freshness and rollover report (T-028)
 
+> **Status:** OUTDATED (point-in-time)
+> Do not use this document as the current source of truth — since 2026-09-11 (T-039) the same
+> question is answered by `node lib/cli.js freshness` and `GET /v1/freshness`, computed from the
+> live catalog. Kept as the 2026-09-07 snapshot.
+
 _Date: 2026-09-07_
 
 _Scope: report-only audit of the current catalog; no `data/grants/**` changes._

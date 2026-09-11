@@ -19,6 +19,7 @@ import { generateDraft } from './application/draft';
 import { startServer } from './api/server';
 import { t } from './i18n';
 import { listDeadlines } from './engine/reminders';
+import { DEFAULT_STALE_AFTER_DAYS, catalogFreshness } from './engine/freshness';
 import { generateBriefing } from './engine/briefing';
 import { profileCompleteness } from './engine/completeness';
 import { aidHeadroom } from './engine/aid';
@@ -56,6 +57,7 @@ Usage:
   salesos-grants draft <company.json> <grantId> [--lang sv|en] [--out file.md]
   salesos-grants briefing <company.json> [--lang sv|en]
   salesos-grants reminders [--days 45]
+  salesos-grants freshness [--days 90]   – catalog rows to re-verify
   salesos-grants server [--port 3000] [--host 127.0.0.1]
   salesos-grants help
 `);
@@ -175,6 +177,30 @@ function main(): void {
       }
       for (const r of list) {
         console.log(`${String(r.daysToClose ?? '–').padStart(4)}d  ${r.grantId.padEnd(38)} ${r.grantName[lang]}`);
+      }
+      break;
+    }
+
+    case 'freshness': {
+      const grants = loadGrants();
+      const days = flags.days ? Number(flags.days) : DEFAULT_STALE_AFTER_DAYS;
+      if (!Number.isInteger(days) || days < 1 || days > 3650) {
+        console.error(`--days must be an integer between 1 and 3650 (got '${flags.days}')`);
+        process.exitCode = 1;
+        break;
+      }
+      const report = catalogFreshness(grants, new Date(), days);
+      console.log(`${pick(report.summary, lang)}\n`);
+      if (!report.rows.length) {
+        console.log(lang === 'sv' ? 'Ingen post behöver granskas.' : 'No entry needs review.');
+        break;
+      }
+      for (const r of report.rows) {
+        const flag = r.dead ? 'DEAD   ' : r.windowClosed ? 'CLOSED ' : 'STALE  ';
+        const closed = r.closesOn ? ` closes ${r.closesOn}` : '';
+        console.log(
+          `${flag}${r.grantId.padEnd(38)} ${pick(r.name, lang).padEnd(34)} checkedOn ${r.checkedOn} (${r.ageDays}d)${closed}`,
+        );
       }
       break;
     }

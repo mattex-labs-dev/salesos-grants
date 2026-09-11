@@ -1,5 +1,8 @@
 # SalesOS Grants design package
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11
+
 Contents:
 - `BRAND_GUIDE.md`
 - `logos/`

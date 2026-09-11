@@ -2,6 +2,83 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11
+
+## 2026-09-11 — T-038/T-039/T-040 shipped; HD-016 raised; docs reconciled
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a08e1b-salesos-grants`, based on `main` @ `18facc2` (PR #11 merge). Working tree was clean at session start — no unrelated work was reset. |
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **161 pass / 0 fail / 0 todo** under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York** (was 141 before this session: +15 tests). |
+| **T-038 (P1, product defect)** | A closed call was sold as actionable: on 2026-09-11 `vinnova-test-demo-smf-2026` (window closed 2026-09-08) ranked **3rd of 22** with "Sök – kraven är uppfyllda", and `orchestrate().next` proposed drafting it. Fixed: `isWindowClosed()` distinguishes "closed" from "opens later"; the sort key is now status → window state → phase → score; recommendation wording is closed/upcoming-aware (sv + en); next-actions skip closed windows. No grant facts changed. |
+| **T-039 (P2, automation)** | `src/engine/freshness.ts` + `GET /v1/freshness` + `node lib/cli.js freshness` + a console banner. Replaces the manual point-in-time audit with a deterministic report; rows are `DEAD` (closed && !recurring), `CLOSED` or `STALE`. Report-only: no `data/**` writes. |
+| **T-040 (P2/P3, integrity + observability)** | Profile-shape validation (`src/profile.ts`, 400 instead of silently degrading every rule to `unknown`); 5xx-only JSON error logging with optional per-request log; `http(s)`-only webhook URLs, `thresholdDays` 1–365 and a 5 s per-attempt timeout; `days` query validation; constant-time `x-api-key`; `formkok` default removed from the console. New tests cover companies, the application lifecycle, static serving and logging. |
+| Docs reconciled | README (SV+EN: 22 rows, Nordic implemented, freshness + validation + logging), ARCHITECTURE (seven agents, 22 rows, T-024/T-036 DONE, freshness module, T-038 sort), DATA-MODEL (sort order + `FreshnessReport`), docs/README.md (new `docs/status/` registers + ownership rules), plus five new registers: `documentation-status`, `decisions-required`, `production-optimization-backlog`, `technical-debt`, `optimization-progress`. |
+| New decision | **HD-016 (OPEN)** — policy for expired catalog rows and freshness gating. Two rows have closed windows today; `AGENTS.md` §3.4 forbids agents from changing grant facts, so the data half needs the Human. |
+| CI caveat | Unchanged: all six `build-test` jobs still fail in 2–5 s with **zero steps** — re-verified today (`main` run `34484262931`, plus every PR run). BL-014/BL-003 remain delegated to a GitHub-admin-capable Human/agent. Local four-timezone evidence is the substitute, not an authority. |
+| Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
+| Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
+
+## 2026-09-11 (evening, fifth pass) — T-046: request metrics
+
+| Item | State |
+|---|---|
+| **T-046 (P3)** | Korrelations-id:t svarar på *vad hände med det här anropet* och `/health` på *kan tjänsten köra* — inget svarade på *är den långsam, och var*. `GET /v1/metrics` ger nu per rutt: `count`, `errorCount` (bara 5xx), `avgMs`, `maxMs`, `p50Ms`, `p95Ms`. |
+| Integritet & minne | Ruttetiketter är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`), så ett företags- eller ansöknings-id kan aldrig hamna i mätvärden. p95 beräknas över de senaste 200 proverna per rutt och ruttkartan är cappad till 100 etiketter med en `*`-hink för övriga — en flod av okända sökvägar kan inte växa minnet. |
+| Åtkomst | Samma `x-api-key`-regel som övriga `/v1/*`. Värdena ligger i minnet och nollas vid omstart; inget skrivs till runtime-state och ingen ny beroende tillkom. |
+| Verifiering | 7 nya tester (enhet + API). Manuell körning: 40 anrop mot `/v1/grants` → `avgMs 0.83`, `p95Ms 1`; 5 mot `/v1/orchestrate` → `avgMs 6.2`, `p95Ms 12`. |
+| Suite | `npm test` **195 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
+## 2026-09-11 (evening, fourth pass) — T-045: the catalog reloads without a restart
+
+| Item | State |
+|---|---|
+| **T-045 (P3)** | `createServer` läste `data/grants/*.json` en gång, så varje katalogrättning krävde omstart. Katalogen fingeravtrycks nu (namn + mtime + storlek, inga filläsningar) och läses om när filerna ändras — högst var `SALESOS_GRANTS_CATALOG_REFRESH_MS` ms (standard 2000, `0` låser till starttillfället). |
+| Felsäkerhet | En redigering som **inte** klarar valideringen behåller förra fungerande katalog, loggar orsaken en gång och visas som `catalogState: error` i `/health` (503). En redigering kan alltså aldrig ta ner en körande instans. |
+| Verifiering | 4 nya tester (3 API med temporär `SALESOS_GRANTS_DATA_DIR` + 1 enhetstest för signaturen). 5 körningar i rad gröna — throttle-kontrollen har en kort settle-fördröjning i testen, inte i produktionskoden. |
+| Suite | `npm test` **187 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
+## 2026-09-11 (evening, third pass) — T-044: webhook dispatch is idempotent
+
+| Item | State |
+|---|---|
+| **T-044 (P2)** | Repeated dispatches used to post the same deadlines every time. Each (`prenumeration`, `bidrag`, `stängningsdatum`) is now delivered once and recorded in runtime state (`dispatchLog`, newest 2000 entries). **Misslyckade utskick registreras inte**, så nästa körning försöker igen i stället för att tappa påminnelsen. `POST /v1/reminders/dispatch { force: true }` skickar om medvetet. |
+| Förhandsvisning | `GET /v1/reminders/dispatch` visar `alreadyDelivered` per prenumeration, så man ser vad en riktig sändning skulle hoppa över. |
+| Uppdelning | P2-posten i backloggen var två saker i en: idempotens (inga beroenden) och DNS-upplöst IP-blockering (kräver HD-014). Bara den senare är kvar, och den ligger kvar blockad per ditt beslut `keep_waiting`. |
+| Verifiering | 11 nya tester (motor, persistens, API). Mutationstest: utan dedup-mängden faller API-testet — det är alltså en äkta vakt, inte en tautologi. |
+| Suite | `npm test` **183 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
+## 2026-09-11 (evening, second pass) — T-043: tests for the read surfaces, and a health probe that can fail
+
+| Item | State |
+|---|---|
+| **T-043 (P3)** | Six new tests cover the endpoints every client depends on: `/v1/orchestrate` (full shape at a fixed `now`), `/v1/briefing` in both languages, `/v1/aid` (de minimis headroom), `/v1/compare` (only the requested ids), and the dispatch **preview**, which must stay dry. |
+| `/health` | Now reports `runtimeState: ok\|error` and answers **503** when the runtime state file is unreadable — a corrupt state fails a probe instead of hiding until the next write. No state contents are exposed. |
+| Suite | `npm test` **172 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+| Remaining | The last open backlog item that matters is webhook dispatch idempotency + IP policy (P2), gated by HD-014 — Human asked to keep it blocked. Catalog reload and latency percentiles are P3 and both depend on the HD-014 host contract or a real performance question. |
+
+## 2026-09-11 (evening) — T-042: the console survives a packaged install
+
+| Item | State |
+|---|---|
+| **T-042 (P2)** | The npm/git package ships no `data/companies` (HD-002), so a host install answered `GET /v1/companies` with `[]` and every company-scoped call failed — the console showed a bare error string. It now renders a create-profile form (`POST /v1/companies`) and continues straight into the normal flow; a text input can no longer smuggle `NaN`/`null` into the stored profile. |
+| End-to-end proof | Ran the server against a package-layout data dir (`SALESOS_GRANTS_DATA_DIR` with only `grants/`): `/v1/companies` → `[]`, `POST /v1/companies` → 201, `/v1/orchestrate` → 22 matches and 4 next actions, non-numeric figure → 400. |
+| Tests | New `test/console-empty-state.test.mjs` loads `web/app.js` against a DOM shim with fetch failing; verified that the pre-fix build does **not** satisfy the assertion. |
+| Suite | `npm test` **166 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+| Sandbox incident | The environment was re-cloned between turns (the documented A3-F1 pattern). The tree was verified to equal the pushed commit `5271267` plus the pending diff before the branch pointer was recovered with `git reset --soft`; no history rewritten, nothing lost. Branch now `5271267` + `fdfa60c`. |
+
+## 2026-09-11 (later) — T-041 shipped; HD-016 DECIDED; two decisions closed
+
+| Item | State |
+|---|---|
+| **T-041 (P2)** | Every response now carries `x-request-id` (caller id echoed when it is a simple token, otherwise a generated UUID) and the id appears in the 5xx log line, so a customer report can be matched to a log entry. `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured; unset keeps today's behaviour. |
+| **HD-016 DECIDED (Human)** | Expired rows are **kept** with the honest "closed" wording; recurring rows are updated when the next round is published and source-dated; the freshness report stays **informational** (no CI gate); 90-day threshold; Human remains the fact gate per row. No `data/grants/**` change. |
+| **D-03 partially resolved (Human)** | Webhook host **allowlist** chosen and implemented; DNS-resolved IP/metadata blocking and dispatch idempotency stay with T-032/HD-014. |
+| **D-05 closed (Human)** | No CI gate for freshness — CLI/API/console only. |
+| **HD-014 (Human)** | Keep it blocked; effort goes to unblocked work instead (T-041 was that work). |
+| Verification | `npm ci` (0 vulnerabilities) + build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+
 ## 2026-09-08 — Full verification green; HD-015 DECIDED; PR #11 merged; PR #10 closed
 
 | Item | State |

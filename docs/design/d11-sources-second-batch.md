@@ -1,5 +1,8 @@
 # D11 källblad — andra nordiska batchen
 
+> **Status:** DONE (source evidence snapshot)
+> HD-015 was decided and the batch was encoded in T-036 (PR #11). Not a runtime source.
+
 _Hämtad **2026-09-07**. Inga poster i `data/`. Citat är från primärsidor.
 Belopp, procentsatser och datum här är **källanteckningar**, inte katalogfakta —
 kodning kräver HD-015 + Human ✔ på raden (samma protokoll som HD-005/HD-012)._

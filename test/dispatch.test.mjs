@@ -1,13 +1,15 @@
 /** T-015 remaining local scope: retry 429/5xx, no retry on 4xx other than 429. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fireDispatch } from '../lib/engine/dispatch.js';
+import { fireDispatch, previewDispatch, reminderKey } from '../lib/engine/dispatch.js';
+import { loadGrants } from '../lib/catalog.js';
 
 const preview = {
   hookId: 'h1',
   url: 'http://example.test/hook',
   thresholdDays: 14,
   reminders: [{ grantId: 'interreg-oks' }],
+  dedupKeys: ['h1\u0000interreg-oks\u0000'],
 };
 
 test('fireDispatch retries 429 then succeeds', async () => {
@@ -44,4 +46,115 @@ test('empty reminder list is 204 without fetch', async () => {
   const out = await fireDispatch([{ ...preview, reminders: [] }], fetchImpl);
   assert.equal(n, 0);
   assert.equal(out[0].status, 204);
+});
+
+/* --- T-044: dispatch idempotency --- */
+
+function reminder(grantId, closesOn) {
+  return { grantId, closesOn, grantName: { sv: grantId, en: grantId }, provider: 'p', phase: 1, url: 'https://x.test' };
+}
+
+function previewOf(hookId, reminders) {
+  return {
+    hookId,
+    url: `http://example.test/${hookId}`,
+    thresholdDays: 30,
+    reminders,
+    dedupKeys: reminders.map((r) => reminderKey(hookId, r)),
+  };
+}
+
+test('T-044: the dedup key is stable per hook, grant and closing date', () => {
+  const a = reminderKey('h1', reminder('g1', '2026-10-01'));
+  const b = reminderKey('h1', reminder('g1', '2026-10-01'));
+  const otherDate = reminderKey('h1', reminder('g1', '2026-11-01'));
+  const otherHook = reminderKey('h2', reminder('g1', '2026-10-01'));
+  assert.equal(a, b, 'the same deadline produces the same key');
+  assert.notEqual(a, otherDate, 'a new closing date is a new announcement');
+  assert.notEqual(a, otherHook, 'every hook gets its own delivery');
+});
+
+test('T-044: a repeated dispatch skips what was already delivered', async () => {
+  const reminders = [reminder('g1', '2026-10-01'), reminder('g2', '2026-10-05')];
+  const bodies = [];
+  const fetchImpl = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200 };
+  };
+
+  const first = await fireDispatch([previewOf('h1', reminders)], { fetchImpl });
+  assert.equal(first[0].ok, true);
+  assert.deepEqual(first[0].delivered, [reminderKey('h1', reminders[0]), reminderKey('h1', reminders[1])]);
+  assert.deepEqual(first[0].skipped, []);
+  assert.equal(bodies[0].reminders.length, 2);
+
+  const delivered = new Set(first[0].delivered);
+  const second = await fireDispatch([previewOf('h1', reminders)], { fetchImpl, delivered });
+  assert.equal(bodies.length, 1, 'nothing is posted a second time');
+  assert.equal(second[0].status, 204);
+  assert.deepEqual(second[0].skipped, first[0].delivered, 'both reminders are reported as skipped');
+  assert.deepEqual(second[0].delivered, []);
+});
+
+test('T-044: a hook with only new deadlines still gets its payload', async () => {
+  const old1 = reminder('g1', '2026-10-01');
+  const fresh = reminder('g2', '2026-11-01');
+  const bodies = [];
+  const fetchImpl = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return { ok: true, status: 200 };
+  };
+  const delivered = new Set([reminderKey('h1', old1)]);
+
+  const out = await fireDispatch([previewOf('h1', [old1, fresh])], { fetchImpl, delivered });
+  assert.equal(bodies.length, 1, 'the payload is sent because one reminder is new');
+  assert.deepEqual(
+    bodies[0].reminders.map((r) => r.grantId),
+    ['g2'],
+    'only the undelivered reminder goes out',
+  );
+  assert.deepEqual(out[0].skipped, [reminderKey('h1', old1)]);
+  assert.deepEqual(out[0].delivered, [reminderKey('h1', fresh)]);
+});
+
+test('T-044: a failed send is not recorded, so the next run retries it', async () => {
+  const reminders = [reminder('g1', '2026-10-01')];
+  const failing = async () => ({ ok: false, status: 500 });
+  const out = await fireDispatch([previewOf('h1', reminders)], { fetchImpl: failing });
+  assert.equal(out[0].ok, false);
+  assert.deepEqual(out[0].delivered, [], 'a failure must not mark the reminder delivered');
+  assert.deepEqual(out[0].skipped, []);
+});
+
+test('T-044: force re-sends an already delivered reminder', async () => {
+  const reminders = [reminder('g1', '2026-10-01')];
+  let calls = 0;
+  const fetchImpl = async () => {
+    calls += 1;
+    return { ok: true, status: 200 };
+  };
+  const delivered = new Set([reminderKey('h1', reminders[0])]);
+  const out = await fireDispatch([previewOf('h1', reminders)], { fetchImpl, delivered, force: true });
+  assert.equal(calls, 1, 'an explicit operator re-send goes out');
+  assert.deepEqual(out[0].delivered, [reminderKey('h1', reminders[0])]);
+  assert.deepEqual(out[0].skipped, []);
+});
+
+test('T-044: the preview reports which reminders a real send would skip', () => {
+  const grants = loadGrants();
+  const hooks = [{ id: 'h1', url: 'http://example.test/h1', thresholdDays: 400, createdAt: '2026-09-01T00:00:00.000Z' }];
+  const now = new Date('2026-09-11T12:00:00.000Z');
+  const previews = previewDispatch(grants, hooks, 'sv', now);
+  assert.ok(previews[0].reminders.length > 0, 'the catalog has dated deadlines');
+  assert.equal(previews[0].dedupKeys.length, previews[0].reminders.length);
+  assert.deepEqual(previews[0].alreadyDelivered, [], 'nothing delivered yet');
+
+  const firstKey = previews[0].dedupKeys[0];
+  const withHistory = previewDispatch(grants, hooks, 'sv', now, new Set([firstKey]));
+  assert.deepEqual(withHistory[0].alreadyDelivered, [firstKey]);
+  assert.equal(
+    withHistory[0].alreadyDelivered.length,
+    1,
+    'only the delivered reminder is excluded, not the whole payload',
+  );
 });

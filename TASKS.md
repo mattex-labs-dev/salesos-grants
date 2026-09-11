@@ -1,5 +1,8 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 — T-038, T-039 and T-040 added as DONE; no implementation task is READY.
+
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
@@ -23,10 +26,10 @@ are closed.
 | Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **141 pass / 0 fail / 0 todo** + legacy smoke (22 grants) in each timezone. |
 | Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
 | Import reconciliation | Every **approved** candidate is imported: HD-012 batch 1 (`dk-innobooster-2026`, `no-innovasjonskontrakter-2026`, `no-skattefunn-2026`, `fi-sprint-grant-2026`) and HD-013 rows 1–2 (`vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`). Nothing approved is missing. Watchlist items (LIFE, I3, Klimatklivet, IF25/IF26) correctly remain unencoded. |
-| Current work | **T-036 is DONE** — HD-015 DECIDED in full and PR #11 merged: `no-ipn-industri-og-tjenester-2026`, `fi-bf-rd-smf-2026` and the Eurostars IFD Danish-cap note are on `main`. Catalog = 22 rows. |
-| Open decisions/blockers | `HD-014` (host/CRM contract) is the only open decision; **HD-015 is DECIDED**. `BL-014`/`BL-003` still block GitHub CI confidence. **`BL-017` (new): PR #10 is a stale unrelated-history branch that must not be merged — it would delete ~2 078 lines from `main`.** BL-015 is closed. |
+| Current work | T-036 is DONE (PR #11). This session (2026-09-11) added **T-038** (closed windows are never ranked or recommended as actionable) and **T-039** (deterministic catalog-freshness report via CLI/API/console) on `arena/01a08e1b-salesos-grants`. Suite 156/156 in four timezones. |
+| Open decisions/blockers | `HD-014` (host/CRM contract) and **HD-016 (expired catalog rows, opened 2026-09-11)** are open; **HD-015 is DECIDED**. `BL-014`/`BL-003` still block GitHub CI confidence. **`BL-017` (new): PR #10 is a stale unrelated-history branch that must not be merged — it would delete ~2 078 lines from `main`.** BL-015 is closed. |
 | Catalog size | 22 rows: 16 SE/EU in `2026.json` + 6 Nordic across `dk|no|fi-2026.json`. |
-| Queue conclusion | T-036 merged. **No implementation task is READY.** Regional FI (ev. T-038) needs a fresh source sheet + region vocabulary; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. The next decision the Human owes is **HD-014**. |
+| Queue conclusion | T-036 merged. **No implementation task is READY.** Regional FI (ev. T-040) needs a fresh source sheet + region vocabulary; T-032/T-014 await HD-014; T-018 awaits T-014; T-016/T-017 await product scope. The next decision the Human owes is **HD-014**. |
 
 ## 2. Selection order for `fortsätt`
 
@@ -49,9 +52,10 @@ are closed.
 | 2 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
 | 3 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
 | 4 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
-| 5 | (ev.) T-038 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
+| 5 | (ev.) T-040 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
+| 6 | Expired catalog rows (HD-016) | **P1** | BLOCKED | Two rows have closed windows as of 2026-09-11 (`vinnova-test-demo-smf-2026` dead, `eurostars` closed until the next call). Updating grant facts needs Human verification against primary sources (AGENTS.md §3.4). |
 
-**Queue after T-036:** no implementation task is `READY`. Regional FI (ev. T-038) is gated by
+**Queue after T-038/T-039:** no implementation task is `READY`. Regional FI (ev. T-040) is gated by
 HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require
 product scope.
 
@@ -98,6 +102,15 @@ product scope.
 | T-035 | Nordic second-batch source sheet + HD-015 decision pack | DONE | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
 | T-036 | Nordic catalog second-batch encoding | DONE | Arena | Human facts review + merge (approved 2026-09-08) | T-035, T-029 | — | PR #11 merged | HD-015 DECIDED in full: `no-ipn-industri-og-tjenester-2026`, `fi-bf-rd-smf-2026` and the Eurostars IFD Danish-cap note. Sources re-fetched 2026-09-08. |
 | T-037 | Cross-process lock steal/release race fix | DONE | Arena (explicit Human continuation request) | Human merge review | T-031 (merged) | — | `arena/01a07d4b-salesos-grants` · PR #9 | P0-class: dead-owner steal could unlink a reacquired live lock (lost update). Fix: identity re-verification before steal + owner-checked release + post-acquire verification. No grant facts. |
+| T-038 | Closed application windows must not be presented as actionable | DONE | Arena | Human merge review | T-006 | — | `arena/01a08e1b-salesos-grants` | P1: a call that closed (e.g. 2026-09-08) still ranked above submittable ones with "Sök – kraven är uppfyllda", and next-actions proposed drafting it. Window state now drives sort + recommendation + next-actions. |
+| T-039 | Catalog freshness report (CLI + API + console) | DONE | Arena | Human merge review | T-005 | — | `arena/01a08e1b-salesos-grants` | P2: replaces the manual point-in-time freshness doc with a deterministic report of dead/closed/stale rows. No catalog facts changed. |
+| T-040 | API data-integrity, observability and CRM-surface test coverage | DONE | Arena | Human merge review | T-010 | — | `arena/01a08e1b-salesos-grants` | P2/P3: profile-shape validation (400 instead of silently degraded matches), 5xx-only structured error logging, http(s)+threshold validation and 5 s timeout on webhooks, plus tests for companies/applications/static/logging. |
+| T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
+| T-042 | Console empty state: create the first company profile | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: a packaged install ships no `data/companies`, so the console failed every company-scoped call. It now renders a create-profile form (POST `/v1/companies`) and continues into the normal flow. |
+| T-043 | HTTP-level tests for the read surfaces + a health probe that can fail | DONE | Arena | Human merge review | T-041 | — | `arena/01a08e1b-salesos-grants` | P3: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare` and the dispatch preview had no HTTP coverage; `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable. |
+| T-046 | Request metrics for latency and volume | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: the correlation id answers "what happened to this request" and `/health` answers "can it run", but nothing answered "is it slow, and where". `GET /v1/metrics` now reports per-route count/error/latency percentiles from a bounded in-memory reservoir, with no identifiers in route labels. |
+| T-045 | Catalog reload without a restart | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: `createServer` read `data/grants/*.json` once, so a catalog correction needed a restart. The catalog is now fingerprinted (mtime+size) and reloaded on change; an edit that fails validation keeps the last good catalog and only shows `catalogState: error` in `/health`. |
+| T-044 | Webhook dispatch idempotency | DONE | Arena | Human merge review | T-040b | — | `arena/01a08e1b-salesos-grants` | P2: repeated dispatches posted the same deadlines every time. Each (hook, grant, closing date) is delivered once and recorded in `dispatchLog`; failed sends are not recorded and retry on the next run; `force: true` re-sends. DNS-resolved IP blocking stays gated by HD-014. |
 
 ---
 
@@ -337,8 +350,6 @@ product scope.
   - [x] Docs-only change verified: full `npm test` **130/130** under UTC, Europe/Stockholm and
     Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
 
----
-
 ### T-036 — Nordic catalog second-batch encoding (HD-015 recommended default)
 
 - **State:** DONE (PR #11 merged 2026-09-08) · **Owner:** Arena on explicit Human continuation · **Review:** Human facts review — **approved in full** · **Branch:** `arena/01a0817e-salesos-grants`.
@@ -411,6 +422,254 @@ product scope.
   busy-timeout (fail loudly).
 - **DoD:** build + full suite green under UTC/Stockholm/Auckland; stress loops clean;
   `data/grants/` untouched; docs + PR #9 body updated in the same PR; no secrets/PII.
+
+### T-038 — Closed application windows must not be presented as actionable
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why (evidence, reproduced on 2026-09-11):** `matchGrants(exampleSme, catalog, 'sv', 2026-09-11)`
+  ranked `vinnova-test-demo-smf-2026` (window closed 2026-09-08) **third of 22** with the
+  recommendation "Sök – kraven är uppfyllda. Ansökningsfönstret är stängt (stängde 2026-09-08)".
+  `orchestrate().next` additionally proposed "Skriv utkast för fas 1" for an eligible phase-1
+  match without checking whether the call could still be submitted. For a consultant that is a
+  dead lead presented as the best next action.
+- **Root cause:** `Urgency.windowOpen` is `false` both for "opens later" and for "already
+  closed"; nothing in the engine distinguished them, so closed rows kept their editorial phase
+  and "apply now" wording.
+- **Implementation (no grant facts, no API shape change):**
+  - `engine/deadlines.ts`: new `isWindowClosed(grant, now)` — `closes` passed in the window's
+    IANA zone; rolling/continuous entries are never closed.
+  - `engine/match.ts`: sort key becomes status → window state (open 0, upcoming 1, closed 2) →
+    phase → score; `recommendation` gains closed/upcoming wording (`i18n` keys
+    `rec.eligibleClosed`, `rec.conditionalClosed`, `rec.actUpcoming`), bilingual as before (R-5).
+  - `agents.ts`: `suggestNext` filters closed windows out of the draft and pipeline actions.
+- **Acceptance criteria:**
+  - [x] A closed eligible row never contains "Sök – kraven är uppfyllda."; it says the window is
+    closed (sv + en). Evidence: `test/match.test.mjs` T-038 case 1.
+  - [x] An upcoming row says "Förbered ansökan"/"Prepare the application"; an open row still says
+    "Sök"/"Apply". Evidence: T-038 cases 2–3.
+  - [x] Within a status group no closed window precedes an open or upcoming one. Evidence:
+    T-038 case 4 (`vgr-digitaliseringscheck` before `vinnova-test-demo-smf-2026`).
+  - [x] `orchestrate().next` never links to a closed grant. Evidence: T-038 case 5.
+  - [x] Historical ordering is unchanged while nothing is closed (NOW = 2026-09-04). Evidence:
+    T-038 case 6 (regression guard).
+  - [x] Build clean; `npm test` **156 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+  - [x] No `data/grants/**` change — the expired rows themselves are a Human facts decision
+    (HD-016), not something an agent may "correct".
+
+### T-039 — Catalog freshness report (CLI + API + console)
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the catalog is the product's core value and every row is a dated promise. Verification
+  was a manual, point-in-time document (`docs/design/catalog-freshness-2026-09.md`); nothing told
+  an operator when a row had gone stale or when a one-off call had expired permanently.
+- **Implementation (additive only):**
+  - `engine/freshness.ts`: `catalogFreshness(grants, now, staleAfterDays = 90)` and
+    `ageInDays()`, both process-TZ-independent; types in `types.ts`; exported from `index.ts`.
+  - `GET /v1/freshness?days=N` and `node lib/cli.js freshness [--days N]`; console Watcher view
+    shows the summary banner.
+  - Rows are classified `DEAD` (closed && !recurring), `CLOSED` (closed, recurring) or `STALE`
+    (checkedOn older than the threshold), worst first.
+- **Acceptance criteria:**
+  - [x] Deterministic in `now` and identical under every process TZ. Evidence:
+    `test/freshness.test.mjs` (6 cases) + four-zone full-suite run.
+  - [x] No false positives: open, freshly-checked rows (incl. rolling and "opens later") are not
+    reported. Evidence: T-039 case 3.
+  - [x] `healthy + rows.length === grants`; summary is bilingual. Evidence: T-039 cases 1, 3, 4.
+  - [x] Report-only: no `data/**` writes, no catalog facts changed. Evidence: `git status`.
+  - [x] Invalid `days` (non-integer, < 1, > 3650) is a 400, not a silently empty 200 list, on
+    `/v1/reminders`, `/v1/calendar.ics` and `/v1/freshness`. Evidence: `test/api.test.mjs` T-039.
+
+### T-040 — API data integrity, observability and CRM-surface test coverage
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Findings (verified against the code):**
+  1. `PUT/POST /v1/companies` accepted **any** JSON object. A mistyped figure
+     (`employees: "8"`, `partnersCountries: "DK"`) was persisted and then silently degraded
+     every dependent rule to `unknown` — the customer would see `needs-review` with no cause.
+  2. The HTTP API emitted **nothing**: 30 `console.*` calls existed only in `cli.ts`. A 500
+     (for example a corrupt runtime state file) was visible to the caller but never recorded,
+     so it could not be diagnosed afterwards.
+  3. `POST /v1/webhooks` accepted any string as `url` (including `file:`) and any
+     `thresholdDays`, and `fireDispatch` had **no timeout** — a hung target held the request.
+  4. Test coverage stopped at the read paths: `/v1/companies` mutations, the application
+     lifecycle (`POST/PATCH/DELETE`), static serving and error logging had no tests.
+- **Implementation:**
+  - `src/profile.ts` (`validateProfileShape`): type validation for the fields the engine
+    reads; unknown fields pass through; `null` means "cleared". Wired into `requireProfile`
+    (inline bodies) and the company `PUT`/`POST` routes.
+  - `src/api/server.ts`: `buildLogLine`/`logLine` — one JSON line on `stderr` for **5xx only**;
+    `SALESOS_GRANTS_REQUEST_LOG=1` adds a line per request.
+  - Webhooks: absolute `http(s)` scheme, `thresholdDays` 1–365, 5 s per-attempt timeout
+    (`AbortSignal.timeout`). Host/IP policy (SSRF) deliberately stays with T-032/HD-014.
+- **Acceptance criteria:**
+  - [x] `employees: "8"`, `partnersCountries: "DK"` and `country: 46` are 400 with a
+    field-specific message; a valid profile still round-trips. Evidence: `test/api.test.mjs`
+    T-040 cases 1–2.
+  - [x] One application per company × grant: second `POST` is a 200 update with the same id,
+    `PATCH` to `submitted` stamps `submittedAt`, unknown company/grant are 404, `DELETE` works.
+    Evidence: T-040 case 3.
+  - [x] Exactly one log line for a forced 500 and **none** for a 404; the line carries level,
+    status, path and message. Evidence: T-040 case 4.
+  - [x] Static assets serve; `../` traversal attempts are 404. Evidence: T-040 case 5.
+  - [x] Build clean; `npm test` **161 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+
+### T-041 — Request correlation id and outbound webhook host allowlist
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** two gaps left after T-040. (1) Logs had no way to be tied to a customer report: a
+  500 line told you *what* failed, never *which request*. (2) A webhook subscription could point
+  the sidecar at any host, including internal ones, from inside the deployment network.
+- **Decisions applied:** D-03 was answered by the Human with "config host allowlist" (not
+  IP-range blocking, not idempotency — both stay with T-032/HD-014).
+- **Implementation:**
+  - `resolveRequestId(header)`: reuses a caller-supplied id only when it matches
+    `^[A-Za-z0-9._-]{1,64}$`, otherwise a UUID is generated — a header can never smuggle
+    control characters into a response or a log line. The id is set once per request
+    (`res.setHeader`) so JSON, static files, 404s and 5xx all carry it.
+  - `SALESOS_GRANTS_WEBHOOK_HOSTS` (comma-separated hostnames) → `webhookHostAllowed()`,
+    enforced at subscription time. Unset keeps today's behaviour, so no existing setup breaks.
+- **Acceptance criteria:**
+  - [x] Every response has a well-formed `x-request-id`; a valid caller id is echoed; a
+    malformed one is replaced. Evidence: `test/api.test.mjs` T-041 case 1.
+  - [x] The 5xx log line starts with the correlation id, identical to the one in the response.
+    Evidence: T-041 case 2.
+  - [x] With the allowlist set, a disallowed host is 400 and an allowed host is 201; with it
+    unset, behaviour is unchanged and scheme validation still applies. Evidence: T-041 case 3.
+  - [x] Build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+
+### T-042 — Console empty state: create the first company profile
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the npm/git package ships `lib`, `data/grants`, README and LICENSE only (HD-002), so
+  `data/companies` is absent in a host install. `/v1/companies` then returns `[]`, the console
+  keeps an empty `companyId`, and every company-scoped request fails — the user saw a bare
+  error string (`offline`, or `companyId required`) instead of a next step.
+- **Implementation (`web/app.js`, no API change):**
+  - `body()` renders `renderOnboarding()` while `state.companies` is empty;
+  - `hydrate()` stops before company-scoped calls when there is no profile;
+  - the form posts `{ id, name, country, employees?, revenue? }` to `/v1/companies`, stores the
+    new id and continues into the Company view; `Number()` results that are `NaN` are dropped
+    before sending (a text input must not become `null` in the profile).
+- **Acceptance criteria:**
+  - [x] With no profile the console renders the create-profile form and no generic error.
+    Evidence: `test/console-empty-state.test.mjs` case 1 (loads `web/app.js` against a DOM shim
+    with fetch failing; verified that the pre-fix build does **not** satisfy the assertion).
+  - [x] The form collects exactly `id`, `name`, `country` (SE default) and the optional figures.
+    Evidence: case 2.
+  - [x] End-to-end against a packaged-layout data dir (`SALESOS_GRANTS_DATA_DIR` with only
+    `grants/`): `GET /v1/companies` → `[]`, `POST /v1/companies` → 201, `GET /v1/orchestrate`
+    → 22 matches and four next actions; a non-numeric figure still 400.
+  - [x] Build clean; `npm test` **166 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+
+### T-043 — Read-surface tests and a health probe that can fail
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the endpoints every client depends on were exercised only indirectly, so a shape break
+  (renamed field, lost language key) reached clients; and `/health` could not see the one
+  dependency the service has — the runtime state file.
+- **Implementation:**
+  - 6 tests in `test/api.test.mjs`: `/v1/orchestrate` (full shape at a fixed `now`), `/v1/briefing`
+    in sv and en, `/v1/aid` (de minimis headroom), `/v1/compare` (only the requested ids), and the
+    dispatch preview, which must stay dry.
+  - `src/api/server.ts`: `/health` reports `runtimeState: ok|error`, answers **503** when the state
+    cannot be read, and never exposes state contents.
+- **Acceptance criteria:**
+  - [x] Each read surface is asserted at the HTTP level. Evidence: `test/api.test.mjs` T-043 cases.
+  - [x] A corrupt runtime state fails a health probe (503 + `runtimeState: error`) while the catalog
+    count is still reported. Evidence: T-043 final case.
+  - [x] Build clean; `npm test` **172 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
+
+### T-044 — Webhook dispatch idempotency
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the P2 backlog item bundled two things — duplicate payloads (no dependency) and
+  DNS-resolved IP blocking (needs the HD-014 host contract, which the Human asked to keep blocked).
+  This task ships the first half and leaves the second untouched.
+- **Implementation:**
+  - `src/engine/dispatch.ts`: `reminderKey(hookId, reminder)` = hook + grant + `closesOn` (stable
+    across days; a new closing date is a new announcement). `previewDispatch` exposes `dedupKeys`
+    and `alreadyDelivered`; `fireDispatch` takes `{ fetchImpl, delivered, force }` (a plain fetch
+    function is still accepted, so the packaged API is unchanged) and reports `delivered`/`skipped`
+    per hook. Only successful POSTs are recorded.
+  - `src/persist.ts`: `dispatchLog` in runtime state (optional, so states written by older builds
+    normalize to `[]`), validated per entry, pruned to the newest 2000; `listDispatchLog()`,
+    `recordDispatch()`.
+  - `src/api/server.ts`: the dispatch routes build the delivered set from the log; `POST` accepts
+    `force`; the preview reports what a real send would skip.
+- **Acceptance criteria:**
+  - [x] A second dispatch posts nothing and reports the skipped keys. Evidence: `test/api.test.mjs`
+    T-044 case (2nd dispatch = 0 additional posts, verified against a real local target server).
+  - [x] A failed send is not recorded, so the next run retries it. Evidence: `test/dispatch.test.mjs`.
+  - [x] `force: true` re-sends deliberately; a new closing date produces a new key.
+  - [x] Mutation check: removing the dedup set makes the API test fail — a real guard.
+  - [x] Build clean; `npm test` **183 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
+  - [ ] DNS-resolved IP/metadata blocking — deliberately not done here (HD-014, `keep_waiting`).
+
+---
+
+---
+
+### T-045 — Catalog reload without a restart
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** `createServer` loaded `data/grants/*.json` once, so any catalog correction — the thing the
+  freshness report exists to trigger — needed a full restart of the sidecar.
+- **Implementation:**
+  - `src/catalog.ts`: `catalogSignature()` fingerprints the grant files (name + mtime + size), no
+    reads, so the check is cheap enough to run per request behind a throttle.
+  - `src/api/server.ts`: `refreshCatalog()` re-loads when the signature changes, at most every
+    `SALESOS_GRANTS_CATALOG_REFRESH_MS` ms (default 2000, `0` pins the catalog to boot time).
+    A reload that fails validation keeps the **last good catalog**, sets `catalogState: 'error'`
+    and logs the reason once — an edit must never take the running service down. The bad signature
+    is consumed, so removing or fixing the file clears the error on the next check.
+  - `/health` reports `catalogState` alongside `runtimeState`.
+- **Acceptance criteria:**
+  - [x] A file added while the server runs is served on the next request; removing it rolls back.
+    Evidence: `test/api.test.mjs` T-045 case 1 (temp `SALESOS_GRANTS_DATA_DIR`).
+  - [x] A duplicate-id edit keeps serving 200 from the last good catalog, turns `/health` into 503
+    with `catalogState: error`, and recovers when the file is removed. Evidence: case 2.
+  - [x] `SALESOS_GRANTS_CATALOG_REFRESH_MS=0` restores the boot-time behaviour. Evidence: case 3.
+  - [x] The signature is unchanged by an idle read and is empty for a missing catalog.
+    Evidence: `test/catalog.test.mjs` T-045 case.
+  - [x] Build clean; `npm test` **187 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York (5 consecutive clean runs — the throttled check has a settle delay in the
+    tests, not a sleep in production code).
+
+---
+
+### T-046 — Request metrics for latency and volume
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the correlation id (T-041) answers "what happened to this request" and `/health` (T-043)
+  answers "can the service run"; nothing answered "is it slow, and where". The backlog asked for
+  duration percentiles "only if a real performance question appears" — the `/v1/orchestrate` call
+  fans out into seven agents, so the question is real enough to want an answer on hand.
+- **Implementation (`src/api/metrics.ts`, no new dependency):**
+  - `createMetrics()` records `routeLabel(path) → duration/status` on `res.finish`, so every exit
+    path is measured, including errors and static files.
+  - `routeLabel()` keeps at most two path segments (`/v1/applications/app-1` → `/v1/applications/*`),
+    so a company or application id can never end up in a metric label.
+  - Percentiles come from a bounded reservoir (200 samples/route) and the route map is capped at
+    100 labels with an `*` overflow bucket, so a flood of unknown paths cannot grow memory.
+  - `GET /v1/metrics` sits behind the same `x-api-key` rule as the rest of `/v1`. Values are
+    in-process and in-memory: they reset on restart and are never written to runtime state.
+- **Acceptance criteria:**
+  - [x] Per-route `count`, `errorCount` (5xx only), `avgMs`, `maxMs`, `p50Ms`, `p95Ms`.
+    Evidence: `test/metrics.test.mjs` and `test/api.test.mjs` T-046 case 1.
+  - [x] No identifier leaks into the payload (asserted by searching the serialized snapshot for the
+    company id and the application id used in the test).
+  - [x] `/v1/metrics` is 401 without the key and 200 with it. Evidence: T-046 case 2.
+  - [x] Bounded memory: reservoir capped at 200 samples, route map capped at 100 labels.
+  - [x] Build clean; `npm test` **195 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
+
+---
 
 ## 5. Permanent invariants inherited from closed work
 

@@ -1,5 +1,9 @@
 # HUMAN-DECISIONS.md — decisions reserved for the Human
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 — open decisions are **HD-014** and **HD-016**; every other `HD-` is
+> DECIDED (summary table at the end). Working index: `docs/status/decisions-required.md`.
+
 Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they
 gate. Agents never act on the default until the Human has written an outcome. Answer inline
 under "Outcome" (a one-liner is fine); OpenClaw then flips the gated tasks in `TASKS.md`.
@@ -218,6 +222,15 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 - **Recommended default:** keep `salesos-grants` standalone; do not wire live SalesOS persistence or non-dry-run dispatch yet. First create a narrow adapter/contract document, then implement behind explicit config with no secrets committed.
 - **Status:** OPEN
 - **Outcome:** _(pending)_
+- **Log 2026-09-11 (Human, `keep_waiting`):** the Human chose to keep this blocked and spend the
+  effort on unblocked work instead of drafting an adapter spec. Nothing here reopens that choice.
+  Note for whoever answers it later: the P2 webhook item that used to sit behind this decision was
+  **two** questions, and the one that needed no host contract is already answered — dispatch
+  idempotency shipped in T-044 (`dispatchLog` keyed by hook + grant + closing date, failed sends
+  not recorded, `force` re-sends). What remains gated by HD-014 is therefore narrower than before:
+  DNS-resolved IP/metadata-range blocking for outbound webhooks, i.e. what "internal" means.
+  Question 5 (live dispatch: allowed? retry/idempotency contract) is now half-answered in code —
+  the idempotency half. The dispatch itself stays non-dry-run only on explicit operator call.
 
 ---
 
@@ -292,6 +305,55 @@ Pacific/Auckland.
   and merged to `main` in PR #11.
 
 ---
+
+---
+
+## HD-016 — Policy for expired catalog rows and catalog-freshness gating (T-039)
+
+- **Gates:** any change to `data/grants/**` for an expired row, and whether
+  catalog freshness becomes a CI gate. T-038/T-039 already removed the
+  *customer-facing* risk; this is the data-hygiene half.
+- **Evidence (measured 2026-09-11 by `node lib/cli.js freshness`, 22 rows):**
+
+| Rad | Fönster | `recurring` | Läge 2026-09-11 |
+|---|---|---|---|
+| `vinnova-test-demo-smf-2026` | stängde 2026-09-08 | `false` | **DEAD** — kan inte öppnas igen utan ny källdata |
+| `eurostars` | stängde 2026-09-10 | `true` | stängd omgång; IFD-noten pekar på nästa call våren 2027 |
+| `interreg-oks` | stänger 2026-09-11 | `true` | sista dagen |
+| övriga 19 rader | löpande/öppna | — | `checkedOn` 2026-09-04…09-08 (3–7 dagar) → inga stale-rader ännu |
+
+- **Varför det inte redan är åtgärdat:** `AGENTS.md` §3.4 förbjuder agenter att
+  ändra grant-fakta (belopp, datum, regler) utan primärkälla + Human-granskning.
+  Att ta bort eller uppdatera en rad är ett grant-faktabeslut, inte en buggfix.
+- **Questions:**
+  1. Politik för en **DEAD**-rad (stängt fönster, `recurring: false`): (a) behåll
+     raden med den ärliga ”stängt”-texten tills en ny utlysning är verifierad,
+     (b) ta bort raden, (c) flytta den till watchlist-dokumentation,
+     (d) uppdatera till nästa upplaga när primärkällan publicerat den?
+  2. Återkommande rader med stängt fönster (Eurostars, Interreg ÖKS): behåll och
+     uppdatera fönstret när nästa omgång publiceras (källverifierat)?
+  3. Ska freshness-rapporten bli ett **CI-gate** (jobb som failar på DEAD-rader
+     eller `checkedOn` > tröskel) eller förbli informativ rapport/artefakt?
+  4. Tröskel och ägarskap: 90 dagar som standard, och vem gör om-verifieringen?
+- **Recommended default:** 1 = (a) behåll — aldrig radera eller diktgrant-fakta
+  utan källa; 2 = ja, uppdatera när ny omgång är källdaterad; 3 = informativt
+  CI-jobb först (rapport som artefakt), hårt gate först när kadensen fungerar;
+  4 = 90 dagar, Human är faktagrind per rad.
+- **Status:** DECIDED (2026-09-11, Human via Arena ask_user)
+- **Outcome:** Recommended default approved in full.
+  1. **Behåll** utgångna rader med den ärliga ”stängt”-texten. Ingen rad raderas
+     och inget fönster hittas på; T-038 gör att raden aldrig presenteras som sökbar.
+  2. **Ja** — uppdatera återkommande rader (Eurostars, Interreg ÖKS) när nästa
+     omgång är publicerad och källdaterad. Varje ändring är fortfarande ett
+     grant-faktabeslut som kräver primärkälla + Human ✔ per rad (AGENTS.md §3.4).
+  3. **Informativt** — freshness-rapporten körs vid behov (CLI/API/konsol) och
+     blir inget CI-gate. Motivering: Actions är trasigt (BL-014) och ett hårt
+     gate skulle i praktiken inte köras, och skulle kunna blocka merges på
+     innehållsdrift under en pågående granskning.
+  4. **90 dagar** som standardtröskel; Human är faktagrind per rad.
+- **Consequence:** T-040/T-038 står kvar som de är; `data/grants/**` är oförändrat i
+  denna session. Nästa steg på raderna sker först när Human har källtittat på
+  respektive bidragsgivares sidor.
 
 ## Decided
 

@@ -1,0 +1,92 @@
+# Optimization progress — `salesos-grants`
+
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11
+
+Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (merge of PR #11).
+
+## Current highest priority
+
+1. **P1 — expired catalog rows (HD-016): decided 2026-09-11** — rows stay with honest closed
+   wording; recurring rows are updated when the next round is published and source-dated; the
+   Human remains the fact gate per row. Only the per-row re-verification remains.
+2. ~~**P2 — webhook host policy (D-03):**~~ decided and shipped as a config allowlist (T-041).
+   Remaining SSRF/idempotency work stays with T-032/HD-014.
+3. **P1 — GitHub Actions signal (BL-014/BL-003):** external; verified still broken today.
+4. **P3 — test coverage for the remaining read surfaces** (briefing, aid, compare, orchestrate).
+
+## Completed this cycle
+
+| Item | Area | What changed | Measured effect |
+|---|---|---|---|
+| T-038 | PRODUCT / UX | `isWindowClosed()`; window state added to the match sort key; closed/upcoming recommendation wording; next-actions filter | A call closed on 2026-09-08 moved from **3rd of 22** with “Sök – kraven är uppfyllda” to last among eligible rows with “fönstret är stängt”; it can no longer be proposed as a draft or pipeline action |
+| T-039 | AUTOMATION | `src/engine/freshness.ts`, `/v1/freshness`, `cli freshness`, console banner | Manual point-in-time audit → one command; 22 rows classified in < 1 s; deterministic under any `TZ` |
+| T-040 | RELIABILITY / DATA | `src/profile.ts` shape validation on inline profiles and company writes | Mistyped figures now 400 instead of silently degrading every dependent rule to `unknown` |
+| T-040 | OBSERVABILITY | JSON error lines for 5xx only (`stderr`), optional per-request log | A corrupt runtime state is now recorded (verified: exactly one error line, none for 404s) |
+| T-040 | TESTING | +5 API tests for companies, applications lifecycle, static serving, logging | Coverage of the CRM surface went from none to the primary workflow |
+| T-040b | RELIABILITY | `http(s)`-only webhook URLs, `thresholdDays` 1–365, 5 s per-attempt timeout | A hung webhook target can no longer hold an API request open indefinitely |
+| T-040c | API | `days` validated on `/v1/reminders`, `/v1/calendar.ics`, `/v1/freshness` | A typo no longer looks like “no deadlines” (empty 200 → 400) |
+| T-040d | SECURITY | constant-time `x-api-key` comparison | Removes the timing side channel |
+| T-040e | UX / PRIVACY | stale `formkok` default removed from the console | No real-customer identifier left in `web/app.js` |
+| T-041 | OBSERVABILITY | `x-request-id` on every response (echoed when well-formed, otherwise generated) + the id in the 5xx log line | A customer report can now be matched to a log line; a header can no longer smuggle control characters into logs |
+| T-041 | SECURITY | `SALESOS_GRANTS_WEBHOOK_HOSTS` host allowlist, enforced at subscription time (D-03 choice) | Outbound webhooks can be locked to named hosts with no behaviour change when the variable is unset |
+| T-042 | UX | Console empty state: create-profile form when no company profile exists (packaged installs ship no `data/companies`) | A host install no longer shows a bare `offline`/`companyId required` error; verified end-to-end against a package-layout data dir (empty → create → 22 matches) |
+| T-043 | TESTING | 6 new tests: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare`, dispatch dry-run, `/health` | The read surfaces that every client depends on went from zero coverage to the full response shape |
+| T-043 | OBSERVABILITY | `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable | A corrupt state file fails a health probe instead of hiding until the next write; no state contents are exposed |
+| T-044 | RELIABILITY | Dispatch idempotency: `dispatchLog` in runtime state keyed by (hook, grant, closing date); failed sends are not recorded; `force: true` re-sends | A repeated dispatch no longer spams a webhook target — verified end-to-end (2nd dispatch = 0 posts), and a mutation check proves the test catches the regression |
+| T-045 | INFRASTRUCTURE | Catalog reload without a restart: `catalogSignature()` (mtime+size) checked per request behind a 2 s throttle; failed reloads keep the last good catalog and degrade `catalogState` in `/health` | A catalog correction is served without a restart, and a bad edit can no longer break a running instance |
+| T-046 | OBSERVABILITY | `GET /v1/metrics`: per-route count, 5xx count and latency percentiles from a bounded reservoir (200 samples/route, 100 labels max) | "Is it slow, and where" is now answerable without adding a dependency; route labels cannot carry identifiers |
+| Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
+
+## In progress
+
+Nothing. Each shipped item is code-complete, tested and documented; the batch is left in a
+consistent state.
+
+## Next highest-value tasks
+
+1. DNS-resolved IP/metadata-range blocking for webhooks (P2, **gated by HD-014** — Human asked to
+   keep it blocked). The idempotency half of that item shipped in T-044; only the part that needs
+   the host contract remains.
+2. Nothing is left unblocked. The only open item is the DNS-resolved IP/metadata policy for
+   outbound webhooks (P2), which the Human asked to keep blocked behind HD-014.
+
+## Blocked / questions
+
+See [`decisions-required.md`](decisions-required.md). Closed this cycle: **D-02** (HD-016 keep
+honest wording), **D-03** (allowlist chosen; IP policy deferred), **D-05** (no CI gate).
+Still open: **D-01** (HD-014 — Human asked to keep it blocked and spend effort elsewhere) and
+**D-04** (brand/UI, low urgency).
+
+## Production risks
+
+- **No production deployment exists in this repo** — the API is an internal sidecar bound to
+  loopback by default (HD-007). All changes are therefore low blast radius.
+- Behaviour changes that a host client could notice: `days` validation (400), profile-shape
+  validation (400), webhook URL/threshold validation (400), match ordering (closed calls last).
+  All are additive strictness or correctness fixes; none removes data or changes a 2xx contract.
+- No secrets, no `data/grants/**` changes, no schema migration in this batch.
+
+## Documentation updated
+
+`README.md` (SV + EN), `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `docs/README.md`,
+`docs/STATUS.md`, `TASKS.md` (T-038/T-039/T-040), `HUMAN-DECISIONS.md` (HD-016),
+`.cursor/EXECUTION_STATUS.md`, and the five `docs/status/*` registers.
+
+## Tests performed
+
+- `npm ci` → 0 vulnerabilities; `tsc -p tsconfig.json` clean.
+- `npm test` → **166 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
+  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +25 new tests).
+- Packaged-layout run (`SALESOS_GRANTS_DATA_DIR` containing only `grants/`): `/v1/companies` →
+  `[]`, `POST /v1/companies` → 201, `/v1/orchestrate` → 22 matches + 4 next actions,
+  non-numeric figure → 400.
+- CLI: `freshness`, `list`, `match` smoke; live server probed on 127.0.0.1:3000 for
+  `/health`, `/v1/freshness`, `/v1/reminders?days=abc` (400), `/` (200).
+
+## Expected impact
+
+- Consultants no longer chase calls that closed (2 of 22 rows today, growing over time).
+- Catalog decay is detected automatically instead of by manual audit.
+- CRM-style profile writes fail loudly instead of quietly degrading eligibility.
+- Server-side failures leave a trace.

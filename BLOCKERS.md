@@ -1,5 +1,9 @@
 # BLOCKERS.md — active blockers for `salesos-grants`
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 — BL-003 and BL-014 remain open; re-verified today that every
+> `build-test` job still fails in 2–5 s with zero steps (`main` run `34484262931`).
+
 A blocker is anything that stops a `TASKS.md` entry from moving to `READY` or `DONE`.
 Anyone may add one. OpenClaw verifies it against repository evidence. Only the party that
 resolves it closes it (with date and evidence). Human decisions live in `HUMAN-DECISIONS.md`

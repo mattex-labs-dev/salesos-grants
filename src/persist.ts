@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { ApplicationRecord, CompanyProfile, WebhookSubscription } from './types';
+import { ApplicationRecord, CompanyProfile, DispatchRecord, WebhookSubscription } from './types';
 import { loadDataDir } from './catalog';
 
 export const RUNTIME_STATE_VERSION = 1 as const;
@@ -11,7 +11,15 @@ export interface RuntimeState {
   companies: CompanyProfile[];
   applications: ApplicationRecord[];
   webhooks: WebhookSubscription[];
+  /** Delivered webhook reminders, so a repeated dispatch does not resend them (T-044). */
+  dispatchLog: DispatchRecord[];
 }
+
+/**
+ * Bound on the dedup log: one entry per (hook, grant, closing date), so a few
+ * thousand entries cover years of dispatches. Oldest entries are dropped first.
+ */
+export const MAX_DISPATCH_LOG_ENTRIES = 2_000;
 
 export type RuntimeStateErrorCode =
   | 'RUNTIME_STATE_CORRUPT'
@@ -38,6 +46,7 @@ const EMPTY: RuntimeState = {
   companies: [],
   applications: [],
   webhooks: [],
+  dispatchLog: [],
 };
 
 const PIPELINE_STATUSES = new Set([
@@ -58,7 +67,7 @@ let tempSequence = 0;
 type UnknownRecord = Record<string, unknown>;
 
 function emptyRuntime(): RuntimeState {
-  return { version: RUNTIME_STATE_VERSION, companies: [], applications: [], webhooks: [] };
+  return { ...EMPTY, companies: [], applications: [], webhooks: [], dispatchLog: [] };
 }
 
 function isRecord(value: unknown): value is UnknownRecord {
@@ -142,6 +151,13 @@ function normalizeRuntimeState(value: unknown): RuntimeState {
   const companies = value.companies as unknown[];
   const applications = value.applications as unknown[];
   const webhooks = value.webhooks as unknown[];
+  // Optional: added in T-044, so states written by older builds normalize to [].
+  const rawDispatchLog = value.dispatchLog as unknown[] | undefined;
+  if (rawDispatchLog !== undefined && !Array.isArray(rawDispatchLog)) {
+    validationError('dispatchLog must be an array');
+  }
+  const dispatchLog = (rawDispatchLog ?? []) as unknown[];
+  dispatchLog.forEach(validateDispatchRecord);
   validateUniqueIds(companies, 'companies');
   validateUniqueIds(applications, 'applications');
   validateUniqueIds(webhooks, 'webhooks');
@@ -164,7 +180,27 @@ function normalizeRuntimeState(value: unknown): RuntimeState {
     companies: companies as CompanyProfile[],
     applications: applications as ApplicationRecord[],
     webhooks: webhooks as WebhookSubscription[],
+    dispatchLog: pruneDispatchLog(dispatchLog as DispatchRecord[]),
   };
+}
+
+function validateDispatchRecord(value: unknown, index: number): void {
+  if (!isRecord(value)) validationError(`dispatchLog[${index}] must be an object`);
+  if (typeof value.key !== 'string' || value.key.length === 0) {
+    validationError(`dispatchLog[${index}].key must be a non-empty string`);
+  }
+  if (typeof value.hookId !== 'string' || value.hookId.length === 0) {
+    validationError(`dispatchLog[${index}].hookId must be a non-empty string`);
+  }
+  if (typeof value.sentAt !== 'string' || value.sentAt.length === 0) {
+    validationError(`dispatchLog[${index}].sentAt must be a non-empty string`);
+  }
+}
+
+/** Keep the newest entries; the log is a dedup cache, not an audit trail. */
+function pruneDispatchLog(entries: DispatchRecord[]): DispatchRecord[] {
+  if (entries.length <= MAX_DISPATCH_LOG_ENTRIES) return entries;
+  return entries.slice(entries.length - MAX_DISPATCH_LOG_ENTRIES);
 }
 
 export function runtimeDir(): string {
@@ -684,6 +720,30 @@ export function deleteWebhook(id: string): boolean {
     const changed = next.length !== state.webhooks.length;
     if (changed) state.webhooks = next;
     return { value: changed, changed };
+  });
+}
+
+export function listDispatchLog(): DispatchRecord[] {
+  return loadRuntime().dispatchLog.slice();
+}
+
+/**
+ * Record delivered dedup keys. Returns the pruned log. Keys are recorded only
+ * after a successful POST (see `fireDispatch`), so a failed target is retried
+ * on the next run instead of being marked as delivered.
+ */
+export function recordDispatch(keys: string[], hookId: string, sentAt = new Date()): DispatchRecord[] {
+  if (!keys.length) return listDispatchLog();
+  const stamped = sentAt.toISOString();
+  return mutateRuntime((state) => {
+    const known = new Set(state.dispatchLog.map((entry) => entry.key));
+    for (const key of keys) {
+      if (known.has(key)) continue;
+      known.add(key);
+      state.dispatchLog.push({ key, hookId, sentAt: stamped });
+    }
+    state.dispatchLog = pruneDispatchLog(state.dispatchLog);
+    return { value: state.dispatchLog.slice(), changed: true };
   });
 }
 

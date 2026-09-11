@@ -1,5 +1,8 @@
 # Arkitektur — @salesos/grants
 
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-11 (T-038 closed-window ranking, T-039 catalog freshness)
+
 ## Mål
 
 - **Två driftlägen**: fristående tjänst ELLER inbäddad modul i SalesOS — samma kärna.
@@ -32,7 +35,7 @@ src/
   persist.ts                validerad/versionerad lokal state; låst read-modify-write,
                             fsync + atomisk rename + explicit backup-recovery;
                             identitetsverifierad låsstöld + ägarkontrollerad frigivning (T-037)
-  agents.ts                 orkestrering av sex specialistagenter
+  agents.ts                 orkestrering av sju specialistagenter
   timezones.ts              process-TZ-oberoende IANA-konvertering; Stockholm-default
   engine/
     deadlines.ts            ansökningsfönster → urgency (öppen/stänger om X dagar);
@@ -46,6 +49,8 @@ src/
                             valfria ScoreWeights (samma beteende när de utelämnas)
     completeness.ts         profilkompletthet 0–100 + saknade fält
     reminders.ts            deadlines inom N dagar + exakt closesOn-katalogdatum
+    freshness.ts            katalogvård: stängda fönster, döda engångsutlysningar,
+                            stale checkedOn — deterministisk i `now` (T-039)
     ics.ts                  kalenderexport från closesOn (aldrig avrundad countdown)
     briefing.ts             talbar/skrivbar lägesbild
   application/
@@ -99,6 +104,13 @@ Grant[] ─────────┘     0. implicit geografiregel (hård): gr
                        2. poäng = 60 + taggöverlapp (max +20) ± regelresultat
                        3. urgency från applicationWindow (öppen/stängd/återkommande)
                     ─► sorterat MatchResult + följdfrågor (unknown-regler)
+
+Sortering (T-038): statusrank → **fönsterstatus** → fas → poäng, där
+fönsterstatus är `öppet/löpande` (0) → `öppnar senare` (1) → `stängt` (2).
+`isWindowClosed()` i `engine/deadlines.ts` skiljer ”stängt” från ”öppnar
+senare”, som båda ger `windowOpen: false`. Syftet: en utlysning som inte kan
+sökas i dag ska aldrig presenteras före en som kan det, och next-actions
+filtrerar bort stängda fönster från utkast- och pipeline-förslagen.
 ```
 
 ### Designbeslut: okänt ≠ godkänt (och R-4:s räknare)
@@ -138,18 +150,25 @@ Verifierat infört via PR #2–#7 och PR #4-merge `a84cd6e`:
 - [x] Valfria `ScoreWeights` finns tekniskt, men outcome-kalibrering är fortfarande **PARTIAL**
   och T-018 är blockerad; runtime använder i dag vikterna inkonsekvent mellan surfaces.
 - [x] Regionvillkor via strikt sträng-`eq` — T-019. Göteborgsexklusion är inte kodad enligt HD-005 Q6.
-- [x] T-021:s två godkända septemberposter; katalogen har 16 poster.
+- [x] T-021:s två godkända septemberposter.
 - [x] DK/NO/FI-källutredning och HD-012-beslut — T-020/T-023.
 - [x] T-029:s fullmodellkrav (DKK/NOK, fail-closed monetära regler, IANA-window-zoner)
-      är MERGED via PR #8; katalogen har nu **20 poster** med T-024:s första nordiska
-      batch: DK Innobooster, NO Innovasjonskontrakter + SkatteFUNN, FI Sprint.
+      MERGED via PR #8.
+- [x] T-024 (PR #9) och T-036 (PR #11): båda nordiska batcherna är kodade och
+      Human-granskade — katalogen har **22 poster** (16 SE/EU + 6 DK/NO/FI).
+- [x] T-038: stängda fönster sorteras sist och rekommenderas aldrig som sökbara.
+- [x] T-039: katalogvård är en rapport (`/v1/freshness`, `cli freshness`), inte en
+      manuell punktinsats.
 
 Canonical prioritering finns endast i `TASKS.md`:
 
-- **T-024 REVIEW:** första DK/NO/FI-katalograderna är kodade enligt HD-012-shortlisten
-  och väntar på Human fakta-granskning i PR.
+- **T-024 DONE (PR #9) / T-036 DONE (PR #11):** båda nordiska batcherna är kodade,
+  källdaterade och Human-granskade. Ytterligare nordiska rader (t.ex. regionala FI)
+  kräver ny källutredning + nytt HD-beslut.
 - **T-029 DONE (PR #8):** strukturerad DKK/NOK- och lokal profilekonomi, fail-closed
   monetära jämförelser och valfri window-tidszon.
+- **T-031 DONE (PR #8):** validerad/versionerad runtime-state med atomiska skrivningar.
+- **T-032 BLOCKED av HD-014:** outbound webhook-säkerhet (URL-policy, SSRF, idempotens)
+  före produktionsbruk. Endast schemes-validering och timeout är på plats idag.
 - **T-014 BLOCKED av HD-014:** riktig SalesOS host/CRM-kanal; dagens filstate är inte den integrationen.
 - **T-016/T-017/T-018:** fler språk, AI-autofyll och outcome-kalibrering kräver fortsatt produkt-/databeslut.
-- **T-031/T-032:** runtime-durability respektive outbound webhook-säkerhet före produktionsbruk.
