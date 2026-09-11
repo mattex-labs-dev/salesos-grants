@@ -20,6 +20,15 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (evening, second pass) — T-043: tests for the read surfaces, and a health probe that can fail
+
+| Item | State |
+|---|---|
+| **T-043 (P3)** | Six new tests cover the endpoints every client depends on: `/v1/orchestrate` (full shape at a fixed `now`), `/v1/briefing` in both languages, `/v1/aid` (de minimis headroom), `/v1/compare` (only the requested ids), and the dispatch **preview**, which must stay dry. |
+| `/health` | Now reports `runtimeState: ok\|error` and answers **503** when the runtime state file is unreadable — a corrupt state fails a probe instead of hiding until the next write. No state contents are exposed. |
+| Suite | `npm test` **172 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+| Remaining | The last open backlog item that matters is webhook dispatch idempotency + IP policy (P2), gated by HD-014 — Human asked to keep it blocked. Catalog reload and latency percentiles are P3 and both depend on the HD-014 host contract or a real performance question. |
+
 ## 2026-09-11 (evening) — T-042: the console survives a packaged install
 
 | Item | State |

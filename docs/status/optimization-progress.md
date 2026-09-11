@@ -31,6 +31,8 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 | T-041 | OBSERVABILITY | `x-request-id` on every response (echoed when well-formed, otherwise generated) + the id in the 5xx log line | A customer report can now be matched to a log line; a header can no longer smuggle control characters into logs |
 | T-041 | SECURITY | `SALESOS_GRANTS_WEBHOOK_HOSTS` host allowlist, enforced at subscription time (D-03 choice) | Outbound webhooks can be locked to named hosts with no behaviour change when the variable is unset |
 | T-042 | UX | Console empty state: create-profile form when no company profile exists (packaged installs ship no `data/companies`) | A host install no longer shows a bare `offline`/`companyId required` error; verified end-to-end against a package-layout data dir (empty → create → 22 matches) |
+| T-043 | TESTING | 6 new tests: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare`, dispatch dry-run, `/health` | The read surfaces that every client depends on went from zero coverage to the full response shape |
+| T-043 | OBSERVABILITY | `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable | A corrupt state file fails a health probe instead of hiding until the next write; no state contents are exposed |
 | Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
 
 ## In progress
@@ -40,10 +42,12 @@ consistent state.
 
 ## Next highest-value tasks
 
-1. Tests for `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`, dispatch dry-run (P3).
-2. `/health` reporting runtime-state readability (P3, unblocked).
-3. `/health` reporting runtime-state readability (P3, unblocked).
-4. Webhook dispatch idempotency + DNS-resolved IP policy (P2, gated by HD-014).
+1. Webhook dispatch idempotency + DNS-resolved IP policy (P2, **gated by HD-014** — the last
+   item that needs the host contract; Human asked to keep it blocked).
+2. Catalog reload without a restart (P3, only worth it once the host edits data at runtime —
+   also HD-014).
+3. Latency percentiles in the API (P3, deliberately deferred: no performance question yet, and
+   the correlation id + `/health` already cover incident triage).
 
 ## Blocked / questions
 

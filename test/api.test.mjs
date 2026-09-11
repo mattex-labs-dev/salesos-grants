@@ -11,6 +11,8 @@ import { loadGrants } from '../lib/catalog.js';
 import { createServer } from '../lib/api/server.js';
 
 const grants = loadGrants();
+/** Fixed instant so orchestration assertions are reproducible in any timezone. */
+const FIXED_NOW = '2026-09-11T12:00:00Z';
 const exampleSme = JSON.parse(
   fs.readFileSync(
     fileURLToPath(new URL('../data/companies/example-sme.json', import.meta.url)),
@@ -527,6 +529,90 @@ test('T-041: SALESOS_GRANTS_WEBHOOK_HOSTS restricts outbound targets when config
       assert.equal(open.status, 201, 'no allowlist means no new restriction');
       const badScheme = await post('/v1/webhooks', { url: 'file:///etc/passwd' }, {}, targetPort);
       assert.equal(badScheme.status, 400, 'scheme validation always applies');
+    });
+  });
+});
+
+/* --- T-043: coverage for the read surfaces that had none --- */
+
+test('T-043: GET /v1/orchestrate returns every agent view in one call', async () => {
+  const orchRes = await get(`/v1/orchestrate?companyId=example-sme&now=${FIXED_NOW}`);
+  assert.equal(orchRes.status, 200, 'orchestrate answers with a company view');
+  const orch = JSON.parse(orchRes.body);
+  assert.equal(orch.company.id, 'example-sme');
+  assert.equal(orch.match.companyId, 'example-sme');
+  assert.equal(orch.generatedAt, new Date(FIXED_NOW).toISOString());
+  assert.equal(orch.agents.length, 7);
+  assert.equal(orch.match.matches.length, grants.length);
+  assert.ok(orch.completeness.score >= 0 && orch.completeness.score <= 100);
+  assert.ok(Array.isArray(orch.reminders));
+  assert.ok(orch.briefing.spokenText.length > 0, 'briefing is speakable');
+  assert.equal(orch.strategy.phases.length, 3);
+  assert.match(orch.strategy.reportMarkdown, /minimis/i);
+  assert.equal(orch.aid.capSEK, 2_000_000);
+  assert.ok(orch.next.length > 0 && orch.next.length <= 4);
+  assert.ok(orch.weights, 'learned weights are exposed for inspection');
+});
+
+test('T-043: GET /v1/briefing is bilingual and mentions the deadline pressure', async () => {
+  const sv = JSON.parse((await get('/v1/briefing?companyId=example-sme&lang=sv')).body);
+  assert.ok(sv.headline.sv && sv.headline.en, 'headline carries both languages');
+  assert.match(sv.spokenText, /behöriga|komplett/i);
+  const en = JSON.parse((await get('/v1/briefing?companyId=example-sme&lang=en')).body);
+  assert.match(en.spokenText, /eligible|complete/i);
+});
+
+test('T-043: GET /v1/aid reports de minimis headroom for the company', async () => {
+  const aid = JSON.parse((await get('/v1/aid?companyId=example-sme')).body);
+  assert.equal(aid.companyId, 'example-sme');
+  assert.equal(aid.capSEK, 2_000_000);
+  assert.equal(aid.capEUR, 300_000);
+  assert.ok(Number.isFinite(aid.remainingSEK));
+  assert.ok(aid.note.sv && aid.note.en);
+});
+
+test('T-043: GET /v1/compare returns only the requested grants', async () => {
+  const ids = 'vgr-digitaliseringscheck,horizon-europe';
+  const cmp = JSON.parse((await get(`/v1/compare?companyId=example-sme&ids=${ids}`)).body);
+  assert.deepEqual(cmp.matches.map((m) => m.grantId).sort(), ['horizon-europe', 'vgr-digitaliseringscheck']);
+  const single = JSON.parse((await get('/v1/compare?companyId=example-sme&ids=vgr-digitaliseringscheck')).body);
+  assert.equal(single.matches.length, 1);
+  assert.ok(single.matches[0].recommendation.sv, 'each match carries its own recommendation');
+});
+
+test('T-043: dispatch preview is a dry run that never posts anything', async () => {
+  await withTempRuntime(async () => {
+    await withEphemeralServer({}, async (targetPort) => {
+      await post('/v1/webhooks', { url: 'https://hooks.example.test/deadlines', thresholdDays: 45 }, {}, targetPort);
+      const preview = JSON.parse((await get('/v1/reminders/dispatch?days=45', targetPort)).body);
+      assert.equal(preview.dryRun, true);
+      assert.equal(preview.payloads.length, 1);
+      assert.equal(preview.payloads[0].url, 'https://hooks.example.test/deadlines');
+      assert.ok(Array.isArray(preview.payloads[0].reminders));
+
+      const explicitDryRun = JSON.parse(
+        (await post('/v1/reminders/dispatch', { dryRun: true }, {}, targetPort)).body,
+      );
+      assert.equal(explicitDryRun.dryRun, true, 'POST stays dry unless dryRun:false is sent');
+    });
+  });
+});
+
+test('T-043: /health reports the runtime-state dependency', async () => {
+  await withTempRuntime(async (dir) => {
+    await withEphemeralServer({}, async (targetPort) => {
+      const healthy = JSON.parse((await get('/health', targetPort)).body);
+      assert.equal(healthy.ok, true);
+      assert.equal(healthy.runtimeState, 'ok');
+      assert.equal(healthy.grants, grants.length);
+
+      fs.writeFileSync(path.join(dir, 'state.json'), '{ not json', 'utf8');
+      const broken = await get('/health', targetPort);
+      assert.equal(broken.status, 503, 'a corrupt runtime state must fail a health probe');
+      const body = JSON.parse(broken.body);
+      assert.equal(body.ok, false);
+      assert.equal(body.runtimeState, 'error');
+      assert.ok(body.grants > 0, 'the catalog itself is still reported');
     });
   });
 });

@@ -60,11 +60,13 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 - **Dependencies:** HD-014 (deployment model) decides what "internal" means.
 
 ### P3 — Metrics and dependency health beyond the correlation id
-- **Area:** OBSERVABILITY · **Status:** PRIORITIZED · **Effort:** low-medium
+- **Area:** OBSERVABILITY · **Status:** PARTIALLY RESOLVED (T-043, 2026-09-11) · **Effort:** low-medium
 - **Problem:** the correlation id (T-041) ties a report to a log line, but there are no latency
-  metrics and `/health` does not report whether the runtime state is readable.
-- **Recommended action:** extend `/health` with `runtimeState: ok|error` **without** leaking
-  contents; add duration percentiles only if a real performance question appears.
+  metrics and `/health` did not report whether the runtime state is readable.
+- **Resolved:** `/health` reports `runtimeState: ok|error` and answers **503** when the state file
+  is unreadable, without leaking contents (6 tests in `test/api.test.mjs`).
+- **Remaining:** duration percentiles — deliberately parked until a real performance question
+  appears; the correlation id plus `/health` already cover incident triage.
 
 ### P3 — Catalog is loaded once per server instance
 - **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** DISCOVERED

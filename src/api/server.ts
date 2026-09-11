@@ -342,12 +342,25 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
 
       if (method === 'GET' && p === '/health') {
-        json(res, 200, {
-          ok: true,
+        // Report the dependency the service actually has: the local runtime
+        // state file. A corrupt file must show up here — and as a 503 for any
+        // probe — instead of only surfacing on the next write.
+        let runtimeState: 'ok' | 'error' = 'ok';
+        let companies = 0;
+        let applications = 0;
+        try {
+          companies = listCompanies().length;
+          applications = listApplications().length;
+        } catch {
+          runtimeState = 'error';
+        }
+        json(res, runtimeState === 'ok' ? 200 : 503, {
+          ok: runtimeState === 'ok',
           service: 'salesos-grants',
+          runtimeState,
           grants: grants.length,
-          companies: listCompanies().length,
-          applications: listApplications().length,
+          companies,
+          applications,
           agents: AGENTS.map((a) => a.id),
         });
         return;

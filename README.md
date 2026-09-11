@@ -93,7 +93,7 @@ generiskt fel (T-042).
 | Metod | Sökväg | Beskrivning |
 |---|---|---|
 | GET | `/` | Agentkonsol (SPA) |
-| GET | `/health` | Status + antal bidrag, företag, agenter |
+| GET | `/health` | Status + antal bidrag, företag, agenter + `runtimeState: ok\|error` (`503` om state-filen inte går att läsa) |
 | GET | `/v1/grants?lang=sv&type=eu&q=` | Lista (typ + fritext) |
 | GET | `/v1/grants/:id?lang=en` | Ett bidrag i fullständig form + urgency |
 | GET/POST | `/v1/match` | `company` eller `companyId` → matchningar + följdfrågor |
