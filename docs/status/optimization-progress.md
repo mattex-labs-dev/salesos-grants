@@ -13,7 +13,7 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 2. ~~**P2 — webhook host policy (D-03):**~~ decided and shipped as a config allowlist (T-041).
    Remaining SSRF/idempotency work stays with T-032/HD-014.
 3. **P1 — GitHub Actions signal (BL-014/BL-003):** external; verified still broken today.
-4. **P2 — console has no usable empty state when no company profile exists** (next candidate).
+4. **P3 — test coverage for the remaining read surfaces** (briefing, aid, compare, orchestrate).
 
 ## Completed this cycle
 
@@ -30,6 +30,7 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 | T-040e | UX / PRIVACY | stale `formkok` default removed from the console | No real-customer identifier left in `web/app.js` |
 | T-041 | OBSERVABILITY | `x-request-id` on every response (echoed when well-formed, otherwise generated) + the id in the 5xx log line | A customer report can now be matched to a log line; a header can no longer smuggle control characters into logs |
 | T-041 | SECURITY | `SALESOS_GRANTS_WEBHOOK_HOSTS` host allowlist, enforced at subscription time (D-03 choice) | Outbound webhooks can be locked to named hosts with no behaviour change when the variable is unset |
+| T-042 | UX | Console empty state: create-profile form when no company profile exists (packaged installs ship no `data/companies`) | A host install no longer shows a bare `offline`/`companyId required` error; verified end-to-end against a package-layout data dir (empty → create → 22 matches) |
 | Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
 
 ## In progress
@@ -39,8 +40,8 @@ consistent state.
 
 ## Next highest-value tasks
 
-1. Console empty state for a packaged install with no company profile (P2, unblocked).
-2. Tests for `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`, dispatch dry-run (P3).
+1. Tests for `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`, dispatch dry-run (P3).
+2. `/health` reporting runtime-state readability (P3, unblocked).
 3. `/health` reporting runtime-state readability (P3, unblocked).
 4. Webhook dispatch idempotency + DNS-resolved IP policy (P2, gated by HD-014).
 
@@ -69,8 +70,11 @@ Still open: **D-01** (HD-014 — Human asked to keep it blocked and spend effort
 ## Tests performed
 
 - `npm ci` → 0 vulnerabilities; `tsc -p tsconfig.json` clean.
-- `npm test` → **164 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
-  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +23 new tests).
+- `npm test` → **166 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
+  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +25 new tests).
+- Packaged-layout run (`SALESOS_GRANTS_DATA_DIR` containing only `grants/`): `/v1/companies` →
+  `[]`, `POST /v1/companies` → 201, `/v1/orchestrate` → 22 matches + 4 next actions,
+  non-numeric figure → 400.
 - CLI: `freshness`, `list`, `match` smoke; live server probed on 127.0.0.1:3000 for
   `/health`, `/v1/freshness`, `/v1/reminders?days=abc` (400), `/` (200).
 

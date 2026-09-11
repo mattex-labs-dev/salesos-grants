@@ -23,6 +23,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | T-040d | Constant-time API key comparison | SECURITY | **P3** | Removes a timing side channel on `x-api-key` (SHA-256 + `timingSafeEqual`). |
 | T-040e | Console default company id | UX / PRIVACY | **P4** | Removed the stale `formkok` default (a real customer identifier) from `web/app.js`. |
 | T-041 | Correlation id + webhook host allowlist | OBSERVABILITY / SECURITY | **P2** | Every response carries `x-request-id` and the id appears in the 5xx log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` can lock outbound webhooks to named hosts without breaking existing setups. |
+| T-042 | Console empty state | UX | **P2** | A packaged install (no `data/companies`) no longer shows a bare error: the console offers a create-profile form and continues into the normal flow. Verified against a packaged-layout data dir. |
 
 ## Open backlog
 
@@ -57,14 +58,6 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 - **Recommended action:** a per-`hookId`+deadline dedup key in runtime state; add IP-range
   blocking once the deployment model (HD-014) says what "internal" means.
 - **Dependencies:** HD-014 (deployment model) decides what "internal" means.
-
-### P2 — Console has no usable empty state when no company profile exists
-- **Area:** UX · **Status:** DISCOVERED · **Effort:** low
-- **Problem:** in a packaged install (`data/companies` is not shipped) `/v1/companies` is empty,
-  so the console keeps `companyId = ''` and `/v1/orchestrate` answers 400 — the user sees a
-  generic error instead of "create your first company profile".
-- **Evidence:** `web/app.js` fallback `if (!companies.some(...) && companies[0])`; `package.json.files`.
-- **Recommended action:** explicit empty state with a create-profile form (POST `/v1/companies`).
 
 ### P3 — Metrics and dependency health beyond the correlation id
 - **Area:** OBSERVABILITY · **Status:** PRIORITIZED · **Effort:** low-medium

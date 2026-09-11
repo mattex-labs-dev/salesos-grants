@@ -84,6 +84,10 @@ LLM/provider-runtime eller autonom tool-calling-agent.
 
 Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okända värden ger aldrig tyst godkänt.
 
+Saknas företagsprofil (t.ex. vid körning från ett installerat paket, där `data/companies`
+inte ingår) visar konsolen ett formulär för att skapa den första profilen i stället för ett
+generiskt fel (T-042).
+
 ### API
 
 | Metod | Sökväg | Beskrivning |

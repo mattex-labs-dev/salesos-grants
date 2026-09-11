@@ -106,6 +106,7 @@ product scope.
 | T-039 | Catalog freshness report (CLI + API + console) | DONE | Arena | Human merge review | T-005 | — | `arena/01a08e1b-salesos-grants` | P2: replaces the manual point-in-time freshness doc with a deterministic report of dead/closed/stale rows. No catalog facts changed. |
 | T-040 | API data-integrity, observability and CRM-surface test coverage | DONE | Arena | Human merge review | T-010 | — | `arena/01a08e1b-salesos-grants` | P2/P3: profile-shape validation (400 instead of silently degraded matches), 5xx-only structured error logging, http(s)+threshold validation and 5 s timeout on webhooks, plus tests for companies/applications/static/logging. |
 | T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
+| T-042 | Console empty state: create the first company profile | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: a packaged install ships no `data/companies`, so the console failed every company-scoped call. It now renders a create-profile form (POST `/v1/companies`) and continues into the normal flow. |
 
 ---
 
@@ -535,6 +536,31 @@ product scope.
   - [x] With the allowlist set, a disallowed host is 400 and an allowed host is 201; with it
     unset, behaviour is unchanged and scheme validation still applies. Evidence: T-041 case 3.
   - [x] Build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+
+### T-042 — Console empty state: create the first company profile
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the npm/git package ships `lib`, `data/grants`, README and LICENSE only (HD-002), so
+  `data/companies` is absent in a host install. `/v1/companies` then returns `[]`, the console
+  keeps an empty `companyId`, and every company-scoped request fails — the user saw a bare
+  error string (`offline`, or `companyId required`) instead of a next step.
+- **Implementation (`web/app.js`, no API change):**
+  - `body()` renders `renderOnboarding()` while `state.companies` is empty;
+  - `hydrate()` stops before company-scoped calls when there is no profile;
+  - the form posts `{ id, name, country, employees?, revenue? }` to `/v1/companies`, stores the
+    new id and continues into the Company view; `Number()` results that are `NaN` are dropped
+    before sending (a text input must not become `null` in the profile).
+- **Acceptance criteria:**
+  - [x] With no profile the console renders the create-profile form and no generic error.
+    Evidence: `test/console-empty-state.test.mjs` case 1 (loads `web/app.js` against a DOM shim
+    with fetch failing; verified that the pre-fix build does **not** satisfy the assertion).
+  - [x] The form collects exactly `id`, `name`, `country` (SE default) and the optional figures.
+    Evidence: case 2.
+  - [x] End-to-end against a packaged-layout data dir (`SALESOS_GRANTS_DATA_DIR` with only
+    `grants/`): `GET /v1/companies` → `[]`, `POST /v1/companies` → 201, `GET /v1/orchestrate`
+    → 22 matches and four next actions; a non-numeric figure still 400.
+  - [x] Build clean; `npm test` **166 pass / 0 fail** under UTC, Europe/Stockholm,
     Pacific/Auckland and America/New_York.
 
 ## 5. Permanent invariants inherited from closed work

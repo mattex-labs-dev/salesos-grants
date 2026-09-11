@@ -65,6 +65,14 @@
     'pipe.lead': { sv: 'Från identifierad till beviljad. En rad per företag × bidrag.', en: 'From identified to awarded. One row per company × grant.' },
     'empty.pipe': { sv: 'Inget i pipen ännu. Spåra ett bidrag från matchning eller utkast.', en: 'Pipeline is empty. Track a grant from matching or a draft.' },
     'co.kicker': { sv: 'Företagsprofil', en: 'Company profile' },
+    'onboard.title': { sv: 'Skapa den första företagsprofilen', en: 'Create the first company profile' },
+    'onboard.lead': { sv: 'Konsolen saknar företagsprofil (t.ex. vid körning från ett installerat paket, där exempelbolagen inte ingår). Lägg in namn, id och land så kör de sju agenterna direkt.', en: 'The console has no company profile (for example when running from an installed package, which does not ship the sample companies). Add a name, id and country and the seven agents run immediately.' },
+    'onboard.name': { sv: 'Företagsnamn', en: 'Company name' },
+    'onboard.id': { sv: 'Internt id (t.ex. acme-ab)', en: 'Internal id (e.g. acme-ab)' },
+    'onboard.country': { sv: 'Land (ISO-kod, t.ex. SE)', en: 'Country (ISO code, e.g. SE)' },
+    'onboard.create': { sv: 'Skapa profil och kör agenterna', en: 'Create profile and run the agents' },
+    'onboard.created': { sv: 'Profil skapad.', en: 'Profile created.' },
+    'onboard.missing': { sv: 'Fyll i namn, id och land.', en: 'Fill in name, id and country.' },
     'co.title': { sv: 'Nyckeltal som styr behörighet', en: 'Figures that drive eligibility' },
     'co.lead': { sv: 'Okända värden ger needs-review – aldrig tyst godkänt. Spara så matchas katalogen om.', en: 'Unknown values become needs-review – never a silent pass. Save to rematch the catalog.' },
     'save': { sv: 'Spara profil', en: 'Save profile' },
@@ -564,7 +572,23 @@
       </form>`;
   }
 
+  function renderOnboarding() {
+    return `${pageHead(T('co.kicker'), T('onboard.title'), T('onboard.lead'))}
+      <form class="card form-grid" data-onboard>
+        <label>${T('onboard.name')}<input name="name" required autocomplete="organization"></label>
+        <label>${T('onboard.id')}<input name="id" required autocomplete="off" placeholder="acme-ab"></label>
+        <label>${T('onboard.country')}<input name="country" value="SE" maxlength="2" required style="text-transform:uppercase"></label>
+        <label>${T('field.employees')}<input name="employees" type="number" min="0"></label>
+        <label>${T('field.revenue')}<input name="revenue" type="number" min="0"></label>
+        <div style="grid-column:1/-1" class="row-actions"><button class="btn gold" type="submit">${T('onboard.create')}</button></div>
+      </form>
+      <p class="card">${esc(T('catalog.lead'))}</p>`;
+  }
+
   function body() {
+    // A packaged install ships no `data/companies`, so the console would
+    // otherwise fail every company-scoped call with a generic error.
+    if (!state.companies.length) return renderOnboarding();
     switch (state.view) {
       case 'catalog': return renderCatalog();
       case 'grant': return renderGrant();
@@ -637,6 +661,7 @@
     parseHash();
     try {
       if (!state.companies.length) await loadCore();
+      if (!state.companies.length) { render(); return; }
       if (state.view === 'home' || state.view === 'company' || state.view === 'strategy' || state.view === 'pipeline') await loadOrch();
       if (state.view === 'match' || state.view === 'draft') await loadMatch();
       if (state.view === 'grant') await loadGrant();
@@ -763,6 +788,36 @@
   });
 
   document.addEventListener('submit', async (e) => {
+    const onboard = e.target.closest('[data-onboard]');
+    if (onboard) {
+      e.preventDefault();
+      const fd = new FormData(onboard);
+      const id = String(fd.get('id') || '').trim();
+      const name = String(fd.get('name') || '').trim();
+      const country = String(fd.get('country') || '').trim().toUpperCase();
+      if (!id || !name || !country) { toast(T('onboard.missing')); return; }
+      const numOrUndef = (k) => {
+        const v = Number(fd.get(k));
+        return fd.get(k) === '' || fd.get(k) == null || !Number.isFinite(v) ? undefined : v;
+      };
+      const payload = { id, name, country };
+      const employees = numOrUndef('employees');
+      const revenue = numOrUndef('revenue');
+      if (employees !== undefined) payload.employees = employees;
+      if (revenue !== undefined) payload.revenue = revenue;
+      try {
+        await api('/v1/companies', { method: 'POST', body: payload });
+        state.companyId = id;
+        storeSet('grants.company', id);
+        state.companies = [];
+        state.view = 'company';
+        await hydrate();
+        toast(T('onboard.created'));
+      } catch (err) {
+        toast(err.message || T('err'));
+      }
+      return;
+    }
     const form = e.target.closest('[data-profile]');
     if (!form) return;
     e.preventDefault();

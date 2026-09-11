@@ -20,6 +20,16 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (evening) — T-042: the console survives a packaged install
+
+| Item | State |
+|---|---|
+| **T-042 (P2)** | The npm/git package ships no `data/companies` (HD-002), so a host install answered `GET /v1/companies` with `[]` and every company-scoped call failed — the console showed a bare error string. It now renders a create-profile form (`POST /v1/companies`) and continues straight into the normal flow; a text input can no longer smuggle `NaN`/`null` into the stored profile. |
+| End-to-end proof | Ran the server against a package-layout data dir (`SALESOS_GRANTS_DATA_DIR` with only `grants/`): `/v1/companies` → `[]`, `POST /v1/companies` → 201, `/v1/orchestrate` → 22 matches and 4 next actions, non-numeric figure → 400. |
+| Tests | New `test/console-empty-state.test.mjs` loads `web/app.js` against a DOM shim with fetch failing; verified that the pre-fix build does **not** satisfy the assertion. |
+| Suite | `npm test` **166 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+| Sandbox incident | The environment was re-cloned between turns (the documented A3-F1 pattern). The tree was verified to equal the pushed commit `5271267` plus the pending diff before the branch pointer was recovered with `git reset --soft`; no history rewritten, nothing lost. Branch now `5271267` + `fdfa60c`. |
+
 ## 2026-09-11 (later) — T-041 shipped; HD-016 DECIDED; two decisions closed
 
 | Item | State |
