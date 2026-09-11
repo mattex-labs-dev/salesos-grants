@@ -14,6 +14,7 @@ continues in parallel.
 ---
 
 ## D-01 — HD-014: SalesOS host/CRM contract *(canonical: `HUMAN-DECISIONS.md` HD-014)*
+*(Human, 2026-09-11: keep it blocked — spend effort on unblocked work instead.)*
 
 - **Why it matters:** it gates every live-integration feature and the security work
   around them.
@@ -27,7 +28,7 @@ continues in parallel.
 - **Can work continue?** Yes — everything not touching host data (engine, catalog,
   console, local runtime) is unblocked. **Status: OPEN since 2026-09-07.**
 
-## D-02 — HD-016: policy for expired catalog rows *(canonical: `HUMAN-DECISIONS.md` HD-016)*
+## D-02 — HD-016: policy for expired catalog rows — **DECIDED 2026-09-11** *(canonical: `HUMAN-DECISIONS.md` HD-016)*
 
 - **Why it matters:** two of 22 catalog rows have closed windows as of 2026-09-11
   (`vinnova-test-demo-smf-2026` — non-recurring, therefore dead; `eurostars` — closed until
@@ -43,16 +44,23 @@ continues in parallel.
   verified; (d) invents facts if done without a fresh source fetch.
 - **Mitigation already shipped:** T-038 removed the customer-facing harm (closed calls are
   ranked last, never recommended as “apply”, never proposed as a next action).
-- **Can work continue?** Yes. **Status: OPEN, raised 2026-09-11.**
+- **Decision (Human, 2026-09-11):** keep expired rows with the honest “closed” wording;
+  update recurring rows when the next round is published and source-dated; the freshness
+  report stays informational (no CI gate); 90-day threshold; Human remains the fact gate per row.
+- **Can work continue?** Yes. **Status: CLOSED.**
 
-## D-03 — Outbound webhook host policy (SSRF) *(part of T-032)*
+## D-03 — Outbound webhook host policy (SSRF) — **partially resolved 2026-09-11** *(part of T-032)*
 
 - **Why it matters:** `POST /v1/webhooks` accepts any URL and `fireDispatch()` will POST
   to it. Without a host policy a webhook can target internal services or cloud metadata
   endpoints from inside the deployment.
 - **Affected:** `/v1/webhooks`, `engine/dispatch.ts`, T-032.
-- **Already done (safe subset):** absolute `http(s)` scheme validation, `thresholdDays`
-  1–365, 5 s per-attempt timeout.
+- **Already done (safe subset, 2026-09-11):** absolute `http(s)` scheme validation,
+  `thresholdDays` 1–365, 5 s per-attempt timeout, and an optional host allowlist
+  (`SALESOS_GRANTS_WEBHOOK_HOSTS`, comma-separated hostnames) enforced at subscription
+  time — unset keeps today's behaviour so nothing breaks silently.
+- **Remaining (needs the deployment answer):** DNS-resolved private/link-local/metadata IP
+  blocking, and dispatch idempotency (a dedup key per hook + deadline).
 - **Options:** (a) allowlist of configured hosts; (b) block private/link-local/metadata
   IP ranges after DNS resolution; (c) leave unrestricted and require the operator to
   configure network egress rules.
@@ -60,8 +68,10 @@ continues in parallel.
   exactly where SSRF hurts.
 - **Risks:** (b) can break legitimate internal targets unless an allowlist exists first;
   DNS rebinding is only partially mitigated without a pinned-IP fetch.
-- **Can work continue?** Yes — dispatch is dry-run by default. **Status: OPEN, needs the
-  deployment answer from D-01 first.**
+- **Human choice (2026-09-11):** implement the **config allowlist**; leave IP-range blocking
+  and idempotency until the deployment model is known.
+- **Can work continue?** Yes — dispatch is dry-run by default. **Status: allowlist shipped;
+  IP policy blocked on D-01.**
 
 ## D-04 — Brand/UI alignment of the agent console
 
@@ -75,9 +85,9 @@ continues in parallel.
 - **Recommended:** (c) then (a) — no point restyling a console that may be replaced by the
   host shell.
 - **Risks:** (a) is churn if the host shell lands; (b) freezes an accidental design.
-- **Can work continue?** Yes. **Status: OPEN, low urgency.**
+- **Can work continue?** Yes. **Status: OPEN, low urgency — no action while HD-014 is open.**
 
-## D-05 — Catalog freshness as a CI gate
+## D-05 — Catalog freshness as a CI gate — **DECIDED 2026-09-11**
 
 - **Why it matters:** the freshness report exists (T-039) but nothing runs it automatically.
 - **Options:** (a) informational CI job writing an artifact; (b) hard failure when a `DEAD`
@@ -85,7 +95,9 @@ continues in parallel.
 - **Recommended:** (a) first. GitHub Actions is currently non-functional (BL-014), so a hard
   gate would not run at all, and a false failure would block merges the moment Actions returns.
 - **Risks:** (b) blocks merges on content drift that may be intentional during a review cycle.
-- **Can work continue?** Yes. **Status: OPEN, depends on BL-014 for any CI option.**
+- **Decision (Human, 2026-09-11):** **informational only** — the report is available via CLI,
+  API and the console banner; no CI job and no hard failure. Threshold stays 90 days.
+- **Can work continue?** Yes. **Status: CLOSED.**
 
 ---
 

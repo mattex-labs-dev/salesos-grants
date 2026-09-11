@@ -76,6 +76,15 @@ const put = (path, payload, targetPort = port) => send('PUT', path, payload, tar
 const patch = (path, payload, targetPort = port) => send('PATCH', path, payload, targetPort);
 const del = (path, targetPort = port) => send('DELETE', path, undefined, targetPort);
 
+const getWithHeaders = (path, headers, targetPort = port) =>
+  new Promise((resolve, reject) => {
+    http.get({ host: '127.0.0.1', port: targetPort, path, headers }, (res) => {
+      let data = '';
+      res.on('data', (c) => (data += c));
+      res.on('end', () => resolve({ status: res.statusCode, body: data, headers: res.headers }));
+    }).on('error', reject);
+  });
+
 const preflight = (path, targetPort = port) =>
   new Promise((resolve, reject) => {
     const req = http.request({ host: '127.0.0.1', port: targetPort, path, method: 'OPTIONS' }, (res) => {
@@ -449,4 +458,75 @@ test('T-040: static console assets are served and path traversal is refused', as
     const res = await get(evil);
     assert.equal(res.status, 404, `${evil} must not escape web/`);
   }
+});
+
+/* --- T-041: correlation id + outbound webhook host allowlist --- */
+
+test('T-041: every response carries a correlation id and a caller id is reused', async () => {
+  const health = await get('/health');
+  assert.match(health.headers['x-request-id'], /^[A-Za-z0-9._-]{1,64}$/, 'a generated id is a simple token');
+
+  await withEphemeralServer({}, async (targetPort) => {
+    const echoed = await getWithHeaders('/health', { 'x-request-id': 'customer-abc-123' }, targetPort);
+    assert.equal(echoed.headers['x-request-id'], 'customer-abc-123');
+
+    // A malformed id must never be echoed back: only simple tokens are reused,
+    // so a caller cannot smuggle control characters into logs or responses.
+    // (Node itself refuses raw CRLF in header values, so use a spacey value.)
+    const hostile = await getWithHeaders('/health', { 'x-request-id': 'bad id with spaces' }, targetPort);
+    assert.equal(hostile.status, 200);
+    assert.notEqual(hostile.headers['x-request-id'], 'bad id with spaces');
+    assert.match(hostile.headers['x-request-id'], /^[A-Za-z0-9._-]{1,64}$/);
+  });
+});
+
+test('T-041: the error log line carries the correlation id', async () => {
+  await withTempRuntime(async (dir) => {
+    fs.writeFileSync(path.join(dir, 'state.json'), '{ not json', 'utf8');
+    const lines = [];
+    const originalWrite = process.stderr.write.bind(process.stderr);
+    process.stderr.write = (chunk) => { lines.push(String(chunk)); return true; };
+    let correlationId;
+    try {
+      await withEphemeralServer({}, async (targetPort) => {
+        const failing = await getWithHeaders('/v1/companies', { 'x-request-id': 'trace-42' }, targetPort);
+        assert.equal(failing.status, 500);
+        correlationId = failing.headers['x-request-id'];
+      });
+    } finally {
+      process.stderr.write = originalWrite;
+    }
+    assert.equal(correlationId, 'trace-42');
+    const logged = lines.map((l) => JSON.parse(l.trim())).filter((l) => l.level === 'error');
+    assert.equal(logged.length, 1);
+    assert.match(logged[0].message, /^trace-42 /, 'the log line and the customer response share one id');
+  });
+});
+
+test('T-041: SALESOS_GRANTS_WEBHOOK_HOSTS restricts outbound targets when configured', async () => {
+  await withTempRuntime(async () => {
+    const previous = process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
+    try {
+      process.env.SALESOS_GRANTS_WEBHOOK_HOSTS = 'hooks.example.test, internal.example.test';
+      await withEphemeralServer({}, async (targetPort) => {
+        const blocked = await post('/v1/webhooks', { url: 'https://evil.test/hook' }, {}, targetPort);
+        assert.equal(blocked.status, 400);
+        assert.match(JSON.parse(blocked.body).error, /not allowed/);
+
+        const allowed = await post('/v1/webhooks', { url: 'https://hooks.example.test/hook' }, {}, targetPort);
+        assert.equal(allowed.status, 201);
+      });
+    } finally {
+      if (previous === undefined) delete process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
+      else process.env.SALESOS_GRANTS_WEBHOOK_HOSTS = previous;
+    }
+
+    // Unset keeps today's behaviour: scheme checked, any host accepted.
+    await withEphemeralServer({}, async (targetPort) => {
+      const open = await post('/v1/webhooks', { url: 'https://elsewhere.test/hook' }, {}, targetPort);
+      assert.equal(open.status, 201, 'no allowlist means no new restriction');
+      const badScheme = await post('/v1/webhooks', { url: 'file:///etc/passwd' }, {}, targetPort);
+      assert.equal(badScheme.status, 400, 'scheme validation always applies');
+    });
+  });
 });

@@ -7,10 +7,13 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 
 ## Current highest priority
 
-1. **P1 — expired catalog rows (HD-016):** needs a Human facts decision; the customer-facing
-   harm is already neutralised by T-038.
-2. **P1 — GitHub Actions signal (BL-014/BL-003):** external; verified still broken today.
-3. **P2 — webhook host policy + idempotency (T-032):** blocked by HD-014.
+1. **P1 — expired catalog rows (HD-016): decided 2026-09-11** — rows stay with honest closed
+   wording; recurring rows are updated when the next round is published and source-dated; the
+   Human remains the fact gate per row. Only the per-row re-verification remains.
+2. ~~**P2 — webhook host policy (D-03):**~~ decided and shipped as a config allowlist (T-041).
+   Remaining SSRF/idempotency work stays with T-032/HD-014.
+3. **P1 — GitHub Actions signal (BL-014/BL-003):** external; verified still broken today.
+4. **P2 — console has no usable empty state when no company profile exists** (next candidate).
 
 ## Completed this cycle
 
@@ -25,6 +28,8 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 | T-040c | API | `days` validated on `/v1/reminders`, `/v1/calendar.ics`, `/v1/freshness` | A typo no longer looks like “no deadlines” (empty 200 → 400) |
 | T-040d | SECURITY | constant-time `x-api-key` comparison | Removes the timing side channel |
 | T-040e | UX / PRIVACY | stale `formkok` default removed from the console | No real-customer identifier left in `web/app.js` |
+| T-041 | OBSERVABILITY | `x-request-id` on every response (echoed when well-formed, otherwise generated) + the id in the 5xx log line | A customer report can now be matched to a log line; a header can no longer smuggle control characters into logs |
+| T-041 | SECURITY | `SALESOS_GRANTS_WEBHOOK_HOSTS` host allowlist, enforced at subscription time (D-03 choice) | Outbound webhooks can be locked to named hosts with no behaviour change when the variable is unset |
 | Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
 
 ## In progress
@@ -34,15 +39,17 @@ consistent state.
 
 ## Next highest-value tasks
 
-1. Per-request correlation id + richer `/health` (P2, unblocked, low risk).
-2. Console empty state for a packaged install with no company profile (P2, unblocked).
-3. Webhook host allowlist + dispatch idempotency (P2, gated by HD-014).
-4. Tests for `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`, dispatch dry-run (P3).
+1. Console empty state for a packaged install with no company profile (P2, unblocked).
+2. Tests for `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`, dispatch dry-run (P3).
+3. `/health` reporting runtime-state readability (P3, unblocked).
+4. Webhook dispatch idempotency + DNS-resolved IP policy (P2, gated by HD-014).
 
 ## Blocked / questions
 
-See [`decisions-required.md`](decisions-required.md): D-01 (HD-014), D-02 (HD-016),
-D-03 (webhook host policy), D-04 (brand/UI), D-05 (freshness as CI gate).
+See [`decisions-required.md`](decisions-required.md). Closed this cycle: **D-02** (HD-016 keep
+honest wording), **D-03** (allowlist chosen; IP policy deferred), **D-05** (no CI gate).
+Still open: **D-01** (HD-014 — Human asked to keep it blocked and spend effort elsewhere) and
+**D-04** (brand/UI, low urgency).
 
 ## Production risks
 
@@ -62,8 +69,8 @@ D-03 (webhook host policy), D-04 (brand/UI), D-05 (freshness as CI gate).
 ## Tests performed
 
 - `npm ci` → 0 vulnerabilities; `tsc -p tsconfig.json` clean.
-- `npm test` → **161 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
-  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +15 new tests).
+- `npm test` → **164 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
+  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +23 new tests).
 - CLI: `freshness`, `list`, `match` smoke; live server probed on 127.0.0.1:3000 for
   `/health`, `/v1/freshness`, `/v1/reminders?days=abc` (400), `/` (200).
 

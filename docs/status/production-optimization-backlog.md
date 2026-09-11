@@ -22,19 +22,21 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | T-040c | Query-parameter validation (`days`) | API | **P3** | `?days=abc` returned an empty **200** list (indistinguishable from “no deadlines”); it is now a 400. |
 | T-040d | Constant-time API key comparison | SECURITY | **P3** | Removes a timing side channel on `x-api-key` (SHA-256 + `timingSafeEqual`). |
 | T-040e | Console default company id | UX / PRIVACY | **P4** | Removed the stale `formkok` default (a real customer identifier) from `web/app.js`. |
+| T-041 | Correlation id + webhook host allowlist | OBSERVABILITY / SECURITY | **P2** | Every response carries `x-request-id` and the id appears in the 5xx log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` can lock outbound webhooks to named hosts without breaking existing setups. |
 
 ## Open backlog
 
-### P1 — Expired catalog rows (HD-016)
-- **Area:** PRODUCT / DATA · **Status:** BLOCKED (Human facts decision)
+### P1 — Expired catalog rows (HD-016) — **decision taken 2026-09-11**
+- **Area:** PRODUCT / DATA · **Status:** POLICY DECIDED (per-row fact review still Human-only)
 - **Problem:** 2 of 22 rows have closed windows (`vinnova-test-demo-smf-2026` is non-recurring
   and therefore dead; `eurostars` is closed until the next call).
 - **Evidence:** `node lib/cli.js freshness` (2026-09-11).
 - **Value:** catalog accuracy is the product's core promise; a dead row wastes consultant time.
 - **Risk of acting without the decision:** `AGENTS.md` §3.4 forbids agents from changing grant
   facts — inventing a new window is worse than leaving the row closed.
-- **Recommended action:** keep the row with honest closed wording; update recurring rows when the
-  next round is published; Human verifies each change against the primary source.
+- **Decision:** keep the row with honest closed wording; update recurring rows when the next
+  round is published and source-dated; the Human verifies each change against the primary source.
+  No agent edits `data/grants/**` (AGENTS.md §3.4).
 - **Customer impact now:** low — T-038 already prevents the row from being recommended.
 
 ### P1 — GitHub Actions produces no signal (BL-014 / BL-003)
@@ -47,13 +49,13 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   runner/billing/quota check remains with a GitHub admin. **Not a code defect** — do not "fix"
   the workflow content again.
 
-### P2 — Outbound webhook host policy and idempotency (T-032)
-- **Area:** SECURITY / RELIABILITY · **Status:** BLOCKED on D-01/D-03
-- **Problem:** any host can be targeted (SSRF inside the deployment network) and repeated
-  dispatches send duplicate payloads — there is no idempotency key or "already sent" record.
-- **Evidence:** `POST /v1/webhooks` stores the URL verbatim; `fireDispatch` posts on every call.
-- **Recommended action:** scheme validation (done) + host allowlist + private-IP/metadata blocking
-  after DNS resolution, plus a per-`hookId`/deadline dedup key in runtime state.
+### P2 — Outbound webhook idempotency and IP policy (T-032 remainder)
+- **Area:** SECURITY / RELIABILITY · **Status:** PARTIALLY DONE (allowlist shipped) / BLOCKED on D-01
+- **Problem:** repeated dispatches send duplicate payloads — no idempotency key, no
+  "already sent" record; and DNS-resolved IP/metadata ranges are not blocked.
+- **Evidence:** `fireDispatch` posts on every call; `webhookHostAllowed()` only compares hostnames.
+- **Recommended action:** a per-`hookId`+deadline dedup key in runtime state; add IP-range
+  blocking once the deployment model (HD-014) says what "internal" means.
 - **Dependencies:** HD-014 (deployment model) decides what "internal" means.
 
 ### P2 — Console has no usable empty state when no company profile exists
@@ -64,12 +66,12 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 - **Evidence:** `web/app.js` fallback `if (!companies.some(...) && companies[0])`; `package.json.files`.
 - **Recommended action:** explicit empty state with a create-profile form (POST `/v1/companies`).
 
-### P2 — No per-request correlation or metrics
+### P3 — Metrics and dependency health beyond the correlation id
 - **Area:** OBSERVABILITY · **Status:** PRIORITIZED · **Effort:** low-medium
-- **Problem:** 5xx logging now exists, but there is no request id, no latency metrics and no
-  `/health` dependency detail (runtime state readability is not reported).
-- **Recommended action:** add an `x-request-id` (generated or propagated) echoed on responses and
-  included in log lines; extend `/health` with `runtimeState: ok|error` **without** leaking contents.
+- **Problem:** the correlation id (T-041) ties a report to a log line, but there are no latency
+  metrics and `/health` does not report whether the runtime state is readable.
+- **Recommended action:** extend `/health` with `runtimeState: ok|error` **without** leaking
+  contents; add duration percentiles only if a real performance question appears.
 
 ### P3 — Catalog is loaded once per server instance
 - **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** DISCOVERED

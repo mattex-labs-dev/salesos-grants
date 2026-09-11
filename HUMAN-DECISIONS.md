@@ -330,8 +330,21 @@ Pacific/Auckland.
   utan källa; 2 = ja, uppdatera när ny omgång är källdaterad; 3 = informativt
   CI-jobb först (rapport som artefakt), hårt gate först när kadensen fungerar;
   4 = 90 dagar, Human är faktagrind per rad.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
+- **Status:** DECIDED (2026-09-11, Human via Arena ask_user)
+- **Outcome:** Recommended default approved in full.
+  1. **Behåll** utgångna rader med den ärliga ”stängt”-texten. Ingen rad raderas
+     och inget fönster hittas på; T-038 gör att raden aldrig presenteras som sökbar.
+  2. **Ja** — uppdatera återkommande rader (Eurostars, Interreg ÖKS) när nästa
+     omgång är publicerad och källdaterad. Varje ändring är fortfarande ett
+     grant-faktabeslut som kräver primärkälla + Human ✔ per rad (AGENTS.md §3.4).
+  3. **Informativt** — freshness-rapporten körs vid behov (CLI/API/konsol) och
+     blir inget CI-gate. Motivering: Actions är trasigt (BL-014) och ett hårt
+     gate skulle i praktiken inte köras, och skulle kunna blocka merges på
+     innehållsdrift under en pågående granskning.
+  4. **90 dagar** som standardtröskel; Human är faktagrind per rad.
+- **Consequence:** T-040/T-038 står kvar som de är; `data/grants/**` är oförändrat i
+  denna session. Nästa steg på raderna sker först när Human har källtittat på
+  respektive bidragsgivares sidor.
 
 ## Decided
 

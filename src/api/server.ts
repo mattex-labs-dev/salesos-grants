@@ -1,6 +1,6 @@
 import * as http from 'http';
 import { URL } from 'url';
-import { createHash, timingSafeEqual } from 'crypto';
+import { createHash, randomUUID, timingSafeEqual } from 'crypto';
 import {
   ApplicationRecord,
   CompanyProfile,
@@ -92,17 +92,57 @@ export interface ResolvedServerConfig {
   corsOrigin: string;
   apiKey?: string;
   maxBodyBytes: number;
+  /**
+   * Optional outbound-webhook host allowlist (`SALESOS_GRANTS_WEBHOOK_HOSTS`,
+   * comma-separated hostnames). Unset keeps today's behaviour (scheme-checked
+   * only); set it in any deployment where the sidecar can reach internal
+   * services, because a webhook URL is otherwise an operator-controlled request
+   * from inside the network (T-032/D-03).
+   */
+  webhookHosts?: string[];
 }
 
 /** Resolve effective server config: explicit options win, then env, then safe defaults. */
 export function resolveServerConfig(options: ServerOptions = {}): ResolvedServerConfig {
   const maxRaw = options.maxBodyBytes ?? Number(process.env.SALESOS_GRANTS_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES);
   const apiKeyRaw = options.apiKey ?? process.env.SALESOS_GRANTS_API_KEY;
+  const hostsRaw = process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
+  const hosts = hostsRaw
+    ? hostsRaw.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
+    : undefined;
   return {
     corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
     apiKey: apiKeyRaw ? apiKeyRaw : undefined,
     maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
+    webhookHosts: hosts && hosts.length ? hosts : undefined,
   };
+}
+
+/** True when the host may be used as a webhook target under the current policy. */
+export function webhookHostAllowed(url: string, cfg: ResolvedServerConfig): boolean {
+  if (!cfg.webhookHosts) return true;
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return cfg.webhookHosts.includes(host);
+}
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
+
+/**
+ * Correlation id for one request: reuse a well-formed caller-supplied
+ * `x-request-id`, otherwise generate one. Anything that is not a simple token
+ * (CRLF, spaces, very long values) is rejected so a header can never inject
+ * header or log lines.
+ */
+export function resolveRequestId(raw: string | string[] | undefined): string {
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  return typeof candidate === 'string' && REQUEST_ID_PATTERN.test(candidate)
+    ? candidate
+    : randomUUID();
 }
 
 function corsHeaders(cfg: ResolvedServerConfig): Record<string, string> {
@@ -273,6 +313,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
     const now = parseNow(url);
     const startedAt = Date.now();
     const verbose = requestLoggingEnabled();
+    const requestId = resolveRequestId(req.headers['x-request-id']);
+    // Set once so every response — JSON, static file, 404 and 5xx alike —
+    // carries the correlation id that also appears in the log line.
+    res.setHeader('x-request-id', requestId);
 
     try {
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
@@ -282,7 +326,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         res.writeHead(204, cors);
         res.end();
         if (verbose) {
-          logLine(buildLogLine({ level: 'info', method, path: p, status: 204, durationMs: Date.now() - startedAt }));
+          logLine(buildLogLine({ level: 'info', method, path: p, status: 204, durationMs: Date.now() - startedAt, message: requestId }));
         }
         return;
       }
@@ -595,6 +639,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'thresholdDays must be an integer between 1 and 365' });
           return;
         }
+        if (!webhookHostAllowed(body.url, cfg)) {
+          json(res, 400, {
+            error: `webhook host is not allowed; set SALESOS_GRANTS_WEBHOOK_HOSTS to include it (allowed: ${(cfg.webhookHosts ?? []).join(', ')})`,
+          });
+          return;
+        }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
           url: body.url,
@@ -674,7 +724,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         if (file) {
           sendFile(res, file);
           if (verbose) {
-            logLine(buildLogLine({ level: 'info', method, path: p, status: 200, durationMs: Date.now() - startedAt }));
+            logLine(buildLogLine({ level: 'info', method, path: p, status: 200, durationMs: Date.now() - startedAt, message: requestId }));
           }
           return;
         }
@@ -682,12 +732,13 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       json(res, 404, { error: 'not found', path: p });
       if (verbose) {
-        logLine(buildLogLine({ level: 'info', method, path: p, status: 404, durationMs: Date.now() - startedAt }));
+        logLine(buildLogLine({ level: 'info', method, path: p, status: 404, durationMs: Date.now() - startedAt, message: requestId }));
       }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
       // Server-side failures must be diagnosable after the fact; client errors
-      // (4xx) are expected and would only be noise.
+      // (4xx) are expected and would only be noise. The correlation id lets an
+      // operator match a customer report to the log line.
       if (status >= 500) {
         logLine(buildLogLine({
           level: 'error',
@@ -695,10 +746,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
           path: p,
           status,
           durationMs: Date.now() - startedAt,
-          message: (err as Error).message,
+          message: `${requestId} ${(err as Error).message}`,
         }));
       } else if (verbose) {
-        logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt }));
+        logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt, message: requestId }));
       }
       json(res, status, { error: (err as Error).message });
     }

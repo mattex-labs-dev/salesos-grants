@@ -105,6 +105,7 @@ product scope.
 | T-038 | Closed application windows must not be presented as actionable | DONE | Arena | Human merge review | T-006 | — | `arena/01a08e1b-salesos-grants` | P1: a call that closed (e.g. 2026-09-08) still ranked above submittable ones with "Sök – kraven är uppfyllda", and next-actions proposed drafting it. Window state now drives sort + recommendation + next-actions. |
 | T-039 | Catalog freshness report (CLI + API + console) | DONE | Arena | Human merge review | T-005 | — | `arena/01a08e1b-salesos-grants` | P2: replaces the manual point-in-time freshness doc with a deterministic report of dead/closed/stale rows. No catalog facts changed. |
 | T-040 | API data-integrity, observability and CRM-surface test coverage | DONE | Arena | Human merge review | T-010 | — | `arena/01a08e1b-salesos-grants` | P2/P3: profile-shape validation (400 instead of silently degraded matches), 5xx-only structured error logging, http(s)+threshold validation and 5 s timeout on webhooks, plus tests for companies/applications/static/logging. |
+| T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
 
 ---
 
@@ -509,6 +510,31 @@ product scope.
     status, path and message. Evidence: T-040 case 4.
   - [x] Static assets serve; `../` traversal attempts are 404. Evidence: T-040 case 5.
   - [x] Build clean; `npm test` **161 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+
+### T-041 — Request correlation id and outbound webhook host allowlist
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** two gaps left after T-040. (1) Logs had no way to be tied to a customer report: a
+  500 line told you *what* failed, never *which request*. (2) A webhook subscription could point
+  the sidecar at any host, including internal ones, from inside the deployment network.
+- **Decisions applied:** D-03 was answered by the Human with "config host allowlist" (not
+  IP-range blocking, not idempotency — both stay with T-032/HD-014).
+- **Implementation:**
+  - `resolveRequestId(header)`: reuses a caller-supplied id only when it matches
+    `^[A-Za-z0-9._-]{1,64}$`, otherwise a UUID is generated — a header can never smuggle
+    control characters into a response or a log line. The id is set once per request
+    (`res.setHeader`) so JSON, static files, 404s and 5xx all carry it.
+  - `SALESOS_GRANTS_WEBHOOK_HOSTS` (comma-separated hostnames) → `webhookHostAllowed()`,
+    enforced at subscription time. Unset keeps today's behaviour, so no existing setup breaks.
+- **Acceptance criteria:**
+  - [x] Every response has a well-formed `x-request-id`; a valid caller id is echoed; a
+    malformed one is replaced. Evidence: `test/api.test.mjs` T-041 case 1.
+  - [x] The 5xx log line starts with the correlation id, identical to the one in the response.
+    Evidence: T-041 case 2.
+  - [x] With the allowlist set, a disallowed host is 400 and an allowed host is 201; with it
+    unset, behaviour is unchanged and scheme validation still applies. Evidence: T-041 case 3.
+  - [x] Build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm,
     Pacific/Auckland and America/New_York.
 
 ## 5. Permanent invariants inherited from closed work

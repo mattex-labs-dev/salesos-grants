@@ -20,6 +20,17 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (later) — T-041 shipped; HD-016 DECIDED; two decisions closed
+
+| Item | State |
+|---|---|
+| **T-041 (P2)** | Every response now carries `x-request-id` (caller id echoed when it is a simple token, otherwise a generated UUID) and the id appears in the 5xx log line, so a customer report can be matched to a log entry. `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured; unset keeps today's behaviour. |
+| **HD-016 DECIDED (Human)** | Expired rows are **kept** with the honest "closed" wording; recurring rows are updated when the next round is published and source-dated; the freshness report stays **informational** (no CI gate); 90-day threshold; Human remains the fact gate per row. No `data/grants/**` change. |
+| **D-03 partially resolved (Human)** | Webhook host **allowlist** chosen and implemented; DNS-resolved IP/metadata blocking and dispatch idempotency stay with T-032/HD-014. |
+| **D-05 closed (Human)** | No CI gate for freshness — CLI/API/console only. |
+| **HD-014 (Human)** | Keep it blocked; effort goes to unblocked work instead (T-041 was that work). |
+| Verification | `npm ci` (0 vulnerabilities) + build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+
 ## 2026-09-08 — Full verification green; HD-015 DECIDED; PR #11 merged; PR #10 closed
 
 | Item | State |
