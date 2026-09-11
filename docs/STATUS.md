@@ -20,6 +20,16 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
 | Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
+## 2026-09-11 (evening, third pass) — T-044: webhook dispatch is idempotent
+
+| Item | State |
+|---|---|
+| **T-044 (P2)** | Repeated dispatches used to post the same deadlines every time. Each (`prenumeration`, `bidrag`, `stängningsdatum`) is now delivered once and recorded in runtime state (`dispatchLog`, newest 2000 entries). **Misslyckade utskick registreras inte**, så nästa körning försöker igen i stället för att tappa påminnelsen. `POST /v1/reminders/dispatch { force: true }` skickar om medvetet. |
+| Förhandsvisning | `GET /v1/reminders/dispatch` visar `alreadyDelivered` per prenumeration, så man ser vad en riktig sändning skulle hoppa över. |
+| Uppdelning | P2-posten i backloggen var två saker i en: idempotens (inga beroenden) och DNS-upplöst IP-blockering (kräver HD-014). Bara den senare är kvar, och den ligger kvar blockad per ditt beslut `keep_waiting`. |
+| Verifiering | 11 nya tester (motor, persistens, API). Mutationstest: utan dedup-mängden faller API-testet — det är alltså en äkta vakt, inte en tautologi. |
+| Suite | `npm test` **183 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland och America/New_York. |
+
 ## 2026-09-11 (evening, second pass) — T-043: tests for the read surfaces, and a health probe that can fail
 
 | Item | State |

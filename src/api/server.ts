@@ -29,7 +29,9 @@ import {
   getCompany,
   listApplications,
   listCompanies,
+  listDispatchLog,
   listWebhooks,
+  recordDispatch,
   newId,
   updateApplication,
   updateCompany,
@@ -718,17 +720,26 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'GET' && p === '/v1/reminders/dispatch') {
-        json(res, 200, { dryRun: true, payloads: previewDispatch(grants, listWebhooks(), lang, now) });
+        // Preview: what would be sent now, and what the dedup log would skip.
+        const delivered = new Set(listDispatchLog().map((entry) => entry.key));
+        json(res, 200, { dryRun: true, payloads: previewDispatch(grants, listWebhooks(), lang, now, delivered) });
         return;
       }
       if (method === 'POST' && p === '/v1/reminders/dispatch') {
-        const body = asObjectBody<{ dryRun?: boolean }>(await readJson(req));
-        const payloads = previewDispatch(grants, listWebhooks(), lang, now);
+        const body = asObjectBody<{ dryRun?: boolean; force?: boolean }>(await readJson(req));
+        const delivered = new Set(listDispatchLog().map((entry) => entry.key));
+        const payloads = previewDispatch(grants, listWebhooks(), lang, now, delivered);
         if (body.dryRun !== false) {
           json(res, 200, { dryRun: true, payloads });
           return;
         }
-        json(res, 200, { dryRun: false, payloads, sent: await fireDispatch(payloads) });
+        // A closing date is announced to a hook once. `force` re-sends anyway,
+        // for an operator who has decided the previous send was lost.
+        const sent = await fireDispatch(payloads, { delivered, force: body.force === true });
+        for (const result of sent) {
+          if (result.ok && result.delivered?.length) recordDispatch(result.delivered, result.hookId);
+        }
+        json(res, 200, { dryRun: false, force: body.force === true, payloads, sent });
         return;
       }
 

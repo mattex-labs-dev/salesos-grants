@@ -19,7 +19,7 @@ export { learnWeights } from './engine/outcomes';
 export { buildStrategy, generateStrategyReport } from './engine/strategy';
 export { toIcs } from './engine/ics';
 export { defaultChecklist } from './engine/checklist';
-export { previewDispatch, fireDispatch } from './engine/dispatch';
+export { previewDispatch, fireDispatch, reminderKey } from './engine/dispatch';
 export { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from './agents';
 export {
   listCompanies,

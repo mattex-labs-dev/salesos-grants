@@ -616,3 +616,59 @@ test('T-043: /health reports the runtime-state dependency', async () => {
     });
   });
 });
+
+/* --- T-044: dispatch idempotency end to end through the API --- */
+
+test('T-044: a second dispatch does not resend the same deadlines', async () => {
+  const received = [];
+  const target = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      received.push(JSON.parse(body));
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{"ok":true}');
+    });
+  });
+  await new Promise((resolve) => target.listen(0, '127.0.0.1', resolve));
+  const targetUrl = `http://127.0.0.1:${target.address().port}/hook`;
+
+  try {
+    await withTempRuntime(async () => {
+      await withEphemeralServer({}, async (targetPort) => {
+        const subscription = await post('/v1/webhooks', { url: targetUrl, thresholdDays: 365 }, {}, targetPort);
+        assert.equal(subscription.status, 201, 'the test needs a real subscription');
+
+        const first = JSON.parse((await post('/v1/reminders/dispatch', { dryRun: false }, {}, targetPort)).body);
+        assert.equal(first.dryRun, false);
+        assert.equal(first.sent.length, 1);
+        assert.equal(first.sent[0].ok, true);
+        assert.ok(first.sent[0].delivered.length > 0, 'the first run delivers the due deadlines');
+        assert.deepEqual(first.sent[0].skipped, []);
+        assert.equal(received.length, 1);
+
+        const second = JSON.parse((await post('/v1/reminders/dispatch', { dryRun: false }, {}, targetPort)).body);
+        assert.equal(second.sent[0].status, 204, 'nothing new to send');
+        assert.deepEqual(second.sent[0].delivered, []);
+        assert.equal(second.sent[0].skipped.length, first.sent[0].delivered.length);
+        assert.equal(received.length, 1, 'the webhook target is not called a second time');
+
+        const preview = JSON.parse((await get('/v1/reminders/dispatch', targetPort)).body);
+        assert.equal(
+          preview.payloads[0].alreadyDelivered.length,
+          first.sent[0].delivered.length,
+          'the preview reports what a real send would skip',
+        );
+
+        const forced = JSON.parse(
+          (await post('/v1/reminders/dispatch', { dryRun: false, force: true }, {}, targetPort)).body,
+        );
+        assert.equal(forced.force, true);
+        assert.equal(forced.sent[0].delivered.length, first.sent[0].delivered.length);
+        assert.equal(received.length, 2, 'force is an explicit operator re-send');
+      });
+    });
+  } finally {
+    target.close();
+  }
+});

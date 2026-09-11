@@ -12,6 +12,8 @@ import {
   RuntimeStateError,
   getApplication,
   loadRuntime,
+  listDispatchLog,
+  recordDispatch,
   recoverRuntime,
   saveRuntime,
   upsertApplication,
@@ -40,6 +42,7 @@ function state(companies = []) {
     companies,
     applications: [],
     webhooks: [],
+    dispatchLog: [],
   };
 }
 
@@ -366,5 +369,55 @@ test('T-031: overlapping API patches merge against latest state inside the lock'
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
+  });
+});
+
+/* --- T-044: dispatch dedup log --- */
+
+test('T-044: the dispatch log persists delivered keys and survives a reload', async () => {
+  await withRuntimeDir(() => {
+    assert.deepEqual(listDispatchLog(), [], 'a legacy/empty state has no history');
+    const log = recordDispatch(['h1\u0000g1\u00002026-10-01'], 'h1', new Date('2026-09-11T12:00:00.000Z'));
+    assert.equal(log.length, 1);
+    assert.equal(log[0].hookId, 'h1');
+    assert.equal(log[0].sentAt, '2026-09-11T12:00:00.000Z');
+
+    const reloaded = JSON.parse(
+      fs.readFileSync(path.join(process.env.SALESOS_GRANTS_RUNTIME_DIR, 'state.json'), 'utf8'),
+    );
+    assert.deepEqual(reloaded.dispatchLog, log, 'the log is written to disk, not kept in memory');
+    assert.deepEqual(listDispatchLog(), log);
+  });
+});
+
+test('T-044: recording the same key twice does not duplicate it', async () => {
+  await withRuntimeDir(() => {
+    recordDispatch(['k1', 'k2'], 'h1');
+    const again = recordDispatch(['k2', 'k3'], 'h1');
+    assert.deepEqual(again.map((e) => e.key), ['k1', 'k2', 'k3']);
+  });
+});
+
+test('T-044: an empty recording leaves the state untouched', async () => {
+  await withRuntimeDir((dir) => {
+    recordDispatch([], 'h1');
+    assert.equal(fs.existsSync(path.join(dir, 'state.json')), false, 'no write for a no-op');
+  });
+});
+
+test('T-044: a corrupt dispatch log fails loudly instead of being dropped', async () => {
+  await withRuntimeDir((dir) => {
+    fs.writeFileSync(
+      path.join(dir, 'state.json'),
+      JSON.stringify({
+        version: RUNTIME_STATE_VERSION,
+        companies: [],
+        applications: [],
+        webhooks: [],
+        dispatchLog: [{ hookId: 'h1', sentAt: '2026-09-11T12:00:00.000Z' }],
+      }),
+      'utf8',
+    );
+    assert.throws(() => loadRuntime(), /dispatchLog\[0\]\.key must be a non-empty string/);
   });
 });

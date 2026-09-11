@@ -55,9 +55,12 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 - **Problem:** repeated dispatches send duplicate payloads — no idempotency key, no
   "already sent" record; and DNS-resolved IP/metadata ranges are not blocked.
 - **Evidence:** `fireDispatch` posts on every call; `webhookHostAllowed()` only compares hostnames.
-- **Recommended action:** a per-`hookId`+deadline dedup key in runtime state; add IP-range
-  blocking once the deployment model (HD-014) says what "internal" means.
-- **Dependencies:** HD-014 (deployment model) decides what "internal" means.
+- **Resolved (T-044, 2026-09-11):** idempotency shipped — a `dispatchLog` in runtime state records
+  every delivered (`hookId`, `grantId`, `closesOn`) key (newest 2000), failed sends are **not**
+  recorded so they retry, `force: true` re-sends explicitly, and the preview reports
+  `alreadyDelivered`. 11 tests, plus a mutation check that the API test fails without the dedup set.
+- **Remaining:** DNS-resolved IP/metadata-range blocking — **gated by HD-014**, which the Human
+  asked to keep blocked (`keep_waiting`). No host-contract assumption is made here.
 
 ### P3 — Metrics and dependency health beyond the correlation id
 - **Area:** OBSERVABILITY · **Status:** PARTIALLY RESOLVED (T-043, 2026-09-11) · **Effort:** low-medium

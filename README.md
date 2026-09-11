@@ -109,7 +109,7 @@ generiskt fel (T-042).
 | GET | `/v1/calendar.ics?days=14` | iCalendar på respektive posts exakta `closes`-datum |
 | GET | `/v1/report?companyId=` | Strategirapport som markdown |
 | GET | `/v1/compare?ids=a,b&companyId=` | Sidoställd matchning |
-| GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar) |
+| GET/POST | `/v1/reminders/dispatch` | Webhook-dry-run (POST `{ "dryRun": false }` skickar). Samma deadline skickas **en gång per prenumeration** — loggen ligger i `dispatchLog`; `{ "force": true }` skickar om |
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
 
 Datumkänsliga endpoints accepterar en ISO-tidsstämpel i `now` för reproducerbara körningar.
@@ -123,7 +123,8 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 - Profilvalidering (T-040): `company`-profiler och `PUT/POST /v1/companies` valideras till formen — fel typ på nyckeltal (t.ex. `"8"` i stället för `8`) ger `400` i stället för att lagras och tyst försämra varje regel till `unknown`. Okända fält släpps igenom.
 - Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
 - Korrelations-id (T-041): varje svar bär `x-request-id`. Skickar klienten med ett eget (enkelt token, 1–64 tecken) återanvänds det; annars genereras ett. Samma id står i loggrader → ett kundärende kan matchas mot en loggrad.
-- Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll). DNS-upplöst IP-filtrering och idempotens ligger kvar i T-032/HD-014.
+- Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll).
+- Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.

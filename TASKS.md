@@ -107,6 +107,8 @@ product scope.
 | T-040 | API data-integrity, observability and CRM-surface test coverage | DONE | Arena | Human merge review | T-010 | — | `arena/01a08e1b-salesos-grants` | P2/P3: profile-shape validation (400 instead of silently degraded matches), 5xx-only structured error logging, http(s)+threshold validation and 5 s timeout on webhooks, plus tests for companies/applications/static/logging. |
 | T-041 | Request correlation id + outbound webhook host allowlist | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: every response carries `x-request-id` (echoed or generated) and it appears in the log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` restricts outbound webhook targets when configured (D-03 choice). |
 | T-042 | Console empty state: create the first company profile | DONE | Arena | Human merge review | T-040 | — | `arena/01a08e1b-salesos-grants` | P2: a packaged install ships no `data/companies`, so the console failed every company-scoped call. It now renders a create-profile form (POST `/v1/companies`) and continues into the normal flow. |
+| T-043 | HTTP-level tests for the read surfaces + a health probe that can fail | DONE | Arena | Human merge review | T-041 | — | `arena/01a08e1b-salesos-grants` | P3: `/v1/orchestrate`, `/v1/briefing` (sv+en), `/v1/aid`, `/v1/compare` and the dispatch preview had no HTTP coverage; `/health` now reports `runtimeState: ok\|error` and answers 503 when the runtime state is unreadable. |
+| T-044 | Webhook dispatch idempotency | DONE | Arena | Human merge review | T-040b | — | `arena/01a08e1b-salesos-grants` | P2: repeated dispatches posted the same deadlines every time. Each (hook, grant, closing date) is delivered once and recorded in `dispatchLog`; failed sends are not recorded and retry on the next run; `force: true` re-sends. DNS-resolved IP blocking stays gated by HD-014. |
 
 ---
 
@@ -346,8 +348,6 @@ product scope.
   - [x] Docs-only change verified: full `npm test` **130/130** under UTC, Europe/Stockholm and
     Pacific/Auckland after the sheet; `git status` shows only docs/governance files.
 
----
-
 ### T-036 — Nordic catalog second-batch encoding (HD-015 recommended default)
 
 - **State:** DONE (PR #11 merged 2026-09-08) · **Owner:** Arena on explicit Human continuation · **Review:** Human facts review — **approved in full** · **Branch:** `arena/01a0817e-salesos-grants`.
@@ -562,6 +562,56 @@ product scope.
     → 22 matches and four next actions; a non-numeric figure still 400.
   - [x] Build clean; `npm test` **166 pass / 0 fail** under UTC, Europe/Stockholm,
     Pacific/Auckland and America/New_York.
+
+### T-043 — Read-surface tests and a health probe that can fail
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the endpoints every client depends on were exercised only indirectly, so a shape break
+  (renamed field, lost language key) reached clients; and `/health` could not see the one
+  dependency the service has — the runtime state file.
+- **Implementation:**
+  - 6 tests in `test/api.test.mjs`: `/v1/orchestrate` (full shape at a fixed `now`), `/v1/briefing`
+    in sv and en, `/v1/aid` (de minimis headroom), `/v1/compare` (only the requested ids), and the
+    dispatch preview, which must stay dry.
+  - `src/api/server.ts`: `/health` reports `runtimeState: ok|error`, answers **503** when the state
+    cannot be read, and never exposes state contents.
+- **Acceptance criteria:**
+  - [x] Each read surface is asserted at the HTTP level. Evidence: `test/api.test.mjs` T-043 cases.
+  - [x] A corrupt runtime state fails a health probe (503 + `runtimeState: error`) while the catalog
+    count is still reported. Evidence: T-043 final case.
+  - [x] Build clean; `npm test` **172 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
+
+### T-044 — Webhook dispatch idempotency
+
+- **State:** DONE (2026-09-11) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a08e1b-salesos-grants`.
+- **Why:** the P2 backlog item bundled two things — duplicate payloads (no dependency) and
+  DNS-resolved IP blocking (needs the HD-014 host contract, which the Human asked to keep blocked).
+  This task ships the first half and leaves the second untouched.
+- **Implementation:**
+  - `src/engine/dispatch.ts`: `reminderKey(hookId, reminder)` = hook + grant + `closesOn` (stable
+    across days; a new closing date is a new announcement). `previewDispatch` exposes `dedupKeys`
+    and `alreadyDelivered`; `fireDispatch` takes `{ fetchImpl, delivered, force }` (a plain fetch
+    function is still accepted, so the packaged API is unchanged) and reports `delivered`/`skipped`
+    per hook. Only successful POSTs are recorded.
+  - `src/persist.ts`: `dispatchLog` in runtime state (optional, so states written by older builds
+    normalize to `[]`), validated per entry, pruned to the newest 2000; `listDispatchLog()`,
+    `recordDispatch()`.
+  - `src/api/server.ts`: the dispatch routes build the delivered set from the log; `POST` accepts
+    `force`; the preview reports what a real send would skip.
+- **Acceptance criteria:**
+  - [x] A second dispatch posts nothing and reports the skipped keys. Evidence: `test/api.test.mjs`
+    T-044 case (2nd dispatch = 0 additional posts, verified against a real local target server).
+  - [x] A failed send is not recorded, so the next run retries it. Evidence: `test/dispatch.test.mjs`.
+  - [x] `force: true` re-sends deliberately; a new closing date produces a new key.
+  - [x] Mutation check: removing the dedup set makes the API test fail — a real guard.
+  - [x] Build clean; `npm test` **183 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
+    and America/New_York.
+  - [ ] DNS-resolved IP/metadata blocking — deliberately not done here (HD-014, `keep_waiting`).
+
+---
+
+---
 
 ## 5. Permanent invariants inherited from closed work
 
