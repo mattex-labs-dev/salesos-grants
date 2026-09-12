@@ -19,6 +19,7 @@
     "build": "tsc -p tsconfig.json",
     "prepare": "npm run build",
     "test": "npm run build && node --test test/*.test.mjs",
+    "ci:local": "bash scripts/ci-local.sh",
     "start": "node lib/cli.js server",
     "cli": "node lib/cli.js"
   },
