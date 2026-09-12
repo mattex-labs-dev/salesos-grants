@@ -7,65 +7,56 @@ _Overwritten by the active implementation owner. Canonical history lives in
 
 | Field | Value |
 |---|---|
-| Date | 2026-09-11 |
-| Agent | Arena.ai Agent Mode (repository review, documentation reconciliation, production optimization) |
-| Branch | `arena/01a08e1b-salesos-grants` (fixed session branch) |
-| Base SHA | `18facc2` (`main` / `origin/main`, merge of PR #11) |
-| Active tasks | **T-038** (DONE) · **T-039** (DONE) · **T-040** (DONE) |
-| Working tree at start | clean; another session's **PR #12** left untouched |
+| Date | 2026-09-12 |
+| Agent | Arena.ai Agent Mode (copy fix, CLI coverage, dead-export cleanup, register reconciliation) |
+| Branch | `arena/01a0930f-salesos-grants` (fixed session branch) |
+| Base SHA | `6ac147d` (`main` / `origin/main`, merge of PR #12; tree also carries PR #13 = T-038…T-046) |
+| Active tasks | **T-047** (DONE) · **T-048** (DONE) · **T-049** (DONE) |
+| Working tree at start | clean |
 
 ## Completed this session
 
-### Slice 1 — T-038: closed windows are never actionable (P1 product defect)
+### T-047 — count-noun agreement in copy (P4, customer-visible)
 
-- Reproduced on 2026-09-11: `vinnova-test-demo-smf-2026` (closed 2026-09-08) ranked **3rd of 22**
-  with “Sök – kraven är uppfyllda”, and `orchestrate().next` proposed “Skriv utkast för fas 1”.
-- `engine/deadlines.ts`: `isWindowClosed(grant, now)` — `closes` passed in the window's IANA zone;
-  rolling entries are never closed.
-- `engine/match.ts`: sort key status → window state (open/upcoming/closed) → phase → score;
-  new `i18n` strings `rec.eligibleClosed`, `rec.conditionalClosed`, `rec.actUpcoming`.
-- `agents.ts`: `suggestNext` drops closed windows from draft and pipeline actions.
-- Tests: 6 cases in `test/match.test.mjs`, including a regression guard that the historical
-  ordering at `NOW = 2026-09-04` is unchanged.
+- `countNoun(n, singular, plural)` in `src/i18n.ts`, applied in `deadlines.ts`, `briefing.ts`,
+  `agents.ts`, `freshness.ts` and `web/app.js`. Fixed "om 1 dagar", "1 dagar kvar",
+  "1 stängda engångsutlysningar", "1 frågor" and the English equivalents.
+- `test/plural.test.mjs` (5 cases, mutation-checked).
 
-### Slice 2 — T-039: catalog freshness report (P2 automation)
+### T-048 — CLI help completeness, `--days` contract and subcommand smoke tests (P3)
 
-- `engine/freshness.ts` (`catalogFreshness`, `ageInDays`, `DEFAULT_STALE_AFTER_DAYS = 90`),
-  types in `types.ts`, exported from `index.ts`.
-- `GET /v1/freshness?days=N`, `node lib/cli.js freshness [--days N]`, console banner on the
-  Watcher view. Rows: `DEAD` → `CLOSED` → `STALE`, worst first; bilingual summary.
-- Tests: `test/freshness.test.mjs` (6 cases) + API test for the endpoint.
+- `src/cli.ts`: `--help` + header comment list all ten subcommands (`strategy` and `calendar`
+  were missing); shared `daysFlag()` validates `--days` (integer 1–3650, exit 1) on
+  `reminders`/`calendar`/`freshness` — the CLI side of the API `days` contract (T-039/T-040c).
+- `test/cli.test.mjs` (12 cases): every subcommand spawned, incl. live `server` boot → `/health`
+  200, unknown-id and `--days abc` failure paths, `help` completeness. Mutation-checked (days
+  validation + help completeness).
 
-### Slice 3 — T-040: data integrity, observability, CRM-surface tests (P2/P3)
+### T-049 — dead-export cleanup (P3)
 
-- `src/profile.ts`: `validateProfileShape` wired into `requireProfile` and the company
-  `PUT`/`POST` routes (a mistyped figure was previously stored and silently degraded every
-  dependent rule to `unknown`).
-- `src/api/server.ts`: `buildLogLine`/`logLine` — one JSON line per **5xx only** on `stderr`;
-  `SALESOS_GRANTS_REQUEST_LOG=1` adds a per-request line. `days` validated on three routes;
-  constant-time `x-api-key` (SHA-256 + `timingSafeEqual`); webhook `http(s)` scheme,
-  `thresholdDays` 1–365; `AbortSignal.timeout(5_000)` in `engine/dispatch.ts`.
-- Tests: +5 API cases (companies validation/round-trip, application lifecycle, logging,
-  static serving + traversal) and +3 for query validation/webhooks.
+- Removed `export { matchGrants as matchGrantAll }` (`server.ts`), `export { EMPTY }`
+  (`persist.ts`), and `const EMPTY` + `export { EMPTY }` (`outcomes.ts`). No references
+  anywhere; documented `lib/index.js` surface unchanged.
 
-### Slice 4 — documentation reconciliation
+### Register reconciliation
 
-- Corrected the materially wrong statements found: README claimed “16 entries / Nordic rows not
-  implemented” (it is 22 and both Nordic batches are merged); ARCHITECTURE said “six agents”,
-  “16/20 rows” and “T-024 REVIEW” (seven agents, 22 rows, T-024 + T-036 DONE).
-- Created `docs/status/{documentation-status,decisions-required,production-optimization-backlog,technical-debt,optimization-progress}.md`
-  and declared their ownership in `docs/README.md` so they cannot become competing registers.
-- Raised **HD-016** (expired catalog rows) instead of editing grant facts — `AGENTS.md` §3.4.
+- `HUMAN-DECISIONS.md` header (HD-016 DECIDED → HD-014 only), `decisions-required.md`,
+  `technical-debt.md` §1/§3/§4/§7, `production-optimization-backlog.md`,
+  `optimization-progress.md`, `README.md` CLI examples, `docs/STATUS.md` (two snapshots),
+  `TASKS.md` (three board rows + detail blocks + queue note).
 
-## Verification (every slice)
+## Verification
 
-- `npm run build` clean; `npm test` **161 pass / 0 fail** under UTC, Europe/Stockholm,
-  Pacific/Auckland and America/New_York (141 before this session).
-- Live server probe: `/health`, `/v1/freshness`, `/v1/reminders?days=abc` → 400, `/` → 200.
-- `git diff --stat` reviewed: no `data/grants/**` change, no secrets, no fixture changes.
+- `npm ci` (0 vulnerabilities) + `tsc` build clean.
+- `npm test` **212 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm, Pacific/Auckland and
+  America/New_York (195 before: +17 tests).
+- `scripts/ci-local.sh` **6/6 PASS** (Node 20/22 × UTC/Stockholm/Auckland), identical TAP
+  results (timezone parity), package-boundary clean.
+- `git diff --check` clean; no `data/grants/**` change, no secrets.
 
 ## Next
 
-- Human: answer **HD-016** (expired rows) and, when ready, **HD-014** (host/CRM contract).
-- Then: per-request correlation id + richer `/health` (P2, unblocked), console empty state for
-  packaged installs (P2), webhook host allowlist + idempotency (T-032, needs HD-014).
+- Human: **HD-014** (host/CRM contract) is the only open decision; **BL-014/BL-003** remain
+  external/admin.
+- The unblocked backlog is now empty: everything else needs a Human decision, a GitHub admin,
+  or a fresh primary source (regional FI).

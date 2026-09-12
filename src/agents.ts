@@ -8,6 +8,7 @@ import {
   OrchestrationResult,
   PipelineStatus,
 } from './types';
+import { countNoun } from './i18n';
 import { matchGrants } from './engine/match';
 import { profileCompleteness } from './engine/completeness';
 import { closingSoonCount, listDeadlines } from './engine/reminders';
@@ -129,8 +130,8 @@ function suggestNext(
       agent: 'watch',
       title: { sv: 'Deadline inom två veckor', en: 'Deadline within two weeks' },
       detail: {
-        sv: `${urgent.grantName.sv} · ${urgent.daysToClose} dagar`,
-        en: `${urgent.grantName.en} · ${urgent.daysToClose} days`,
+        sv: `${urgent.grantName.sv} · ${countNoun(urgent.daysToClose!, 'dag', 'dagar')}`,
+        en: `${urgent.grantName.en} · ${countNoun(urgent.daysToClose!, 'day', 'days')}`,
       },
       href: `#/catalog/${urgent.grantId}`,
       priority: 1,
@@ -154,8 +155,8 @@ function suggestNext(
       agent: 'match',
       title: { sv: 'Ställ följdfrågorna', en: 'Ask the follow-up questions' },
       detail: {
-        sv: `${match.followUpQuestions.length} frågor innan ni söker`,
-        en: `${match.followUpQuestions.length} questions before applying`,
+        sv: `${countNoun(match.followUpQuestions.length, 'fråga', 'frågor')} innan ni söker`,
+        en: `${countNoun(match.followUpQuestions.length, 'question', 'questions')} before applying`,
       },
       href: '#/match',
       priority: 2,

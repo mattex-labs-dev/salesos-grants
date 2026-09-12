@@ -1,7 +1,7 @@
 # @salesos/grants — SalesOS Grants module
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 (T-038 closed-window handling, T-039 catalog freshness)
+> **Reviewed:** 2026-09-12 (T-047 copy agreement, T-048 CLI help/`--days`/coverage, T-049 dead exports)
 
 **Svenska** | [English below](#english)
 
@@ -59,7 +59,9 @@ node lib/cli.js show vinnova-innovativa-startups-2026
 node lib/cli.js match data/companies/example-sme.json --lang sv
 node lib/cli.js draft data/companies/example-sme.json vinnova-innovativa-startups-2026 --lang en --out utkast.md
 node lib/cli.js briefing data/companies/example-sme.json --lang sv
+node lib/cli.js strategy data/companies/example-sme.json --lang sv --out strategi.md
 node lib/cli.js reminders --days 14
+node lib/cli.js calendar --days 14 --out deadlines.ics
 node lib/cli.js freshness --days 90      # katalogposter att verifiera om
 ```
 

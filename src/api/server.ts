@@ -877,5 +877,3 @@ export function startServer(options: ServerOptions = {}): Promise<http.Server> {
     server.listen(port, host, () => resolve(server));
   });
 }
-
-export { matchGrants as matchGrantAll };

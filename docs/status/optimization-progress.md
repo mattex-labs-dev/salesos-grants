@@ -1,19 +1,21 @@
 # Optimization progress — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-12
 
-Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (merge of PR #11).
+Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (merge of PR #12; the tree also carries PR #13 = T-038…T-046).
 
 ## Current highest priority
 
 1. **P1 — expired catalog rows (HD-016): decided 2026-09-11** — rows stay with honest closed
    wording; recurring rows are updated when the next round is published and source-dated; the
    Human remains the fact gate per row. Only the per-row re-verification remains.
-2. ~~**P2 — webhook host policy (D-03):**~~ decided and shipped as a config allowlist (T-041).
-   Remaining SSRF/idempotency work stays with T-032/HD-014.
-3. **P1 — GitHub Actions signal (BL-014/BL-003):** external; verified still broken today.
-4. **P3 — test coverage for the remaining read surfaces** (briefing, aid, compare, orchestrate).
+2. **P1 — GitHub Actions signal (BL-014/BL-003):** external; still broken (delegated to a
+   GitHub-admin-capable Human/agent).
+3. **P2 — DNS-resolved IP/metadata blocking for webhooks:** gated by HD-014 (Human asked to
+   keep it blocked); the idempotency half of that item shipped in T-044.
+4. ~~**P3 — CLI coverage + dead exports:**~~ resolved 2026-09-12 (T-048/T-049). The unblocked
+   backlog is now empty — nothing remains that does not need a Human decision or GitHub admin.
 
 ## Completed this cycle
 
@@ -36,20 +38,23 @@ Session branch: `arena/01a08e1b-salesos-grants` · base: `main` @ `18facc2` (mer
 | T-044 | RELIABILITY | Dispatch idempotency: `dispatchLog` in runtime state keyed by (hook, grant, closing date); failed sends are not recorded; `force: true` re-sends | A repeated dispatch no longer spams a webhook target — verified end-to-end (2nd dispatch = 0 posts), and a mutation check proves the test catches the regression |
 | T-045 | INFRASTRUCTURE | Catalog reload without a restart: `catalogSignature()` (mtime+size) checked per request behind a 2 s throttle; failed reloads keep the last good catalog and degrade `catalogState` in `/health` | A catalog correction is served without a restart, and a bad edit can no longer break a running instance |
 | T-046 | OBSERVABILITY | `GET /v1/metrics`: per-route count, 5xx count and latency percentiles from a bounded reservoir (200 samples/route, 100 labels max) | "Is it slow, and where" is now answerable without adding a dependency; route labels cannot carry identifiers |
+| T-047 | UX / COPY | `countNoun()` in `src/i18n.ts` applied to deadline notes, the briefing, next-actions, the freshness summary and the console banner (`web/app.js`) | "om 1 dagar", "1 dagar kvar", "1 stängda engångsutlysningar", "1 frågor" and their English equivalents now agree in number; `test/plural.test.mjs` (5 cases) guards it |
+| T-048 | CLI / TESTING | `--help` lists all ten subcommands; `daysFlag()` validates `--days` on `reminders`/`calendar`/`freshness`; `test/cli.test.mjs` (12 cases) spawns every subcommand incl. the live `server` boot | `strategy`/`calendar` are discoverable; `--days abc` now exits 1 instead of silently reporting "no deadlines"; every CLI path has subprocess coverage |
+| T-049 | DEVELOPER EXPERIENCE | Removed `matchGrantAll` (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`) | No dead exports masquerading as public API; documented `lib/index.js` surface unchanged |
 | Docs | DOCUMENTATION | README/ARCHITECTURE/DATA-MODEL corrected (22 rows, seven agents, T-024/T-036 DONE); `docs/status/*` registers created; HD-016 raised | No document now claims the Nordic rows are unimplemented or the catalog has 16/20 rows |
 
 ## In progress
 
 Nothing. Each shipped item is code-complete, tested and documented; the batch is left in a
-consistent state.
+consistent state. (The 2026-09-12 session added T-047 and reconciled the registers below.)
 
 ## Next highest-value tasks
 
 1. DNS-resolved IP/metadata-range blocking for webhooks (P2, **gated by HD-014** — Human asked to
    keep it blocked). The idempotency half of that item shipped in T-044; only the part that needs
    the host contract remains.
-2. Nothing is left unblocked. The only open item is the DNS-resolved IP/metadata policy for
-   outbound webhooks (P2), which the Human asked to keep blocked behind HD-014.
+2. Nothing is left unblocked — every remaining item needs a Human decision (HD-014) or a GitHub
+   admin (BL-014/BL-003), or a fresh primary source (regional FI).
 
 ## Blocked / questions
 
@@ -67,17 +72,22 @@ Still open: **D-01** (HD-014 — Human asked to keep it blocked and spend effort
   All are additive strictness or correctness fixes; none removes data or changes a 2xx contract.
 - No secrets, no `data/grants/**` changes, no schema migration in this batch.
 
-## Documentation updated
+## Documentation updated (2026-09-12 session)
 
-`README.md` (SV + EN), `docs/ARCHITECTURE.md`, `docs/DATA-MODEL.md`, `docs/README.md`,
-`docs/STATUS.md`, `TASKS.md` (T-038/T-039/T-040), `HUMAN-DECISIONS.md` (HD-016),
-`.cursor/EXECUTION_STATUS.md`, and the five `docs/status/*` registers.
+`README.md` (CLI examples), `TASKS.md` (T-047/T-048/T-049), `docs/STATUS.md` (two snapshots +
+newest-first reorder), `HUMAN-DECISIONS.md` (header), `.cursor/EXECUTION_STATUS.md`, and the five
+`docs/status/*` registers (`decisions-required`, `technical-debt`,
+`production-optimization-backlog`, `optimization-progress`). No `data/grants/**` change; no grant
+facts touched.
 
 ## Tests performed
 
 - `npm ci` → 0 vulnerabilities; `tsc -p tsconfig.json` clean.
-- `npm test` → **166 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
-  `Pacific/Auckland` and `America/New_York` (suite was 141 before this batch: +25 new tests).
+- `npm test` → **212 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,
+  `Pacific/Auckland` and `America/New_York` (195 before this session: +17 tests across
+  `test/plural.test.mjs` and `test/cli.test.mjs`; both mutation-checked).
+- `scripts/ci-local.sh` → 6/6 jobs PASS (Node 20/22 × UTC/Stockholm/Auckland), identical TAP
+  results in all jobs (timezone parity), exactly one smoke marker each, package-boundary clean.
 - Packaged-layout run (`SALESOS_GRANTS_DATA_DIR` containing only `grants/`): `/v1/companies` →
   `[]`, `POST /v1/companies` → 201, `/v1/orchestrate` → 22 matches + 4 next actions,
   non-numeric figure → 400.

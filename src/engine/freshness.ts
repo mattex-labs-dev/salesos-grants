@@ -1,4 +1,5 @@
 import { FreshnessReport, FreshnessRow, Grant, LocalizedText } from '../types';
+import { countNoun } from '../i18n';
 import { isWindowClosed } from './deadlines';
 
 /**
@@ -38,8 +39,8 @@ function summarize(rows: FreshnessRow[], grants: number, staleAfterDays: number)
   const closed = rows.filter((r) => r.windowClosed).length;
   const stale = rows.filter((r) => r.stale).length;
   return {
-    sv: `${rows.length} av ${grants} katalogposter behöver granskas: ${dead} stängda engångsutlysningar, ${closed} stängda fönster, ${stale} äldre än ${staleAfterDays} dagar.`,
-    en: `${rows.length} of ${grants} catalog entries need review: ${dead} closed one-off calls, ${closed} closed windows, ${stale} older than ${staleAfterDays} days.`,
+    sv: `${rows.length} av ${grants} katalogposter behöver granskas: ${countNoun(dead, 'stängd engångsutlysning', 'stängda engångsutlysningar')}, ${countNoun(closed, 'stängt fönster', 'stängda fönster')}, ${stale} äldre än ${countNoun(staleAfterDays, 'dag', 'dagar')}.`,
+    en: `${rows.length} of ${grants} catalog entries need review: ${countNoun(dead, 'closed one-off call', 'closed one-off calls')}, ${countNoun(closed, 'closed window', 'closed windows')}, ${stale} older than ${countNoun(staleAfterDays, 'day', 'days')}.`,
   };
 }
 

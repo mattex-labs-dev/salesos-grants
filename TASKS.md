@@ -1,7 +1,7 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 — T-038, T-039 and T-040 added as DONE; no implementation task is READY.
+> **Reviewed:** 2026-09-12 — T-047 added as DONE; no implementation task is READY.
 
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
@@ -53,11 +53,12 @@ are closed.
 | 3 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
 | 4 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 | 5 | (ev.) T-040 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
-| 6 | Expired catalog rows (HD-016) | **P1** | BLOCKED | Two rows have closed windows as of 2026-09-11 (`vinnova-test-demo-smf-2026` dead, `eurostars` closed until the next call). Updating grant facts needs Human verification against primary sources (AGENTS.md §3.4). |
+| 6 | Expired catalog rows (HD-016) | — | DECIDED | HD-016 (2026-09-11): rows stay with honest closed wording; recurring rows are updated when the next round is published and source-dated. Per-row re-verification is the Human's fact gate (AGENTS.md §3.4) — no agent task remains. |
+| 7 | (ev. T-048) CLI smoke coverage for subcommands beyond `list`/`match` | **P3** | DONE (T-048) | Shipped 2026-09-12: `test/cli.test.mjs` covers all ten subcommands; `--days` validated; `--help` complete. |
 
-**Queue after T-038/T-039:** no implementation task is `READY`. Regional FI (ev. T-040) is gated by
-HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017 require
-product scope.
+**Queue after T-047/T-048/T-049:** no implementation task is `READY`. Regional FI (ev. T-040) is
+gated by HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017
+require product scope. The P3 test-coverage and dead-export backlog items are now closed.
 
 ---
 
@@ -111,6 +112,9 @@ product scope.
 | T-046 | Request metrics for latency and volume | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: the correlation id answers "what happened to this request" and `/health` answers "can it run", but nothing answered "is it slow, and where". `GET /v1/metrics` now reports per-route count/error/latency percentiles from a bounded in-memory reservoir, with no identifiers in route labels. |
 | T-045 | Catalog reload without a restart | DONE | Arena | Human merge review | T-043 | — | `arena/01a08e1b-salesos-grants` | P3: `createServer` read `data/grants/*.json` once, so a catalog correction needed a restart. The catalog is now fingerprinted (mtime+size) and reloaded on change; an edit that fails validation keeps the last good catalog and only shows `catalogState: error` in `/health`. |
 | T-044 | Webhook dispatch idempotency | DONE | Arena | Human merge review | T-040b | — | `arena/01a08e1b-salesos-grants` | P2: repeated dispatches posted the same deadlines every time. Each (hook, grant, closing date) is delivered once and recorded in `dispatchLog`; failed sends are not recorded and retry on the next run; `force: true` re-sends. DNS-resolved IP blocking stays gated by HD-014. |
+| T-047 | Count-noun agreement in copy | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P4: "om 1 dagar"/"1 dagar kvar"/"1 stängda engångsutlysningar"/"1 frågor" and their English equivalents agreed wrongly in number. `countNoun()` in `src/i18n.ts` now drives deadline notes, the briefing, next-actions, the freshness summary and the console banner; `test/plural.test.mjs` (5 cases). |
+| T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: `strategy`/`calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines". Help lists all ten subcommands, `--days` is validated (integer 1–3650) on `reminders`/`calendar`/`freshness`, and `test/cli.test.mjs` smoke-tests every subcommand incl. `server` boot and failure paths. |
+| T-049 | Dead-export cleanup | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: removed the unreferenced `matchGrantAll` re-export (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`). Documented `lib/index.js` surface unchanged; internal `EMPTY` used by `persist.ts` stays. |
 
 ---
 
@@ -668,6 +672,92 @@ product scope.
   - [x] Bounded memory: reservoir capped at 200 samples, route map capped at 100 labels.
   - [x] Build clean; `npm test` **195 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland
     and America/New_York.
+
+---
+
+### T-047 — Count-noun agreement in copy
+
+- **State:** DONE (2026-09-12) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a0930f-salesos-grants`.
+- **Why (P4, customer-visible copy):** the engine emitted grammatically wrong Swedish and
+  English count phrases — "om 1 dagar", "1 dagar kvar", "1 stängda engångsutlysningar",
+  "1 frågor", and the English equivalents "in 1 days", "1 days left", "1 closed one-off calls",
+  "1 questions". These appear in deadline notes, the spoken/written briefing, next-actions, the
+  catalog-freshness summary and the console banner.
+- **Implementation (no behaviour change, no grant facts):**
+  - `src/i18n.ts`: `countNoun(n, singular, plural)` — singular only for exactly 1, plural
+    otherwise (matches both Swedish and English).
+  - `src/engine/deadlines.ts`, `src/engine/briefing.ts`, `src/agents.ts`,
+    `src/engine/freshness.ts`: count phrases built through `countNoun`.
+  - `web/app.js`: a local `count()` helper drives the freshness banner (the console has no TS
+    build step).
+- **Acceptance criteria:**
+  - [x] A window opening tomorrow reads "om 1 dag"/"in 1 day", never "1 dagar"/"1 days".
+    Evidence: `test/plural.test.mjs` cases 2–3.
+  - [x] A window closing tomorrow reads "1 dag kvar"/"1 day left". Evidence: `test/plural.test.mjs` case 3.
+  - [x] The briefing one day out reads "stänger om 1 dag"/"closes in 1 day" (spoken + bullet).
+    Evidence: `test/plural.test.mjs` case 4.
+  - [x] The freshness summary agrees in number against the real catalog ("1 stängd
+    engångsutlysning", "1 dag"). Evidence: `test/plural.test.mjs` case 5.
+  - [x] Mutation check: flipping the singular condition in `countNoun` makes all 5 new tests fail.
+  - [x] Build clean; `npm test` **200 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+  - [x] No `data/grants/**` change; no grant facts, API shapes or CLI contracts changed.
+
+---
+
+### T-048 — CLI help completeness, `--days` contract and subcommand smoke tests
+
+- **State:** DONE (2026-09-12) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a0930f-salesos-grants`.
+- **Why (P3):** three gaps found by comparing the CLI to the API/`--help`:
+  1. `strategy` and `calendar` were fully implemented but missing from `--help` (and the header
+     comment) — an operator had no way to discover them.
+  2. `reminders --days abc` and `calendar --days abc` silently produced "no deadlines" / an empty
+     calendar (the same defect T-040c fixed on the API routes, where `?days=abc` became a 400).
+  3. Only `list` and `match` were ever exercised through the compiled `lib/cli.js`; the other
+     subcommands (and the `server` boot) had no smoke coverage.
+- **Implementation (additive strictness, no grant facts, no API change):**
+  - `src/cli.ts`: `--help` and the header comment list all ten subcommands; a shared
+    `daysFlag(flags, fallback)` validates `--days` (integer 1–3650, exit code 1 on error) on
+    `reminders`, `calendar` and `freshness` — the same contract as the API routes.
+  - `test/cli.test.mjs`: 12 cases spawning `node lib/cli.js` — `list`, `show` (ok + unknown id),
+    `match`, `draft` (stdout + `--out`), `briefing`, `strategy`, `calendar`, `reminders`,
+    `freshness`, `--days` failure paths, `help` completeness, and a live `server` boot checked
+    against `/health`.
+- **Acceptance criteria:**
+  - [x] `--help` documents every implemented subcommand. Evidence: `test/cli.test.mjs` help case;
+    mutation-checked (removing `calendar` from help fails the test).
+  - [x] A non-integer `--days` exits 1 with a clear message on `reminders`/`calendar`/`freshness`.
+    Evidence: `test/cli.test.mjs` failure-path case; mutation-checked (disabling validation fails
+    the test).
+  - [x] Every subcommand runs green as a spawned process; `server` boots and answers `/health` 200.
+    Evidence: `test/cli.test.mjs` (12 cases).
+  - [x] Build clean; `npm test` **212 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+  - [x] No `data/grants/**` change; no grant facts or API shapes changed.
+
+---
+
+### T-049 — Dead-export cleanup
+
+- **State:** DONE (2026-09-12) · **Owner:** Arena · **Review:** Human merge review · **Branch:** `arena/01a0930f-salesos-grants`.
+- **Why (P3):** `technical-debt.md` §4 listed three exports with no reference anywhere in
+  `src`, `test` or `web`: `matchGrantAll` (a `server.ts` alias of the documented `matchGrants`)
+  and two `EMPTY` constants. They looked like public API without being part of the documented
+  `lib/index.js` surface.
+- **Implementation:**
+  - `src/api/server.ts`: removed `export { matchGrants as matchGrantAll };` (`matchGrants` is
+    still imported and used by the routes).
+  - `src/persist.ts`: removed `export { EMPTY };` — the internal `EMPTY` that
+    `emptyRuntime()` spreads stays.
+  - `src/engine/outcomes.ts`: removed the unused `const EMPTY` and `export { EMPTY };`.
+- **Acceptance criteria:**
+  - [x] `grep -rn "matchGrantAll\|export { EMPTY }" src/` → empty; only the internal
+    `persist.ts` `EMPTY` remains.
+  - [x] The documented surface is unchanged: `package.json` `main`/`types` (`lib/index.js`,
+    `lib/index.d.ts`) never exported these symbols.
+  - [x] Build clean; `npm test` **212 pass / 0 fail** under UTC, Europe/Stockholm,
+    Pacific/Auckland and America/New_York.
+  - [x] No `data/grants/**` change; no grant facts or API shapes changed.
 
 ---
 

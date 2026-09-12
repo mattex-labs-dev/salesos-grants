@@ -1,7 +1,7 @@
 # Technical debt — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-12
 
 Only debt that **creates bugs, slows development, reduces reliability or increases risk**
 is recorded. Cosmetic debt is not listed; it loses to product value by definition.
@@ -11,8 +11,10 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - **What:** the HTTP service had no logging at all until 2026-09-11; only `/health` exposed
   counts. Runtime-state corruption surfaced as a 500 body and vanished afterwards.
 - **Cost:** a production incident could not be reconstructed.
-- **Status:** partially paid — 5xx-only structured JSON lines on `stderr` (T-040).
-- **Remaining:** no request id, no latency metrics, no dependency health detail.
+- **Status:** paid — 5xx-only structured JSON lines on `stderr` (T-040), `x-request-id` on every
+  response (T-041) and per-route latency metrics (`GET /v1/metrics`, T-046).
+- **Remaining:** no dependency-health detail beyond `/health` (`runtimeState`/`catalogState`),
+  and no metrics persistence/histograms across restarts.
 
 ## 2. `data/runtime` is a local file store, not an integration *(design debt, accepted)*
 
@@ -22,21 +24,24 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - **Why accepted:** deliberate — the host contract is undecided, and a file store keeps the
   module dependency-free. Revisit only with HD-014.
 
-## 3. Catalog is loaded once at server start *(low, accepted)*
+## 3. Catalog reload without a restart *(resolved — T-045, 2026-09-11)*
 
-- **What:** `createServer` captures `loadGrants()`; data edits need a restart.
-- **Cost:** an operator correcting `checkedOn` must restart the sidecar.
-- **Why accepted:** the sidecar is stateless by design today; a reload path only pays off once a
-  host mutates data at runtime.
+- **What (before):** `createServer` captured `loadGrants()` once; an operator correcting
+  `checkedOn` had to restart the sidecar.
+- **Resolution:** `catalogSignature()` (name + mtime + size, no reads) is checked per request
+  behind a `SALESOS_GRANTS_CATALOG_REFRESH_MS` throttle (default 2000 ms, `0` pins to boot). A
+  reload that fails validation keeps the last good catalog and only degrades `catalogState` in
+  `/health`, so a bad edit can never take a running instance down.
 
-## 4. Dead or undocumented exports *(low)*
+## 4. Dead or undocumented exports *(resolved — 2026-09-12)*
 
-- `src/api/server.ts`: `export { matchGrants as matchGrantAll }` — no reference anywhere.
-- `src/persist.ts` and `src/engine/outcomes.ts`: `EMPTY` constants exported, unused internally.
-- **Cost:** a future agent may mistake them for intended public API and build on them.
-- **Why not removed yet:** deep imports (`@salesos/grants/lib/api/server`) are technically
-  possible even though `lib/index.js` is the documented surface; removal belongs in a
-  deliberate breaking-change window.
+- **What (before):** `src/api/server.ts` re-exported `matchGrants as matchGrantAll` (no reference
+  anywhere); `src/persist.ts` and `src/engine/outcomes.ts` exported an `EMPTY` constant that was
+  never part of the documented `lib/index.js` surface and never imported by anything.
+- **Cost:** a future agent might mistake them for intended public API and build on them.
+- **Resolution:** the three dead exports were removed (the internal `EMPTY` constants that
+  `persist.ts` actually uses are untouched). The documented surface — `package.json` `main`/
+  `types` (`lib/index.js`), which never exported these — is byte-for-byte unchanged.
 
 ## 5. Branding package and shipped console have drifted *(low, decision-gated)*
 
@@ -60,7 +65,7 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - **What:** deadline maths must be identical in any process timezone (R-10/T-002).
 - **Cost:** every change must be verified in at least three zones.
 - **Mitigation:** fixed `now` injection in tests, four-zone verification before claiming DONE
-  (UTC, Europe/Stockholm, Pacific/Auckland, America/New_York) — 161/161 green on 2026-09-11.
+  (UTC, Europe/Stockholm, Pacific/Auckland, America/New_York) — 200/200 green on 2026-09-12.
 
 ## Explicitly **not** debt
 

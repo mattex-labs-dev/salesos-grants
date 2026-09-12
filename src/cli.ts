@@ -6,9 +6,12 @@
  *   match <company.json>       – match a company against the catalog
  *   draft <company.json> <id>  – generate an application draft (markdown)
  *   briefing <company.json>    – spoken/written agent briefing
+ *   strategy <company.json>    – phase plan 1–3 + de minimis (markdown)
  *   reminders                  – upcoming application windows
+ *   calendar                   – iCalendar (.ics) of upcoming deadlines
+ *   freshness                  – catalog rows to re-verify
  *   server [--port 3000] [--host 127.0.0.1] – run the HTTP API + agent console
- * Common flags: --lang sv|en (default sv), --out <file>
+ * Common flags: --lang sv|en (default sv), --out <file>, --days <n>
  */
 import * as fs from 'fs';
 import { Lang, pick } from './types';
@@ -47,6 +50,21 @@ function langOf(flags: Record<string, string>): Lang {
   return flags.lang === 'en' ? 'en' : 'sv';
 }
 
+/**
+ * Read and validate a `--days` flag (same contract as the API routes, T-039).
+ * A typo must fail loudly, never silently degrade into "no deadlines".
+ * Returns the count, or null after setting `process.exitCode = 1`.
+ */
+function daysFlag(flags: Record<string, string>, fallback: number): number | null {
+  const days = flags.days ? Number(flags.days) : fallback;
+  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    console.error(`--days must be an integer between 1 and 3650 (got '${flags.days}')`);
+    process.exitCode = 1;
+    return null;
+  }
+  return days;
+}
+
 function printUsage(): void {
   console.log(`salesos-grants – grant catalog, matching and application drafts (SV/EN)
 
@@ -56,8 +74,10 @@ Usage:
   salesos-grants match <company.json> [--lang sv|en]
   salesos-grants draft <company.json> <grantId> [--lang sv|en] [--out file.md]
   salesos-grants briefing <company.json> [--lang sv|en]
+  salesos-grants strategy <company.json> [--lang sv|en] [--out file.md]   – phase plan 1–3 + de minimis
   salesos-grants reminders [--days 45]
-  salesos-grants freshness [--days 90]   – catalog rows to re-verify
+  salesos-grants calendar [--days 45] [--out file.ics]                    – iCalendar of upcoming deadlines
+  salesos-grants freshness [--days 90]                                    – catalog rows to re-verify
   salesos-grants server [--port 3000] [--host 127.0.0.1]
   salesos-grants help
 `);
@@ -155,8 +175,9 @@ function main(): void {
     }
 
     case 'calendar': {
+      const days = daysFlag(flags, 45);
+      if (days === null) break;
       const grants = loadGrants();
-      const days = flags.days ? Number(flags.days) : 45;
       const ics = toIcs(listDeadlines(grants, lang, { maxDays: days }), lang);
       if (flags.out) {
         fs.writeFileSync(flags.out, ics, 'utf8');
@@ -168,8 +189,9 @@ function main(): void {
     }
 
     case 'reminders': {
+      const days = daysFlag(flags, 45);
+      if (days === null) break;
       const grants = loadGrants();
-      const days = flags.days ? Number(flags.days) : 45;
       const list = listDeadlines(grants, lang, { maxDays: days });
       if (!list.length) {
         console.log(lang === 'sv' ? 'Inga öppna fönster inom valt intervall.' : 'No open windows in the selected range.');
@@ -182,13 +204,9 @@ function main(): void {
     }
 
     case 'freshness': {
+      const days = daysFlag(flags, DEFAULT_STALE_AFTER_DAYS);
+      if (days === null) break;
       const grants = loadGrants();
-      const days = flags.days ? Number(flags.days) : DEFAULT_STALE_AFTER_DAYS;
-      if (!Number.isInteger(days) || days < 1 || days > 3650) {
-        console.error(`--days must be an integer between 1 and 3650 (got '${flags.days}')`);
-        process.exitCode = 1;
-        break;
-      }
       const report = catalogFreshness(grants, new Date(), days);
       console.log(`${pick(report.summary, lang)}\n`);
       if (!report.rows.length) {

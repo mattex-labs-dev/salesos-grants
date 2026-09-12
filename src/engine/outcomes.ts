@@ -1,7 +1,5 @@
 import { ApplicationRecord, Grant, ScoreWeights } from '../types';
 
-const EMPTY: ScoreWeights = { grantBoost: {}, tagBoost: {} };
-
 /**
  * Learn score modifiers from pipeline outcomes.
  * Awarded grants (and their fit-tags) get a modest boost; rejected get a penalty.
@@ -41,5 +39,3 @@ export function learnWeights(apps: ApplicationRecord[], grants: Grant[]): ScoreW
 export function emptyWeights(): ScoreWeights {
   return { grantBoost: {}, tagBoost: {} };
 }
-
-export { EMPTY };

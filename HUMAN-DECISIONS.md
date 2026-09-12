@@ -1,7 +1,7 @@
 # HUMAN-DECISIONS.md — decisions reserved for the Human
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 — open decisions are **HD-014** and **HD-016**; every other `HD-` is
+> **Reviewed:** 2026-09-12 — open decision is **HD-014**; every other `HD-` is
 > DECIDED (summary table at the end). Working index: `docs/status/decisions-required.md`.
 
 Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they

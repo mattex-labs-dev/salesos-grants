@@ -1,5 +1,5 @@
 import { Grant, Lang, LocalizedText, Urgency } from '../types';
-import { t } from '../i18n';
+import { countNoun, t } from '../i18n';
 import { applicationWindowInstant, DEFAULT_APPLICATION_TIME_ZONE } from '../timezones';
 
 /**
@@ -56,8 +56,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
     return {
       windowOpen: false,
       note: {
-        sv: `${t('rec.windowOpensSoon', 'sv')} ${fmt(w.opens!)} (om ${d} dagar).`,
-        en: `${t('rec.windowOpensSoon', 'en')} ${fmt(w.opens!)} (in ${d} days).`,
+        sv: `${t('rec.windowOpensSoon', 'sv')} ${fmt(w.opens!)} (om ${countNoun(d, 'dag', 'dagar')}).`,
+        en: `${t('rec.windowOpensSoon', 'en')} ${fmt(w.opens!)} (in ${countNoun(d, 'day', 'days')}).`,
       },
     };
   }
@@ -68,8 +68,8 @@ export function computeUrgency(grant: Grant, lang: Lang, now: Date = new Date())
       windowOpen: true,
       daysToClose: d,
       note: {
-        sv: `${t('rec.windowOpen', 'sv')} – stänger ${fmt(w.closes!)} (${d} dagar kvar).`,
-        en: `${t('rec.windowOpen', 'en')} – closes ${fmt(w.closes!)} (${d} days left).`,
+        sv: `${t('rec.windowOpen', 'sv')} – stänger ${fmt(w.closes!)} (${countNoun(d, 'dag', 'dagar')} kvar).`,
+        en: `${t('rec.windowOpen', 'en')} – closes ${fmt(w.closes!)} (${countNoun(d, 'day', 'days')} left).`,
       },
     };
   }

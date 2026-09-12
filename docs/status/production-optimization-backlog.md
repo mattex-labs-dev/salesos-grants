@@ -1,7 +1,7 @@
 # Production optimization backlog — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-12
 
 Every item below was **discovered by comparing documentation against the running code**,
 not invented. Priority uses the value model in the review brief: P0 security/data-loss,
@@ -24,6 +24,14 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | T-040e | Console default company id | UX / PRIVACY | **P4** | Removed the stale `formkok` default (a real customer identifier) from `web/app.js`. |
 | T-041 | Correlation id + webhook host allowlist | OBSERVABILITY / SECURITY | **P2** | Every response carries `x-request-id` and the id appears in the 5xx log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` can lock outbound webhooks to named hosts without breaking existing setups. |
 | T-042 | Console empty state | UX | **P2** | A packaged install (no `data/companies`) no longer shows a bare error: the console offers a create-profile form and continues into the normal flow. Verified against a packaged-layout data dir. |
+
+## Shipped 2026-09-12
+
+| ID | Title | Area | Priority | Benefit |
+|---|---|---|---|---|
+| T-047 | Count-noun agreement in copy | UX / COPY | **P4** | "om 1 dagar", "1 dagar kvar", "1 stängda engångsutlysningar", "1 frågor", "1 days" and "1 questions" are gone: `countNoun()` in `src/i18n.ts` now drives deadline notes, the briefing, next-actions, the freshness summary and the console banner (sv + en), guarded by `test/plural.test.mjs`. |
+| T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | CLI / TESTING | **P3** | `strategy` and `calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines" (the same defect T-040c fixed on the API). Both fixed; `test/cli.test.mjs` now smoke-tests all ten subcommands incl. the live `server` boot and the failure paths. |
+| T-049 | Dead-export cleanup | DEVELOPER EXPERIENCE | **P3** | Removed `matchGrantAll` (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`); the documented `lib/index.js` surface is unchanged. |
 
 ## Open backlog
 
@@ -91,31 +99,36 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   `UI_IMPLEMENTATION.md` describe a different shell and platform components that do not exist here.
 - **Recommended action:** decide after the host-shell question (HD-014) — see `decisions-required.md` D-04.
 
-### P3 — Dead/undocumented exports
-- **Area:** DEVELOPER EXPERIENCE · **Status:** DISCOVERED (see `technical-debt.md`)
-- **Items:** `matchGrantAll` re-export in `src/api/server.ts`, `EMPTY` in `src/persist.ts`,
-  `EMPTY` in `src/engine/outcomes.ts` — no references in `src`, `test` or `web`.
-- **Recommended action:** remove in a deliberate breaking-change window (deep imports are possible
-  even though `lib/index.js` is the documented surface).
+### P3 — Dead/undocumented exports — **resolved 2026-09-12 (T-049)**
+- **Area:** DEVELOPER EXPERIENCE · **Status:** DONE (T-049, 2026-09-12)
+- `matchGrantAll` re-export in `src/api/server.ts`, `EMPTY` in `src/persist.ts` and `EMPTY` in
+  `src/engine/outcomes.ts` — none referenced anywhere — are removed. The documented
+  `lib/index.js` surface (which never exported them) is unchanged; the internal `EMPTY` that
+  `persist.ts` actually uses stays.
 
-### P3 — Test coverage gaps outside the CRM surface
-- **Area:** TESTING · **Status:** DISCOVERED
-- **Untested today:** `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate`,
-  `/v1/reminders/dispatch` (dry-run), CLI commands other than `list`/`match`, `recoverRuntime()`.
-- **Recommended action:** add integration tests in business-risk order (briefing → orchestrate →
-  dispatch dry-run → CLI smoke).
+### P3 — Test coverage gaps outside the CRM surface — **resolved 2026-09-12 (T-048)**
+- **Area:** TESTING · **Status:** RESOLVED (T-043 + T-048)
+- **Resolved:** `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate` and the dispatch
+  dry-run preview are covered at the HTTP level (T-043); every CLI subcommand is now smoke-tested
+  as a spawned process (`test/cli.test.mjs`, T-048), including the live `server` boot and the
+  failure paths. (`recoverRuntime()` was already unit-tested in `test/persist.test.mjs` T-031 —
+  an earlier version of this register claimed otherwise.)
 
-### P4 — Copy polish
-- **Area:** UX · **Status:** DISCOVERED
-- Swedish countdown reads "1 dagar" (should be "1 dag"); briefing uses "om 1 dagar".
-- **Recommended action:** a small pluralisation helper in `i18n.ts`; only after higher-value work.
+### P4 — Copy polish — **resolved 2026-09-12 (T-047)**
+- **Area:** UX · **Status:** DONE (T-047, 2026-09-12)
+- Swedish countdown read "1 dagar" (should be "1 dag"); briefing used "om 1 dagar"; the
+  freshness summary read "1 stängda engångsutlysningar"; the English side read "1 days",
+  "1 questions" and "1 closed one-off calls".
+- **Fix:** `countNoun(n, singular, plural)` in `src/i18n.ts` applied to deadline notes
+  (`deadlines.ts`), the briefing (`briefing.ts`), next-actions (`agents.ts`), the freshness
+  summary (`freshness.ts`) and the console banner (`web/app.js`). Guarded by
+  `test/plural.test.mjs` (5 cases, mutation-checked).
 
 ## Dependency-aware execution sequence
 
 ```text
 BL-014 / required checks (external)   ─┐
-HD-014 host contract (Human)          ─┼─► T-032 (webhook policy + idempotency)
-HD-016 expired rows (Human)           ─┘        │
-                                                ▼
-catalog accuracy ─► freshness automation ─► CI reporting (D-05) ─► customer-facing trust
+HD-014 host contract (Human)          ─┼─► T-032 (DNS-resolved IP policy only; idempotency shipped in T-044)
+                                       ─┘
+catalog accuracy ─► freshness report (T-039, informational per D-05) ─► per-row re-verification (Human fact gate, HD-016)
 ```

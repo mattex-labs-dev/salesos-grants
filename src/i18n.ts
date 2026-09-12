@@ -72,3 +72,15 @@ export function t(key: Key, lang: Lang): string {
 export function joinLabels(labels: LocalizedText[], lang: Lang): string {
   return labels.map((l) => l[lang] ?? l.sv).join(lang === 'sv' ? '; ' : '; ');
 }
+
+/**
+ * Count + noun with correct singular/plural agreement.
+ *
+ * `n === 1` selects the singular form; every other count (0, 2, …) uses the
+ * plural — which matches both Swedish and English ("1 dag"/"2 dagar",
+ * "1 day"/"2 days"). Callers pass already-localized forms, e.g.
+ * `countNoun(d, 'dag', 'dagar')` or `countNoun(d, 'day', 'days')`.
+ */
+export function countNoun(n: number, singular: string, pluralForm: string): string {
+  return `${n} ${n === 1 ? singular : pluralForm}`;
+}

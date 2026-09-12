@@ -6,6 +6,7 @@ import {
   MatchResult,
   pick,
 } from '../types';
+import { countNoun } from '../i18n';
 
 function topMatches(match: MatchResult, n = 3) {
   return match.matches.filter((m) => m.status === 'eligible' || m.status === 'conditional').slice(0, n);
@@ -30,7 +31,7 @@ export function generateBriefing(
 
   const bullets = tops.map((m) => ({
     sv: `${pick(m.grant.name, 'sv')} (${m.score} poäng, ${m.status}). ${m.recommendation.sv}`,
-    en: `${pick(m.grant.name, 'en')} (${m.score} points, ${m.status}). ${m.recommendation.en}`,
+    en: `${pick(m.grant.name, 'en')} (${countNoun(m.score, 'point', 'points')}, ${m.status}). ${m.recommendation.en}`,
   }));
 
   if (completeness.score < 80 && completeness.missing[0]) {
@@ -42,8 +43,8 @@ export function generateBriefing(
   if (urgent.length) {
     const u = urgent[0];
     bullets.push({
-      sv: `Deadline: ${u.grantName.sv} stänger om ${u.daysToClose} dagar.`,
-      en: `Deadline: ${u.grantName.en} closes in ${u.daysToClose} days.`,
+      sv: `Deadline: ${u.grantName.sv} stänger om ${countNoun(u.daysToClose!, 'dag', 'dagar')}.`,
+      en: `Deadline: ${u.grantName.en} closes in ${countNoun(u.daysToClose!, 'day', 'days')}.`,
     });
   }
 
@@ -56,10 +57,10 @@ export function generateBriefing(
       ? `Prioritera ${tops.map((m) => pick(m.grant.name, 'sv')).join(', ')}.`
       : 'Inga självklara nästa steg – komplettera profilen först.',
     urgent.length
-      ? `Bråttom: ${urgent.map((u) => `${u.grantName.sv} om ${u.daysToClose} dagar`).join(', ')}.`
+      ? `Bråttom: ${urgent.map((u) => `${u.grantName.sv} om ${countNoun(u.daysToClose!, 'dag', 'dagar')}`).join(', ')}.`
       : 'Inga ansökningsfönster stänger inom två veckor.',
     match.followUpQuestions.length
-      ? `${match.followUpQuestions.length} följdfrågor att ställa till företaget innan ni söker.`
+      ? `${countNoun(match.followUpQuestions.length, 'följdfråga', 'följdfrågor')} att ställa till företaget innan ni söker.`
       : '',
   ]
     .filter(Boolean)
@@ -74,10 +75,10 @@ export function generateBriefing(
       ? `Prioritise ${tops.map((m) => pick(m.grant.name, 'en')).join(', ')}.`
       : 'No obvious next step – complete the profile first.',
     urgent.length
-      ? `Urgent: ${urgent.map((u) => `${u.grantName.en} in ${u.daysToClose} days`).join(', ')}.`
+      ? `Urgent: ${urgent.map((u) => `${u.grantName.en} in ${countNoun(u.daysToClose!, 'day', 'days')}`).join(', ')}.`
       : 'No application windows close within two weeks.',
     match.followUpQuestions.length
-      ? `${match.followUpQuestions.length} follow-up questions to ask the company before applying.`
+      ? `${countNoun(match.followUpQuestions.length, 'follow-up question', 'follow-up questions')} to ask the company before applying.`
       : '',
   ]
     .filter(Boolean)

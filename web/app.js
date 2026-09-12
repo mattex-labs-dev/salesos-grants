@@ -157,6 +157,8 @@
   const T = (k) => (I18N[k] && I18N[k][state.lang]) || k;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const pick = (t) => (t && (t[state.lang] || t.sv)) || '';
+  // Singular/plural agreement for count phrases ("1 dag" / "2 dagar").
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   async function api(path, opts) {
     const sep = path.includes('?') ? '&' : '?';
@@ -484,8 +486,8 @@
     if (!f.rows.length) return `<p class="card">${esc(T('freshness'))}: ${esc(T('freshness.ok'))}</p>`;
     const worst = f.rows.filter((r) => r.dead).length;
     const text = state.lang === 'sv'
-      ? `${f.rows.length} av ${f.grants} poster behöver granskas (${worst} stängda engångsutlysningar, ${f.closed.length} stängda fönster).`
-      : `${f.rows.length} of ${f.grants} entries need review (${worst} closed one-off calls, ${f.closed.length} closed windows).`;
+      ? `${f.rows.length} av ${f.grants} poster behöver granskas (${count(worst, 'stängd engångsutlysning', 'stängda engångsutlysningar')}, ${count(f.closed.length, 'stängt fönster', 'stängda fönster')}).`
+      : `${f.rows.length} of ${f.grants} entries need review (${count(worst, 'closed one-off call', 'closed one-off calls')}, ${count(f.closed.length, 'closed window', 'closed windows')}).`;
     return `<p class="card"><strong>${esc(T('freshness'))}</strong> — ${esc(text)}</p>`;
   }
 

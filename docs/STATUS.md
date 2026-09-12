@@ -3,22 +3,31 @@
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-12
 
-## 2026-09-11 — T-038/T-039/T-040 shipped; HD-016 raised; docs reconciled
+## 2026-09-12 (second pass) — T-048 CLI coverage + help/--days fixes; T-049 dead-export cleanup
 
 | Item | State |
 |---|---|
-| Branch / base | `arena/01a08e1b-salesos-grants`, based on `main` @ `18facc2` (PR #11 merge). Working tree was clean at session start — no unrelated work was reset. |
-| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **161 pass / 0 fail / 0 todo** under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York** (was 141 before this session: +15 tests). |
-| **T-038 (P1, product defect)** | A closed call was sold as actionable: on 2026-09-11 `vinnova-test-demo-smf-2026` (window closed 2026-09-08) ranked **3rd of 22** with "Sök – kraven är uppfyllda", and `orchestrate().next` proposed drafting it. Fixed: `isWindowClosed()` distinguishes "closed" from "opens later"; the sort key is now status → window state → phase → score; recommendation wording is closed/upcoming-aware (sv + en); next-actions skip closed windows. No grant facts changed. |
-| **T-039 (P2, automation)** | `src/engine/freshness.ts` + `GET /v1/freshness` + `node lib/cli.js freshness` + a console banner. Replaces the manual point-in-time audit with a deterministic report; rows are `DEAD` (closed && !recurring), `CLOSED` or `STALE`. Report-only: no `data/**` writes. |
-| **T-040 (P2/P3, integrity + observability)** | Profile-shape validation (`src/profile.ts`, 400 instead of silently degrading every rule to `unknown`); 5xx-only JSON error logging with optional per-request log; `http(s)`-only webhook URLs, `thresholdDays` 1–365 and a 5 s per-attempt timeout; `days` query validation; constant-time `x-api-key`; `formkok` default removed from the console. New tests cover companies, the application lifecycle, static serving and logging. |
-| Docs reconciled | README (SV+EN: 22 rows, Nordic implemented, freshness + validation + logging), ARCHITECTURE (seven agents, 22 rows, T-024/T-036 DONE, freshness module, T-038 sort), DATA-MODEL (sort order + `FreshnessReport`), docs/README.md (new `docs/status/` registers + ownership rules), plus five new registers: `documentation-status`, `decisions-required`, `production-optimization-backlog`, `technical-debt`, `optimization-progress`. |
-| New decision | **HD-016 (OPEN)** — policy for expired catalog rows and freshness gating. Two rows have closed windows today; `AGENTS.md` §3.4 forbids agents from changing grant facts, so the data half needs the Human. |
-| CI caveat | Unchanged: all six `build-test` jobs still fail in 2–5 s with **zero steps** — re-verified today (`main` run `34484262931`, plus every PR run). BL-014/BL-003 remain delegated to a GitHub-admin-capable Human/agent. Local four-timezone evidence is the substitute, not an authority. |
-| Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
-| Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
+| Branch / base | `arena/01a0930f-salesos-grants`, based on `main` @ `6ac147d` (merge of PR #12; tree also carries PR #13 = T-038…T-046). **`main` advanced mid-session to `39a53e1`** ("Merge branch 'docs/archive-completed-md'", authored by `repo_bot@salesos.local`) and this branch merged it with no conflicts. |
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **212 pass / 0 fail / 0 todo** under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York** (was 200: +12 CLI tests). |
+| **T-048 (P3, CLI)** | Three gaps closed: (1) `strategy` and `calendar` were implemented but missing from `--help`; (2) `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines" — the same defect T-040c fixed on the API; (3) only `list`/`match` had subprocess coverage. `--help` now lists all ten subcommands, `--days` is validated (integer 1–3650, exit 1 on error) via a shared `daysFlag()`, and `test/cli.test.mjs` (12 cases) smoke-tests every subcommand incl. a live `server` boot against `/health`. Both new guards mutation-checked. |
+| **T-049 (P3, dev-exp)** | Removed three dead exports — `matchGrantAll` (`server.ts`), `EMPTY` (`persist.ts`, `outcomes.ts`) — none referenced anywhere. Documented `lib/index.js` surface unchanged; the internal `EMPTY` that `persist.ts` spreads stays. |
+| Registers reconciled | `technical-debt.md` §4 → resolved; `production-optimization-backlog.md` P3 dead exports + P3 coverage gaps → DONE (noting `recoverRuntime()` was already unit-tested, correcting an earlier claim); `optimization-progress.md` refreshed; `README.md` CLI examples gained `strategy` + `calendar`. |
+| Decisions / blockers | Unchanged: **HD-014** is the only open decision; **BL-014/BL-003** remain external/admin. No grant facts changed. |
+| ⚠ New-actor flag | `39a53e1` was committed directly to `main` by `repo_bot <repo_bot@salesos.local>` — the unregistered-actor pattern already logged as HD-010/BL-011. It is a coherent docs-archive restructure (moves finished audits/design packs to `docs/archive/completed/` with pointer stubs), so I reconciled rather than reverted; the Human should confirm whether `repo_bot` is intended automation. |
+| Queue | **No implementation task is READY.** The P3 backlog (CLI coverage, dead exports) is now closed. T-032's DNS-resolved IP policy, T-014 and T-018 await HD-014; regional FI needs a fresh source sheet + a new HD. |
+
+## 2026-09-12 — T-047 copy agreement; register reconciliation (Arena pass)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0930f-salesos-grants`, based on `main` @ `6ac147d` (merge of PR #12; the tree also carries PR #13 = T-038…T-046). Working tree clean at session start. |
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **200 pass / 0 fail / 0 todo** under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York** (was 195 before this session: +5 tests). |
+| **T-047 (P4, copy)** | Count-noun agreement fixed: "om 1 dagar", "1 dagar kvar", "1 stängda engångsutlysningar", "1 frågor" and their English equivalents ("1 days", "1 questions", "1 closed one-off calls") are gone. `countNoun()` in `src/i18n.ts` now drives deadline notes, the briefing, next-actions, the freshness summary and the console banner (`web/app.js`), guarded by `test/plural.test.mjs` (5 cases, mutation-checked). |
+| Registers reconciled | Five stale claims corrected against the code: `HUMAN-DECISIONS.md` header (HD-016 DECIDED → open decision is HD-014 only); `decisions-required.md` "not decisions" row; `technical-debt.md` §1/§3/§7 (request id + metrics exist, catalog reload resolved by T-045, suite count 200); `production-optimization-backlog.md` (P4 copy → DONE, P3 read-surface gaps → resolved by T-043, dependency diagram); `optimization-progress.md` (priority list + test count). |
+| Decisions / blockers | Unchanged: **HD-014** is the only open decision (Human asked to keep it blocked); **BL-014/BL-003** remain external/admin. No grant facts changed — no `data/grants/**` edit. |
+| Queue | **No implementation task is READY.** Next unblocked candidate: P3 CLI coverage for subcommands beyond `list`/`match`. T-032's DNS-resolved IP policy and T-014/T-018 await HD-014; regional FI needs a fresh source sheet + a new HD. |
 
 ## 2026-09-11 (evening, fifth pass) — T-046: request metrics
 
@@ -78,6 +87,21 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | **D-05 closed (Human)** | No CI gate for freshness — CLI/API/console only. |
 | **HD-014 (Human)** | Keep it blocked; effort goes to unblocked work instead (T-041 was that work). |
 | Verification | `npm ci` (0 vulnerabilities) + build clean; `npm test` **164 pass / 0 fail** under UTC, Europe/Stockholm, Pacific/Auckland and America/New_York. |
+
+## 2026-09-11 — T-038/T-039/T-040 shipped; HD-016 raised; docs reconciled
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a08e1b-salesos-grants`, based on `main` @ `18facc2` (PR #11 merge). Working tree was clean at session start — no unrelated work was reset. |
+| Full check | `npm ci` (0 vulnerabilities) + `tsc` build clean. `npm test` **161 pass / 0 fail / 0 todo** under **UTC, Europe/Stockholm, Pacific/Auckland and America/New_York** (was 141 before this session: +15 tests). |
+| **T-038 (P1, product defect)** | A closed call was sold as actionable: on 2026-09-11 `vinnova-test-demo-smf-2026` (window closed 2026-09-08) ranked **3rd of 22** with "Sök – kraven är uppfyllda", and `orchestrate().next` proposed drafting it. Fixed: `isWindowClosed()` distinguishes "closed" from "opens later"; the sort key is now status → window state → phase → score; recommendation wording is closed/upcoming-aware (sv + en); next-actions skip closed windows. No grant facts changed. |
+| **T-039 (P2, automation)** | `src/engine/freshness.ts` + `GET /v1/freshness` + `node lib/cli.js freshness` + a console banner. Replaces the manual point-in-time audit with a deterministic report; rows are `DEAD` (closed && !recurring), `CLOSED` or `STALE`. Report-only: no `data/**` writes. |
+| **T-040 (P2/P3, integrity + observability)** | Profile-shape validation (`src/profile.ts`, 400 instead of silently degrading every rule to `unknown`); 5xx-only JSON error logging with optional per-request log; `http(s)`-only webhook URLs, `thresholdDays` 1–365 and a 5 s per-attempt timeout; `days` query validation; constant-time `x-api-key`; `formkok` default removed from the console. New tests cover companies, the application lifecycle, static serving and logging. |
+| Docs reconciled | README (SV+EN: 22 rows, Nordic implemented, freshness + validation + logging), ARCHITECTURE (seven agents, 22 rows, T-024/T-036 DONE, freshness module, T-038 sort), DATA-MODEL (sort order + `FreshnessReport`), docs/README.md (new `docs/status/` registers + ownership rules), plus five new registers: `documentation-status`, `decisions-required`, `production-optimization-backlog`, `technical-debt`, `optimization-progress`. |
+| New decision | **HD-016 (OPEN)** — policy for expired catalog rows and freshness gating. Two rows have closed windows today; `AGENTS.md` §3.4 forbids agents from changing grant facts, so the data half needs the Human. |
+| CI caveat | Unchanged: all six `build-test` jobs still fail in 2–5 s with **zero steps** — re-verified today (`main` run `34484262931`, plus every PR run). BL-014/BL-003 remain delegated to a GitHub-admin-capable Human/agent. Local four-timezone evidence is the substitute, not an authority. |
+| Other in-flight work | **PR #12** (`arena/01a08877-salesos-grants`, another Arena session) is open and untouched by this session: a 17-file development-source audit + `scripts/ci-local.sh` local matrix runner. No file overlap with this batch. |
+| Queue | **No implementation task is READY.** HD-014 (host/CRM) and HD-016 (expired rows) are the open decisions; T-032 awaits HD-014; T-018 awaits T-014; T-016/T-017 await product scope; regional FI (ev. T-040-new) needs a fresh source sheet. |
 
 ## 2026-09-08 — Full verification green; HD-015 DECIDED; PR #11 merged; PR #10 closed
 

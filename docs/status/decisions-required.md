@@ -1,7 +1,7 @@
 # Decisions required — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-12
 
 Register of material questions that **cannot be resolved from repository evidence** and
 therefore need a Human (product/business/legal) call. Governance decisions keep their
@@ -111,4 +111,4 @@ continues in parallel.
 | Are closed calls still sold as actionable? | No, since T-038 (2026-09-11). |
 | Does the API validate `days`? | Yes, 400 on non-integer/out-of-range (2026-09-11). |
 | Is `web/` shipped in the npm package? | No (HD-002). |
-| Which decisions are still open in `HUMAN-DECISIONS.md`? | Only HD-014 and HD-016. |
+| Which decisions are still open in `HUMAN-DECISIONS.md`? | Only HD-014. |

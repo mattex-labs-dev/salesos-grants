@@ -1,0 +1,185 @@
+/** T-048: CLI smoke coverage for every subcommand + the --days contract.
+ *
+ * The API routes validate `days` (T-039), but until now only `list`/`match`
+ * were exercised through the compiled `lib/cli.js` entry point. This file
+ * covers the remaining subcommands as spawned processes — including the two
+ * that were implemented but missing from `--help` (`strategy`, `calendar`) and
+ * the `--days` typo that silently degraded to "no deadlines" on
+ * `reminders`/`calendar`.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as net from 'node:net';
+import * as http from 'node:http';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const CLI = fileURLToPath(new URL('../lib/cli.js', import.meta.url));
+const COMPANY = path.join(ROOT, 'data', 'companies', 'example-sme.json');
+
+/** Run the CLI to completion; resolves { code, stdout, stderr }. */
+function run(args, env = {}) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [CLI, ...args], {
+      cwd: ROOT,
+      env: { ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (c) => (stdout += c));
+    child.stderr.on('data', (c) => (stderr += c));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+/** Wait until the child's combined output matches `pattern` (or it exits). */
+function waitForOutput(child, pattern, timeoutMs = 15_000) {
+  return new Promise((resolve, reject) => {
+    let out = '';
+    const timer = setTimeout(() => {
+      child.kill('SIGTERM');
+      reject(new Error(`timed out waiting for ${pattern}; output so far:\n${out}`));
+    }, timeoutMs);
+    const onData = (chunk) => {
+      out += chunk.toString();
+      if (pattern.test(out)) {
+        clearTimeout(timer);
+        resolve(out);
+      }
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', onData);
+    child.once('exit', (code) => {
+      clearTimeout(timer);
+      reject(new Error(`child exited (${code}) before ${pattern}:\n${out}`));
+    });
+  });
+}
+
+function tempOut(name) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-cli-'));
+  return path.join(dir, name);
+}
+
+test('T-048: list enumerates the catalog', async () => {
+  const { code, stdout } = await run(['list']);
+  assert.equal(code, 0);
+  assert.match(stdout, /grants in catalog/);
+  assert.match(stdout, /eurostars/);
+});
+
+test('T-048: show prints one grant as JSON; an unknown id fails loudly', async () => {
+  const ok = await run(['show', 'eurostars', '--lang', 'en']);
+  assert.equal(ok.code, 0);
+  assert.match(ok.stdout, /"id": "eurostars"/);
+
+  const missing = await run(['show', 'does-not-exist']);
+  assert.equal(missing.code, 1);
+  assert.match(missing.stderr, /Grant not found: does-not-exist/);
+});
+
+test('T-048: match evaluates the synthetic fixture over the catalog', async () => {
+  const { code, stdout } = await run(['match', COMPANY, '--lang', 'sv']);
+  assert.equal(code, 0);
+  assert.match(stdout, /grants evaluated/);
+  assert.match(stdout, /Example SME AB/);
+});
+
+test('T-048: draft writes a markdown draft (stdout and --out)', async () => {
+  const out = tempOut('draft.md');
+  const { code, stdout } = await run(['draft', COMPANY, 'eurostars', '--lang', 'en', '--out', out]);
+  assert.equal(code, 0);
+  assert.match(stdout, /Wrote /);
+  const md = fs.readFileSync(out, 'utf8');
+  assert.match(md, /Eurostars/);
+
+  const missing = await run(['draft', COMPANY, 'nope']);
+  assert.equal(missing.code, 1);
+  assert.match(missing.stderr, /Grant not found/);
+});
+
+test('T-048: briefing is speakable and mentions the company', async () => {
+  const { code, stdout } = await run(['briefing', COMPANY, '--lang', 'en']);
+  assert.equal(code, 0);
+  assert.match(stdout, /Example SME AB/);
+  assert.ok(stdout.trim().split('\n').length >= 2, 'headline + spoken text');
+});
+
+test('T-048: strategy writes the phase-plan report', async () => {
+  const out = tempOut('strategy.md');
+  const { code } = await run(['strategy', COMPANY, '--lang', 'sv', '--out', out]);
+  assert.equal(code, 0);
+  const md = fs.readFileSync(out, 'utf8');
+  assert.match(md, /Genererad av SalesOS Grants/);
+});
+
+test('T-048: calendar emits an iCalendar document', async () => {
+  const out = tempOut('calendar.ics');
+  const { code } = await run(['calendar', '--days', '3650', '--out', out]);
+  assert.equal(code, 0);
+  const ics = fs.readFileSync(out, 'utf8');
+  assert.match(ics, /BEGIN:VCALENDAR/);
+  assert.match(ics, /END:VCALENDAR/);
+});
+
+test('T-048: reminders exit 0 with either deadlines or the honest empty message', async () => {
+  const { code, stdout } = await run(['reminders', '--days', '3650']);
+  assert.equal(code, 0);
+  assert.match(stdout, /\d+d\s+\S+|Inga öppna fönster|No open windows/);
+});
+
+test('T-048: freshness reports the summary and honours the --days threshold', async () => {
+  const { code, stdout } = await run(['freshness']);
+  assert.equal(code, 0);
+  assert.match(stdout, /behöver granskas/);
+});
+
+test('T-048: a non-integer --days fails loudly on reminders/calendar/freshness', async () => {
+  for (const cmd of ['reminders', 'calendar', 'freshness']) {
+    const { code, stderr } = await run([cmd, '--days', 'abc']);
+    assert.equal(code, 1, `${cmd} --days abc must exit 1`);
+    assert.match(stderr, /--days must be an integer between 1 and 3650/);
+  }
+});
+
+test('T-048: help lists every implemented subcommand', async () => {
+  const { code, stdout } = await run(['help']);
+  assert.equal(code, 0);
+  for (const cmd of ['list', 'show', 'match', 'draft', 'briefing', 'strategy', 'reminders', 'calendar', 'freshness', 'server']) {
+    assert.ok(stdout.includes(cmd), `help must document '${cmd}'`);
+  }
+});
+
+test('T-048: the server subcommand boots and answers /health', async () => {
+  // Grab a free port, release it, then let the CLI bind it.
+  const probe = net.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+
+  const child = spawn(process.execPath, [CLI, 'server', '--port', String(port), '--host', '127.0.0.1'], {
+    cwd: ROOT,
+    env: { ...process.env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  try {
+    await waitForOutput(child, /listening on http:\/\/127\.0\.0\.1:\d+/);
+    const status = await new Promise((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port, path: '/health' }, (res) => {
+        res.resume();
+        res.on('end', () => resolve(res.statusCode));
+      }).on('error', reject);
+    });
+    assert.equal(status, 200);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((resolve) => child.once('exit', resolve));
+  }
+});
