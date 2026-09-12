@@ -53,12 +53,15 @@ These five files are **derived registers**, not competing authorities:
 
 ## 3. Historical evidence — never current instructions
 
+Canonical copies under [`../archive/completed/`](../archive/completed/); pointer stubs remain at the old paths.
+
 | File | Status | Last reviewed | Note |
 |---|---|---|---|
-| [`../ai-development/audits/2026-09-05-arena-audit-01.md`](../ai-development/audits/2026-09-05-arena-audit-01.md) | HISTORICAL | 2026-09-11 | immutable audit of `7141a6e` |
-| [`../ai-development/audits/2026-09-07-arena-audit-02.md`](../ai-development/audits/2026-09-07-arena-audit-02.md) | HISTORICAL | 2026-09-11 | immutable audit of `a84cd6e` |
-| [`../ai-development/audits/2026-09-07-arena-audit-03.md`](../ai-development/audits/2026-09-07-arena-audit-03.md) | HISTORICAL | 2026-09-11 | immutable audit of `2dc7f37` |
-| [`../ai-development/archives/TASKS-legacy-2026-09-07.md`](../ai-development/archives/TASKS-legacy-2026-09-07.md) | HISTORICAL / DONE | 2026-09-11 | pre-reset task register; never used for task selection |
+| [`../archive/completed/audits/2026-09-05-arena-audit-01.md`](../archive/completed/audits/2026-09-05-arena-audit-01.md) | HISTORICAL | 2026-09-11 | immutable audit of `7141a6e` |
+| [`../archive/completed/audits/2026-09-07-arena-audit-02.md`](../archive/completed/audits/2026-09-07-arena-audit-02.md) | HISTORICAL | 2026-09-11 | immutable audit of `a84cd6e` |
+| [`../archive/completed/audits/2026-09-07-arena-audit-03.md`](../archive/completed/audits/2026-09-07-arena-audit-03.md) | HISTORICAL | 2026-09-11 | immutable audit of `2dc7f37` |
+| [`../archive/completed/archives/TASKS-legacy-2026-09-07.md`](../archive/completed/archives/TASKS-legacy-2026-09-07.md) | HISTORICAL / DONE | 2026-09-11 | pre-reset task register; never used for task selection |
+| [`../archive/completed/development-intelligence/`](../archive/completed/development-intelligence/) | HISTORICAL | 2026-09-11 | 2026-09-09 development-source / reuse / competitive pack |
 | [`../background/bidragskartlaggning-formkok.md`](../background/bidragskartlaggning-formkok.md) | HISTORICAL (sensitive) | 2026-09-11 | customer background, package-excluded per HD-001; not product authority |
 
 ## 4. Design and research documents
@@ -66,15 +69,15 @@ These five files are **derived registers**, not competing authorities:
 | File | Status | Last reviewed | Action |
 |---|---|---|---|
 | [`../design/salesos-host-contract.v1.md`](../design/salesos-host-contract.v1.md) | UP TO DATE (current proposal) | 2026-09-11 | still the input to open `HD-014`; no live wiring |
-| [`../design/d11-sources-dk.md`](../design/d11-sources-dk.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded DK row; not a runtime source |
-| [`../design/d11-sources-no.md`](../design/d11-sources-no.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded NO rows |
-| [`../design/d11-sources-fi.md`](../design/d11-sources-fi.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded FI rows |
-| [`../design/d11-sources-second-batch.md`](../design/d11-sources-second-batch.md) | DONE | 2026-09-11 | HD-015 decided; batch encoded in T-036 |
-| [`../design/d11-nordic-catalog-investigation.v1.md`](../design/d11-nordic-catalog-investigation.v1.md) | HISTORICAL / PARTIALLY OUTDATED | 2026-09-11 | outcome in HD-012 + T-029/T-024/T-036 |
-| [`../design/d11-hd012-decision-pack.md`](../design/d11-hd012-decision-pack.md) | SUPERSEDED IN PART | 2026-09-11 | note-only recommendation rejected by HD-012 |
-| [`../design/t021-nordic-model-prereqs.v1.md`](../design/t021-nordic-model-prereqs.v1.md) | DONE | 2026-09-11 | remapped to T-029, merged in PR #8 |
-| [`../design/catalog-freshness-2026-09.md`](../design/catalog-freshness-2026-09.md) | OUTDATED (point-in-time) | 2026-09-11 | superseded by `node lib/cli.js freshness` / `GET /v1/freshness` (T-039); kept as the 2026-09-07 snapshot |
-| [`../design/september-watchlist-2026-09.md`](../design/september-watchlist-2026-09.md) | HISTORICAL (point-in-time research) | 2026-09-11 | not active catalog rows; re-check before reuse |
+| [`../archive/completed/design/d11-sources-dk.md`](../archive/completed/design/d11-sources-dk.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded DK row; not a runtime source |
+| [`../archive/completed/design/d11-sources-no.md`](../archive/completed/design/d11-sources-no.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded NO rows |
+| [`../archive/completed/design/d11-sources-fi.md`](../archive/completed/design/d11-sources-fi.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded FI rows |
+| [`../archive/completed/design/d11-sources-second-batch.md`](../archive/completed/design/d11-sources-second-batch.md) | DONE | 2026-09-11 | HD-015 decided; batch encoded in T-036 |
+| [`../archive/completed/design/d11-nordic-catalog-investigation.v1.md`](../archive/completed/design/d11-nordic-catalog-investigation.v1.md) | HISTORICAL / PARTIALLY OUTDATED | 2026-09-11 | outcome in HD-012 + T-029/T-024/T-036 |
+| [`../archive/completed/design/d11-hd012-decision-pack.md`](../archive/completed/design/d11-hd012-decision-pack.md) | SUPERSEDED IN PART | 2026-09-11 | note-only recommendation rejected by HD-012 |
+| [`../archive/completed/design/t021-nordic-model-prereqs.v1.md`](../archive/completed/design/t021-nordic-model-prereqs.v1.md) | DONE | 2026-09-11 | remapped to T-029, merged in PR #8 |
+| [`../archive/completed/design/catalog-freshness-2026-09.md`](../archive/completed/design/catalog-freshness-2026-09.md) | OUTDATED (point-in-time) | 2026-09-11 | superseded by `node lib/cli.js freshness` / `GET /v1/freshness` (T-039) |
+| [`../archive/completed/design/september-watchlist-2026-09.md`](../archive/completed/design/september-watchlist-2026-09.md) | HISTORICAL (point-in-time research) | 2026-09-11 | not active catalog rows; re-check before reuse |
 
 ## 5. Branding package
 

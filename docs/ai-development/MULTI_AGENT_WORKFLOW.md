@@ -24,7 +24,7 @@ Arena audit ──► TASKS.md (BLOCKED/READY) ──► OpenClaw picks & routes
 | Before `REVIEW` | owner | pre-flight green; every AC ticked with evidence in `TASKS.md`; PR opened from the task branch. |
 | After each major change | Arena | independent review (for `review: arena` tasks): re-run the audit probes that the task claims to fix; verdict in the PR. |
 | Session end | OpenClaw | update `docs/STATUS.md`; move finished tasks; add any new `BL-`/`HD-` entries surfaced. |
-| Periodically / on request | Arena | full read-only audit → new dated file under `docs/ai-development/audits/`; refresh `TASKS.md`. |
+| Periodically / on request | Arena | full read-only audit → new dated file under `docs/ai-development/audits/` (promote finished audits to `docs/archive/completed/audits/`); refresh `TASKS.md`. |
 
 ## 2. Task lifecycle
 
@@ -94,7 +94,7 @@ Additional checks by task type:
 
 | Artefact | Location | Committed? |
 |---|---|---|
-| Audits | `docs/ai-development/audits/YYYY-MM-DD-arena-audit-NN.md` | yes, immutable |
+| Audits | `docs/archive/completed/audits/YYYY-MM-DD-arena-audit-NN.md` (stubs under `docs/ai-development/audits/`) | yes, immutable |
 | Task registry / blockers / decisions | repo root | yes |
 | Status snapshot | `docs/STATUS.md` | yes |
 | Session scratch | `.cursor/EXECUTION_STATUS.md` | yes (overwritten each session) |
