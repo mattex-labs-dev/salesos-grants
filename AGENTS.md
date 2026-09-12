@@ -27,10 +27,10 @@ disagree, stop and file a blocker.
 | `HUMAN-DECISIONS.md` | decisions `HD-NNN` reserved for Human, with status and outcome | Arena/OpenClaw ask; Human answers |
 | `docs/STATUS.md` | current state snapshot (branch, build, open tasks) | OpenClaw at each session end; Arena at each audit |
 | `docs/ai-development/MULTI_AGENT_WORKFLOW.md` | the process, step by step | Arena |
-| `docs/ai-development/audits/` | dated Arena audits (evidence; never edited after commit) | Arena |
+| `docs/archive/completed/audits/` | dated Arena audits (evidence; never edited after commit; stubs at `docs/ai-development/audits/`) | Arena |
 | `.cursor/EXECUTION_STATUS.md` | per-session scratch status for the active worker | active implementation owner |
 
-Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to the audit in `docs/ai-development/audits/`.
+Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to archived audits under `docs/archive/completed/audits/` (stubs remain at `docs/ai-development/audits/`).
 
 ## 3. Hard rules
 
@@ -63,7 +63,7 @@ Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to the audit in `docs/ai-development/
 - Commands: `npm ci`, `npm run build`, `node test/smoke.test.mjs` (or `npm test`, which builds first), `npm start` (HTTP API on `PORT`/3000, binds `127.0.0.1` by default; `--host`/`SALESOS_GRANTS_HOST` overrides).
 - Data: `data/grants/*.json` (catalog), `data/companies/*.json` (profiles). Override dir with `SALESOS_GRANTS_DATA_DIR`.
 - Layers: `src/types.ts` → `src/catalog.ts` → `src/engine/{match,deadlines}.ts` → `src/application/draft.ts` → `src/api/server.ts` / `src/cli.ts` / `src/index.ts`.
-- Known-bad at baseline `7141a6e` (do not "discover" these again — they are tracked): R-1 … R-10, B-1 … B-4, D-1 … D-7 in `docs/ai-development/audits/2026-09-05-arena-audit-01.md`.
+- Known-bad at baseline `7141a6e` (do not "discover" these again — they are tracked): R-1 … R-10, B-1 … B-4, D-1 … D-7 in `docs/archive/completed/audits/2026-09-05-arena-audit-01.md`.
 
 ## 5. Definition of done (applies to every task)
 

@@ -44,8 +44,8 @@ Dessa filer ersätter behovet av parallella `CURRENT_STATE.md`,
 `IMPLEMENTATION_STATUS.md`, `TECHNICAL_DEBT.md`, `OPTIMIZATION_BACKLOG.md`,
 `DECISIONS_REQUIRED.md` och `ARENA_CHECKPOINT.md`:
 
-- current state + implementation status: `docs/STATUS.md` och senaste Arena-audit;
-- technical debt + prioriterad backlog: `TASKS.md`, senaste Arena-audit och
+- current state + implementation status: `docs/STATUS.md` (historiska Arena-audits: `docs/archive/completed/audits/`);
+- technical debt + prioriterad backlog: `TASKS.md` och
   `status/production-optimization-backlog.md`;
 - decisions: `HUMAN-DECISIONS.md` (+ index i `status/decisions-required.md`);
 - checkpoint: `.cursor/EXECUTION_STATUS.md`.
@@ -57,19 +57,19 @@ Skapa inte ytterligare statusregister utan ett nytt uttryckligt processbeslut.
 | Dokument | Status |
 |---|---|
 | [`design/salesos-host-contract.v1.md`](design/salesos-host-contract.v1.md) | **CURRENT PROPOSAL** — underlag till öppna HD-014, ingen live integration |
-| [`design/t021-nordic-model-prereqs.v1.md`](design/t021-nordic-model-prereqs.v1.md) | **CURRENT INTENT, REMAPPED** — filnamnet är historiskt; canonical task-id är T-029 |
 
 ## Historical evidence — do not use as current status
 
+Completed audits, development-intelligence packs, legacy task registers, and finished design
+snapshots live under **[`archive/completed/`](archive/completed/)** (pointer stubs remain at the
+old paths). Index: [`archive/completed/README.md`](archive/completed/README.md).
+
 | Område | Status / användning |
 |---|---|
-| [`ai-development/audits/`](ai-development/audits/) | **HISTORICAL, IMMUTABLE EVIDENCE** per audited SHA; senaste audit väljs efter datum |
-| [`ai-development/archives/`](ai-development/archives/) | **HISTORICAL** taskregister; får inte användas för task selection |
-| [`design/d11-nordic-catalog-investigation.v1.md`](design/d11-nordic-catalog-investigation.v1.md) | **HISTORICAL PLAN / PARTIALLY OUTDATED**; utfallet finns i HD-012 och T-029/T-024 |
-| [`design/d11-hd012-decision-pack.md`](design/d11-hd012-decision-pack.md) | **SUPERSEDED IN PART**; note-only-rekommendationen avvisades av HD-012 |
-| `design/d11-sources-{dk,no,fi}.md` | **SOURCE EVIDENCE SNAPSHOTS**; inte runtime eller fortsatt godkännande av ändrade fakta |
-| [`design/catalog-freshness-2026-09.md`](design/catalog-freshness-2026-09.md) | **POINT-IN-TIME REPORT** från 2026-09-07 — sedan 2026-09-11 ersatt av `node lib/cli.js freshness` / `GET /v1/freshness` (T-039) |
-| [`design/september-watchlist-2026-09.md`](design/september-watchlist-2026-09.md) | **POINT-IN-TIME RESEARCH**; posterna är inte aktiva grants |
+| [`archive/completed/audits/`](archive/completed/audits/) | **HISTORICAL, IMMUTABLE EVIDENCE** — Arena audits per audited SHA |
+| [`archive/completed/development-intelligence/`](archive/completed/development-intelligence/) | **HISTORICAL** 2026-09-09 reuse / competitive / vendor pack |
+| [`archive/completed/archives/`](archive/completed/archives/) | **HISTORICAL** taskregister; får inte användas för task selection |
+| [`archive/completed/design/`](archive/completed/design/) | **HISTORICAL / DONE** D11 sheets, freshness/watchlist, superseded packs, T-029 prereqs |
 | [`background/bidragskartlaggning-formkok.md`](background/bidragskartlaggning-formkok.md) | **SENSITIVE INTERNAL HISTORICAL BACKGROUND**; package-exkluderad, inte current authority |
 
 ## Ändringsregel
@@ -80,4 +80,4 @@ Efter varje verifierad implementation-slice:
 2. prepend en kort snapshot i `docs/STATUS.md`;
 3. uppdatera beteendedokument (`README`, `ARCHITECTURE`, `DATA-MODEL`) endast där
    implementationen faktiskt ändrats;
-4. lämna daterade audits och archives orörda.
+4. lämna daterade audits/archives under `archive/completed/` orörda (stubs på gamla sökvägar får uppdateras).

@@ -229,6 +229,7 @@ data: nya grant-fakta kräver primärkälla och Human-granskning (se `AGENTS.md`
 
 Börja i [docs/README.md](docs/README.md) för canonical kontra historisk dokumentation.
 Se därefter [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) och [docs/DATA-MODEL.md](docs/DATA-MODEL.md).
+Färdiga audits och intelligence-pack ligger under [docs/archive/completed/](docs/archive/completed/).
 Bakgrundsmaterialet från första kundfallet ligger under [docs/background/](docs/background/)
 (hanvisat internt; inget av det — eller riktiga kundprofiler — publiceras med npm-paketet,
 se `files` i `package.json`).

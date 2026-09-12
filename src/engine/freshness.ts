@@ -10,7 +10,7 @@ import { isWindowClosed } from './deadlines';
  * stale date — it is a dead lead a consultant may still chase.
  *
  * This module turns the previously manual, point-in-time review
- * (`docs/design/catalog-freshness-2026-09.md`) into a deterministic, testable
+ * (`docs/archive/completed/design/catalog-freshness-2026-09.md`) into a deterministic, testable
  * report so it can be run on demand, in CI or from the console.
  */
 
