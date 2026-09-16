@@ -37,6 +37,12 @@ export {
 } from './persist';
 export { createServer, startServer, ServerOptions } from './api/server';
 export {
+  OpenCodeGoClient,
+  OpenCodeGoMessage,
+  OpenCodeGoClientOptions,
+  OpenCodeGoCompletion,
+} from './ai/opencode-go';
+export {
   createMetrics,
   percentile,
   routeLabel,

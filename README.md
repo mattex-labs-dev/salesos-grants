@@ -81,8 +81,13 @@ I en full checkout serverar `npm start` en tvåspråkig SPA på `/` med sju roll
 | Bevakaren | `#/watch` | deadlines inom 14/30/45/90 dagar |
 | Pipen | `#/pipeline` | ansökningsstatus per företag × bidrag |
 
-Rollerna är deterministiska vyer över samma katalog och regelmotor; repot innehåller ingen
-LLM/provider-runtime eller autonom tool-calling-agent.
+Rollerna är deterministiska vyer över samma katalog och regelmotor. Det finns en opt-in,
+provider-only OpenCode Go-transport för värdapplikationer, men den används inte av
+matchning, behörighetsregler eller lagrad bidragsdata.
+
+OpenCode Go används utan ny SDK genom `OpenCodeGoClient` från bibliotekets publika API.
+Ange `apiKey`, `model` och vid behov `baseUrl` vid runtime; lägg aldrig nyckeln i repo eller
+fixtures. Standardendpointen är `https://opencode.ai/zen/go/v1`.
 
 Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okända värden ger aldrig tyst godkänt.
 
