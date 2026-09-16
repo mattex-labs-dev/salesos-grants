@@ -550,3 +550,20 @@ package (D-5). Full evidence: `docs/ai-development/audits/2026-09-05-arena-audit
 2. If T-002 is READY: create worktree `task/T-002-tz-safe-deadlines`, assign OpenCode, copy the
    T-002 acceptance criteria into `.cursor/EXECUTION_STATUS.md`.
 3. Do **not** start T-005 and T-006 in parallel (BL-009).
+
+## 2026-09-16 — HD-014 DECIDED (B); ecosystem matrix review complete
+- HD-014 status changed from OPEN/BLOCKED to DECIDED per Human selection (option B) — scope explicitly taken from `docs/design/salesos-host-contract.v1.md` (2026-09-07 / reviewed 2026-09-11); no invented vendors/hosts/DB/webhook choices.
+- Implementation NOT started; reservations (feature flags, migrations if needed) and `INFRA-TARGET-HOST-VERIFY-001` must complete before any live wiring.
+- All work stays on arena branch; no direct `main` merge; no data/grants/ edits; no cross-lane edits.
+- Matrix review + HD-014 status note (`docs/HD-014-status-v1.md`) + matrix review (`docs/MATRIX-REVIEW-2026-09-16.md`) staged.
+- Test baseline: 212 pass / 0 fail / 0 todo (verified across time zones).
+
+## 2026-09-16 — Ecosystem Resume Matrix review (agent session arena/01a0a9fb)
+- Source: SalesOS_Ecosystem_Resume_Matrix_2026-09-15_v4.xlsx (Drive file 1LTFMcXa_9K0zHLxog9vjmMIFqEveuat8, unchanged since Sep 15).
+- Execution Queue checked (sequences 1–7); Lane Registry checked; Work Matrix row for salesos-grants verified.
+- Assigned next task for this repo: WAIT-HD-014 (HUMAN / WAIT). No READY / CROSS-REPO / HOST task is unclaimed locally — all owned by their lanes.
+- HD-014 status: still open, not DECIDED; no new PR/branch resolves it.
+- Baseline verified: npm ci clean; npm test 212 / 0 / 0 (UTC, Stockholm, Auckland, NY).
+- Report: docs/MATRIX-REVIEW-2026-09-16.md.
+- Action: maintained stable wait-state; no invented work; no cross-lane edit.
+- Next operator decision needed: HD-014 (host/CRM contract / webhooks / DNS IP policy).
