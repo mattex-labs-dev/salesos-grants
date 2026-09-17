@@ -13,6 +13,19 @@ continues in parallel.
 
 ---
 
+## D-03 — (update 2026-09-17) webhook IP policy: code shipped, decision still reserved
+
+`T-032b` implements the half of D-03 that does **not** depend on the deployment answer: address
+classification (loopback, RFC1918, link-local incl. metadata `169.254.169.254`, CGNAT, ULA,
+multicast, reserved/documentation/benchmarking ranges, and IPv4 embedded in IPv6) and its
+enforcement at subscription time and before every dispatch send, behind
+`SALESOS_GRANTS_WEBHOOK_IP_POLICY` (`off` default | `block-private`). Nothing changes for a
+deployment that does not set the variable, so the reserved question is unchanged: **whether to
+switch it on, and which internal hosts to name in `SALESOS_GRANTS_WEBHOOK_HOSTS`** — that is the
+host/deployment answer (see `INFRA-TARGET-HOST-VERIFY-001`, `HUMAN-DECISIONS.md` HD-014), still
+Human-owned. DNS pinning is not implemented; a rebinding window between check and connect remains
+and is recorded as a known limitation rather than silently mitigated.
+
 ## D-01 — HD-014: SalesOS host/CRM contract — **DECIDED 2026-09-16 (option B)**
 *(canonical: `HUMAN-DECISIONS.md` HD-014; reservations: `../HD-014-reservations-v1.md`)*
 

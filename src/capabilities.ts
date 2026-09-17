@@ -118,21 +118,85 @@ export function describeCapabilities(
 }
 
 /**
- * Flags that are set but unreadable. A deployment that wrote
+ * Flags and policy switches that are set but unreadable. A deployment that wrote
  * `SALESOS_GRANTS_HOST_ADAPTER_ENABLED=maybe` is disabled *and* told about it
- * rather than left guessing why the adapter refuses to start.
+ * rather than left guessing why the adapter refuses to start; a deployment that
+ * wrote `SALESOS_GRANTS_WEBHOOK_IP_POLICY=strict` is running with the policy
+ * **off** and sees why.
  */
 export function invalidCapabilityValues(
   env: Record<string, string | undefined> = process.env,
-): Array<{ name: CapabilityName; envVar: string; raw?: string }> {
-  return describeCapabilities(env)
-    .filter((s) => s.value === 'invalid')
-    .map((s) => ({ name: s.name, envVar: s.envVar, raw: s.raw }));
+): Array<{ name: CapabilityName | 'webhookIpPolicy'; envVar: string; raw?: string }> {
+  const invalid: Array<{ name: CapabilityName | 'webhookIpPolicy'; envVar: string; raw?: string }> =
+    describeCapabilities(env)
+      .filter((s) => s.value === 'invalid')
+      .map((s) => ({ name: s.name, envVar: s.envVar, raw: s.raw }));
+  const policy = describeWebhookIpPolicy(env);
+  if (policy.invalid) {
+    invalid.push({ name: policy.name, envVar: policy.envVar, raw: policy.raw });
+  }
+  return invalid;
 }
 
 /** True when the module is embedded in a host (`hostAdapter` capability). */
 export function isHostMode(capabilities: Capabilities): boolean {
   return capabilities.hostAdapter;
+}
+
+// ------------------------------------------------------- deployment policies
+//
+// Not every deployment switch is a boolean capability. `T-032b` needs a *policy*
+// for outbound webhook targets, and it belongs to the same mechanism: one env
+// family, one parsing rule, one place that reports an unrecognised value. The
+// classifier and the enforcement live in `src/engine/webhook-policy.ts`; only
+// the vocabulary is here so there is never a second switch system.
+
+/** Outbound-webhook IP policies. `off` keeps the pre-T-032b behaviour exactly. */
+export const WEBHOOK_IP_POLICIES = ['off', 'block-private'] as const;
+
+export type WebhookIpPolicy = (typeof WEBHOOK_IP_POLICIES)[number];
+
+/** Environment variable for the webhook IP policy. */
+export const WEBHOOK_IP_POLICY_ENV_VAR = 'SALESOS_GRANTS_WEBHOOK_IP_POLICY';
+
+/** Parsed state of the policy switch; `invalid` falls back to `off`. */
+export function parseWebhookIpPolicy(raw: string | undefined): {
+  value: WebhookIpPolicy;
+  invalid: boolean;
+} {
+  if (raw === undefined) return { value: 'off', invalid: false };
+  const value = raw.trim().toLowerCase();
+  if (value === '') return { value: 'off', invalid: false };
+  if ((WEBHOOK_IP_POLICIES as readonly string[]).includes(value)) {
+    return { value: value as WebhookIpPolicy, invalid: false };
+  }
+  return { value: 'off', invalid: true };
+}
+
+/** The effective policy. Absent or unrecognised ⇒ `off` (never stricter by accident, never looser). */
+export function resolveWebhookIpPolicy(
+  env: Record<string, string | undefined> = process.env,
+): WebhookIpPolicy {
+  return parseWebhookIpPolicy(env[WEBHOOK_IP_POLICY_ENV_VAR]).value;
+}
+
+/** Report the policy switch for `/health` and the CLI. */
+export function describeWebhookIpPolicy(env: Record<string, string | undefined> = process.env): {
+  name: 'webhookIpPolicy';
+  envVar: string;
+  value: WebhookIpPolicy;
+  invalid: boolean;
+  raw?: string;
+} {
+  const raw = env[WEBHOOK_IP_POLICY_ENV_VAR];
+  const parsed = parseWebhookIpPolicy(raw);
+  return {
+    name: 'webhookIpPolicy',
+    envVar: WEBHOOK_IP_POLICY_ENV_VAR,
+    value: parsed.value,
+    invalid: parsed.invalid,
+    ...(raw === undefined ? {} : { raw }),
+  };
 }
 
 /**

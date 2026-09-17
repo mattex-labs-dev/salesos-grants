@@ -79,3 +79,13 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - Bilingual `{ sv, en }` content: duplication by design, not an abstraction failure.
 - Deterministic "agents" (no LLM runtime): deliberate; the brief warns against agents where a
   deterministic workflow is more reliable.
+
+## T-032b limitation — no DNS pinning (accepted, 2026-09-17)
+
+The outbound-webhook IP policy (`src/engine/webhook-policy.ts`) resolves the host and then lets
+`fetch()` resolve it again when it connects. A DNS-rebinding target could therefore pass the check
+and connect to a different address; `fetch()` exposes no portable lookup hook, so pinning the
+resolved address is not implemented. The window is narrow (single short-lived send per hook, both
+checks seconds apart) and the policy is off by default; it is recorded here as a known limitation
+of T-032b rather than claimed as fully mitigated. Revisit if Node gains a stable per-request
+dispatcher/lookup option (Undici `dispatcher` with a pinned lookup is the likely route).

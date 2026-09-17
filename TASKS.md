@@ -2,7 +2,8 @@
 
 > **Documentation status:** UP TO DATE
 > **Reviewed:** 2026-09-17 — **T-051** implemented (HD-014 DECIDED ⇒ first executable step:
-> host adapter contract + capability flags, no live wiring); no other implementation task is READY.
+> host adapter contract + capability flags, no live wiring); **T-032b** implemented (the code half of
+> the P1 outbound-webhook IP policy, default OFF); no other implementation task is READY.
 
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
@@ -49,7 +50,7 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 1 | T-032 outbound webhook security | **P1** | BLOCKED (deployment half) | The **code half is done as T-032b** (IP/metadata blocking behind `SALESOS_GRANTS_WEBHOOK_IP_POLICY`, default `off`). What remains is the deployment decision: switch it on, and name the internal hosts in `SALESOS_GRANTS_WEBHOOK_HOSTS`. Needs the host answer (`INFRA-TARGET-HOST-VERIFY-001`). |
 | 2 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
 | 3 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
 | 4 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
@@ -61,13 +62,15 @@ are closed.
 **Register note (2026-09-17):** T-050 was corrected from `IN_PROGRESS` to `DONE` on GitHub evidence
 (PR #15 merged 2026-09-16); the residual `IN_PROGRESS` row was stale, not work in flight.
 
-**Queue after T-051:** HD-014 is **DECIDED** (option B, 2026-09-16) but the reservations gate live
+**Queue after T-051 + T-032b:** HD-014 is **DECIDED** (option B, 2026-09-16) but the reservations gate live
 wiring on `INFRA-TARGET-HOST-VERIFY-001`, so T-032 (webhook DNS/IP policy) and T-014 (host
 persistence/channel) need that host verification plus an explicit deployment answer before they can
 start; T-018 still needs T-014/real outcomes; T-016/T-017 need product scope; regional FI
 (ev. T-040) needs a fresh source sheet. T-051 delivered the reserved flag mechanism and the
-contract-first adapter boundary, so the next unblocked work is the host verification, not more
-grants-module code.
+contract-first adapter boundary; T-032b delivered the outbound-webhook IP/metadata policy as inert
+code behind a default-OFF switch (no deployment assumption). Both are on `PR #17` (stacked: T-032b
+adds to `src/capabilities.ts` from T-051). The next unblocked work is the host verification
+(`INFRA-TARGET-HOST-VERIFY-001`), not more grants-module code.
 
 ---
 
@@ -125,6 +128,7 @@ grants-module code.
 | T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: `strategy`/`calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines". Help lists all ten subcommands, `--days` is validated (integer 1–3650) on `reminders`/`calendar`/`freshness`, and `test/cli.test.mjs` smoke-tests every subcommand incl. `server` boot and failure paths. |
 | T-049 | Dead-export cleanup | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: removed the unreferenced `matchGrantAll` re-export (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`). Documented `lib/index.js` surface unchanged; internal `EMPTY` used by `persist.ts` stays. |
 | T-050 | Optional OpenCode Go client transport | DONE | OpenCode | Human merge review (merged) | — | — | **PR #15 merged** (`f8f81c3`, 2026-09-16T21:26:58Z) | P3: optional provider-only AI transport for host applications. `OpenCodeGoClient` in `src/ai/opencode-go.ts` with `complete()` method, exported from `lib/index.js`. No grant facts, no API change, no secrets. **Register corrected 2026-09-17 (Arena)** from GitHub evidence: the row still read `IN_PROGRESS` after the PR merged; the branch `task/T-050-opencode-go-client` is squash-orphaned and must not be merged (BL-018). |
+| T-032b | Outbound webhook IP/metadata policy (code half of T-032) | REVIEW | Arena | Human merge review | T-041 | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P1 security, shipped inert.** `src/engine/webhook-policy.ts` classifies the resolved address (loopback, RFC1918, link-local incl. metadata `169.254.169.254`, CGNAT, ULA, multicast, reserved/documentation/benchmarking, and IPv4 hidden in IPv6 via IPv4-mapped/NAT64/6to4) and refuses blocked targets at `POST /v1/webhooks` (400 with the reason) **and** before every dispatch send (no request is attempted; refused hooks are reported as `blocked: …`). Switch: `SALESOS_GRANTS_WEBHOOK_IP_POLICY` = `off` (default, byte-identical behaviour, no DNS query) \| `block-private`; an unrecognised value stays `off` and is reported in `/health`. `SALESOS_GRANTS_WEBHOOK_HOSTS` is the explicit exemption list. 13 tests + 4 mutation checks; no dependency, no schema change. DNS pinning is not implemented (documented limitation). |
 | T-051 | Host adapter boundary + capability flags | REVIEW | Arena | Human merge review | — | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P2, first executable step of HD-014 (B).** `src/capabilities.ts` (the reserved `SALESOS_GRANTS_*_ENABLED` flags, all default OFF, strict/fail-closed), `src/host/contract.ts` (typed v1 descriptor + deterministic digest + compatibility rule), `src/host/adapter.ts` (stateless `SalesOSGrantEnginePort`: match/draft/reminders/completeness/aid/strategy), `GET /v1/contract`, `/health` flag reporting, host-mode guards (403 for local demo writes / real dispatch unless explicitly enabled), `cli host-contract [--verify] [--json]`. No live wiring, no migration, no secrets, no grant facts. 240 tests green in four timezones + live probe. |
 
 ---
@@ -313,9 +317,26 @@ grants-module code.
 
 ### T-032 — Outbound webhook security and idempotency
 
-- **State:** BLOCKED by HD-014.
+- **State:** BLOCKED by HD-014 (deployment half only — see T-032b).
 - **Scope after Human policy:** URL/scheme/host policy, request timeout, network retry semantics,
   stable idempotency key and duplicate-send protection. No live external target or secret in tests.
+
+### T-032b — Outbound webhook IP/metadata policy (the code half of T-032)
+
+- **State:** REVIEW (PR #17). Selected 2026-09-17 under "kör resterande utveckling".
+- **Why it is not T-032:** D-03 (`docs/status/decisions-required.md`) decided the *host* allowlist
+  (T-041, done) and deferred IP-range blocking until the deployment model is known. This task ships
+  that classifier and its enforcement as **inert code behind a default-OFF switch**, so the security
+  gap is closed the moment an operator flips `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` —
+  with no behaviour change for every deployment that has not made the host decision yet.
+- **Scope:** `src/engine/webhook-policy.ts` (pure `classifyAddress`, injectable-resolver
+  `checkWebhookTarget`, fail-closed on DNS error), switch vocabulary in `src/capabilities.ts`
+  (same flag mechanism, reported in `/health` and by `invalidCapabilityValues()`), enforcement at
+  `POST /v1/webhooks` (refuse before storing) and in `fireDispatch` via a guard (refused target is
+  never contacted; result carries `blocked: <reason>`). No dependency, no schema change, no live
+  target in tests. DNS pinning deliberately not implemented (documented limitation).
+- **Evidence:** `test/webhook-policy.test.mjs` (13 tests), 253/253 ×4 TZ, ci-local 6/6, live probes
+  (policy off ⇒ 201 as before; on ⇒ metadata/loopback 400 with reason; typo ⇒ policy off + reported).
 
 ### T-033 — Complete optional catalog-block validation
 

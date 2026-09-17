@@ -54,6 +54,13 @@ export interface DispatchOptions {
    */
   delivered?: ReadonlySet<string>;
   force?: boolean;
+  /**
+   * Outbound target guard (T-032b). When set, every hook URL is checked before
+   * any request is attempted; a refused target produces a failed result and — this
+   * is the point — **no network call**. Wired from the server with the resolved
+   * IP policy and allowlist; omitted in tests and library use.
+   */
+  guard?: (url: string) => Promise<{ allowed: true } | { allowed: false; reason: string }>;
 }
 
 /**
@@ -95,9 +102,26 @@ export async function fireDispatch(
   previews: DispatchPreview[],
   options: typeof fetch | DispatchOptions = {},
 ): Promise<DispatchSendResult[]> {
-  const { fetchImpl = fetch, delivered = new Set<string>(), force = false } = toOptions(options);
+  const { fetchImpl = fetch, delivered = new Set<string>(), force = false, guard } = toOptions(options);
   const out: DispatchSendResult[] = [];
   for (const p of previews) {
+    // IP/allowlist policy (T-032b) runs first: a refused target must never be
+    // contacted, and the failure must be visible in the result instead of
+    // surfacing as a generic network error.
+    if (guard) {
+      const check = await guard(p.url);
+      if (!check.allowed) {
+        out.push({
+          hookId: p.hookId,
+          url: p.url,
+          ok: false,
+          error: `blocked: ${check.reason}`,
+          delivered: [],
+          skipped: [],
+        });
+        continue;
+      }
+    }
     const keys = p.dedupKeys ?? p.reminders.map((r) => reminderKey(p.hookId, r));
     // Idempotency: a closing date is announced to a hook once. Failed sends are
     // not recorded, so the next run retries them instead of losing the reminder.

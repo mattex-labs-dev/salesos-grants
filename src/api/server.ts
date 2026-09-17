@@ -46,11 +46,14 @@ import {
   Capabilities,
   assertCapability,
   describeCapabilities,
+  describeWebhookIpPolicy,
   invalidCapabilityValues,
   isHostMode,
   resolveCapabilities,
+  resolveWebhookIpPolicy,
 } from '../capabilities';
 import { buildHostContractDescriptor, contractDigest } from '../host/contract';
+import { WebhookResolver, checkWebhookTarget } from '../engine/webhook-policy';
 
 export interface ServerOptions {
   port?: number;
@@ -67,6 +70,12 @@ export interface ServerOptions {
    * `createServer` time, like the rest of the server config.
    */
   capabilities?: Partial<Capabilities>;
+  /**
+   * DNS resolver used by the outbound-webhook IP policy (T-032b). Defaults to
+   * the system resolver (`dns.promises.lookup`); tests inject a stub so the
+   * policy can be exercised without network access.
+   */
+  webhookResolver?: WebhookResolver;
 }
 
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
@@ -326,6 +335,24 @@ export function createServer(options: ServerOptions = {}): http.Server {
   const capabilityReport = describeCapabilities();
   const capabilityProblems = invalidCapabilityValues();
   const hostMode = isHostMode(capabilities);
+  // Outbound-webhook IP policy (T-032b). Default `off` = the behaviour this
+  // service had before the policy existed; enabling it is an operator decision.
+  const webhookIpPolicy = resolveWebhookIpPolicy();
+
+  /**
+   * Target guard shared by subscription (`POST /v1/webhooks`) and dispatch: one
+   * implementation, so a host cannot be refused at one point and contacted at
+   * the other. An explicitly allow-listed host (`SALESOS_GRANTS_WEBHOOK_HOSTS`)
+   * is exempt — the operator named it on purpose.
+   */
+  async function guardWebhookTarget(url: string): Promise<{ allowed: true } | { allowed: false; reason: string }> {
+    const check = await checkWebhookTarget(url, {
+      policy: webhookIpPolicy,
+      allowlist: cfg.webhookHosts,
+      resolver: options.webhookResolver,
+    });
+    return check.allowed ? { allowed: true } : { allowed: false, reason: check.reason };
+  }
 
   /**
    * Host-mode guard for the local demo write surface (host contract §8 row 4).
@@ -511,6 +538,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
           },
           capabilityEnvVars: Object.fromEntries(capabilityReport.map((c) => [c.name, c.envVar])),
           invalidCapabilityValues: capabilityProblems,
+          // T-032b: which outbound-webhook IP policy is in force. `off` is the
+          // pre-T-032b behaviour; it is reported because a silent policy is a
+          // policy nobody can verify.
+          webhookIpPolicy,
         });
         return;
       }
@@ -813,6 +844,14 @@ export function createServer(options: ServerOptions = {}): http.Server {
           });
           return;
         }
+        // T-032b: refuse a target that resolves into a blocked range before it is
+        // ever stored, instead of discovering it at dispatch time. With the policy
+        // off this is a no-op and no DNS query is made.
+        const target = await guardWebhookTarget(body.url);
+        if (!target.allowed) {
+          json(res, 400, { error: `webhook target refused: ${target.reason}`, policy: webhookIpPolicy });
+          return;
+        }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
           url: body.url,
@@ -891,7 +930,11 @@ export function createServer(options: ServerOptions = {}): http.Server {
         guardHostLiveDispatch();
         // A closing date is announced to a hook once. `force` re-sends anyway,
         // for an operator who has decided the previous send was lost.
-        const sent = await fireDispatch(payloads, { delivered, force: body.force === true });
+        const sent = await fireDispatch(payloads, {
+          delivered,
+          force: body.force === true,
+          guard: guardWebhookTarget,
+        });
         for (const result of sent) {
           if (result.ok && result.delivered?.length) recordDispatch(result.delivered, result.hookId);
         }

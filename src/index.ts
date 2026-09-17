@@ -19,7 +19,27 @@ export { learnWeights } from './engine/outcomes';
 export { buildStrategy, generateStrategyReport } from './engine/strategy';
 export { toIcs } from './engine/ics';
 export { defaultChecklist } from './engine/checklist';
-export { previewDispatch, fireDispatch, reminderKey } from './engine/dispatch';
+export { previewDispatch, fireDispatch, reminderKey, DispatchOptions, DispatchSendResult } from './engine/dispatch';
+// T-032b — outbound webhook target policy (IP/metadata blocking, default OFF).
+export {
+  WEBHOOK_IP_POLICY_ENV_VAR,
+  WEBHOOK_IP_POLICIES,
+  WebhookIpPolicy,
+  parseWebhookIpPolicy,
+  resolveWebhookIpPolicy,
+  describeWebhookIpPolicy,
+} from './capabilities';
+export {
+  WEBHOOK_RESOLVE_TIMEOUT_MS,
+  AddressCategory,
+  AddressVerdict,
+  TargetCheck,
+  TargetPolicyOptions,
+  WebhookResolver,
+  checkWebhookTarget,
+  classifyAddress,
+  isIpLiteral,
+} from './engine/webhook-policy';
 export { AGENTS, PIPELINE_STATUSES, catalogStats, orchestrate } from './agents';
 export {
   listCompanies,

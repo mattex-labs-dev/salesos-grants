@@ -161,8 +161,11 @@ reports the adapter check as a **skip**, never a failure.
 
 - Which host, CRM or database (HD-014 remains open for the live wiring).
 - Whether the sidecar is exposed beyond loopback (HD-007 policy stands).
-- DNS-resolved IP/metadata blocking for outbound webhooks (`T-032`/D-03 — still
-  gated on what "internal" means in the deployment).
+- DNS-resolved IP/metadata blocking for outbound webhooks: the **code is in place**
+  (T-032b, `src/engine/webhook-policy.ts`) behind
+  `SALESOS_GRANTS_WEBHOOK_IP_POLICY` — `off` by default, exactly as D-03 required.
+  What remains with the host/deployment decision is whether to switch it on and
+  which hosts to allow-list. DNS pinning is not implemented (see T-032b notes).
 - Data retention and residency: the host owns retention; the module stores nothing
   new in this lane.
 - Model/provider use: none. AI features remain blocked on their own decisions

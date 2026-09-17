@@ -93,6 +93,11 @@ engine/ + application/ + data/grants/*.json
   sidotjänsten från att bli en tyst andra-CRM. Se `docs/design/salesos-host-adapter.v1.md`.
 - Kontraktet är runtime-agnostiskt: ingen OpenClaw- eller provider-import får finnas
   i `src/host/**` eller `src/api/**`. OpenClaw är en runtime, inte arkitekturen.
+- Utgående webhooks är en egen förtroendegräns (T-032b): `engine/webhook-policy.ts`
+  klassar den uppslagna adressen (loopback, RFC1918, länk-lokal/molmetadata, CGNAT,
+  ULA, multicast, reserverat) och `SALESOS_GRANTS_WEBHOOK_HOSTS` är den uttryckliga
+  undantagslistan. Policyn är av som standard; samma kontroll körs vid prenumeration
+  och före varje utskick, och en nekad värd kontaktas aldrig.
 
 ## Agentkonsolen
 
