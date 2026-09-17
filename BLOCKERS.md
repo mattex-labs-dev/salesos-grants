@@ -1,8 +1,9 @@
 # BLOCKERS.md — active blockers for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 — BL-003 and BL-014 remain open; re-verified today that every
-> `build-test` job still fails in 2–5 s with zero steps (`main` run `34484262931`).
+> **Reviewed:** 2026-09-17 — BL-003/BL-014 remain open (external). **BL-018 added:** two remote
+> branches (`arena/01a0a9fb-salesos-grants`, `task/T-050-opencode-go-client`) have **unrelated
+> history** to `main` after GitHub squash merges and must not be merged.
 
 A blocker is anything that stops a `TASKS.md` entry from moving to `READY` or `DONE`.
 Anyone may add one. OpenClaw verifies it against repository evidence. Only the party that
@@ -11,6 +12,7 @@ and are referenced here, not duplicated.
 
 | ID | Blocks | Description | Unblocked by | Status |
 |---|---|---|---|---|
+| BL-018 | merge integrity of `main` (stale squash-orphaned branches) | Two remote branches carry **unrelated history** to `main` (no common ancestor) because their PRs were squash-merged, and each one's tree is *behind* `main`. Measured 2026-09-17 with `git merge-base` + `git diff origin/main origin/<branch>`: (a) `origin/arena/01a0a9fb-salesos-grants` (`845c94b`) deletes `src/ai/opencode-go.ts`, `test/opencode-go.test.mjs` and 6 lines of `src/index.ts` — i.e. the T-050 work merged in **PR #15** — and modifies `README.md`/`TASKS.md`; its own content (HD-014 DECIDED docs) is already on `main` as `18864cf` via **PR #16**. (b) `origin/task/T-050-opencode-go-client` (`8521eb6`) deletes `docs/HD-014-status-v1.md`, `docs/HD-014-reservations-v1.md` and `docs/MATRIX-REVIEW-2026-09-16.md`, whose content is already on `main` via PR #16. A merge attempt is refused ("refusing to merge unrelated histories"); a forced one would revert merged work — the same failure mode as BL-017. | The Human admin/agent deletes or freezes the two branches once no further review needs them, and merges only branches that are genuine descendants of `main` (`git merge-base --is-ancestor origin/main <branch>`). No code change is required or possible in the repository. | **OPEN — do not merge either branch** |
 | BL-003 | safe autonomous merges / required checks on `main` | T-004's CI workflow has landed on `main` and is locally verified, but GitHub Actions is still broken at runner/job-launch level (BL-014) and the integration cannot inspect or set branch protection (`/branches/main/protection` → 403). Required checks cannot be safely finalized until a green `main` run exists. | BL-014 resolved + Human/admin/other-AI marks the six `build-test (node, tz)` contexts required under HD-004 | **OPEN — awaiting GitHub admin/Actions fix after BL-014** |
 | BL-014 | green CI signal on `main`; HD-004 required checks | **GitHub Actions fails at job-launch level since ~00:35 UTC 2026-09-06: all six `build-test` jobs die after ~2–4 s with zero steps, on `main` and on PR branches with byte-identical YAML**. Local content is verified green. The Arena integration gets 403 on Actions/protection settings, so this is delegated to a GitHub-admin-capable Human/agent rather than treated as a code blocker for local development. The post-merge `main` run at `a84cd6e` reproduces it: run `34081862007`, six jobs, each `steps: []`. PR #8 head `bb0bd7b` reproduces it again in run `34147304576`: all six jobs failed in 1–2 seconds with zero steps; no repository command ran. GitGuardian passed on the earlier merged PR. | Human/admin-capable AI checks run pages + repo/org Actions settings/billing/quota/runner policy, then reruns from GitHub web UI/API and configures required checks once green | **OPEN — delegated, not a local-code stop signal** |
 
@@ -36,7 +38,7 @@ and are referenced here, not duplicated.
 
 ## Dependency sanity (verified by Arena Audit #2; refreshed 2026-09-07 after PR #8 merge)
 
-- Open blockers are exactly **BL-003 and BL-014**, both delegated to a GitHub-admin-capable Human/agent. BL-017 is closed: PR #10 was closed without merging on 2026-09-08. BL-014 is delegated to a GitHub-admin-capable Human/agent and does not stop local work, but it still blocks trustworthy GitHub checks and required-check configuration.
+- Open blockers are exactly **BL-003, BL-014 and BL-018**. BL-018 is a do-not-merge warning about two squash-orphaned remote branches, verified 2026-09-17; the safe source for a merge is any branch for which `git merge-base --is-ancestor origin/main <branch>` succeeds (the T-051 branch does). BL-003 and BL-014 are delegated to a GitHub-admin-capable Human/agent. BL-017 is closed: PR #10 was closed without merging on 2026-09-08. BL-014 is delegated to a GitHub-admin-capable Human/agent and does not stop local work, but it still blocks trustworthy GitHub checks and required-check configuration.
 - PR #4 is merged on `main` (`a84cd6e`), so T-021/T-022/T-026/T-027/T-028 are integrated. PR #7 is merged (`18b16f0`): T-023 + HD-012 DECIDED.
 - PR #8 is merged on `main` (`2dc7f37`): T-030/T-029/T-031/T-033/T-034 are DONE and BL-015 is closed.
 - T-024 (first Nordic batch) is encoded on `arena/01a07d4b-salesos-grants` for Human facts review; no second-batch Nordic row may be encoded without a new sourced sheet + Human facts review.
