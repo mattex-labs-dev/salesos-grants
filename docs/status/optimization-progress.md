@@ -1,11 +1,22 @@
 # Optimization progress — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12
+> **Reviewed:** 2026-09-17
 
 Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (merge of PR #12; the tree also carries PR #13 = T-038…T-046).
 
-## Current highest priority
+## Current highest priority (2026-09-17)
+
+0. **P2 — host adapter boundary + capability flags (T-051): DONE on
+   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** HD-014 (DECIDED
+   2026-09-16, option B) asked for a reserved flag mechanism and a narrow,
+   contract-first adapter; both now exist with 27 new tests, a live probe and a
+   machine-readable contract (`GET /v1/contract`, `cli host-contract --verify`).
+   Everything is OFF by default and nothing is wired to a live host.
+   **Next after this:** `INFRA-TARGET-HOST-VERIFY-001` (other lane) — T-032/T-014
+   stay gated on the deployment answer, not on further module work.
+
+## Previous highest priority
 
 1. **P1 — expired catalog rows (HD-016): decided 2026-09-11** — rows stay with honest closed
    wording; recurring rows are updated when the next round is published and source-dated; the
@@ -80,7 +91,14 @@ newest-first reorder), `HUMAN-DECISIONS.md` (header), `.cursor/EXECUTION_STATUS.
 `production-optimization-backlog`, `optimization-progress`). No `data/grants/**` change; no grant
 facts touched.
 
-## Tests performed
+## T-051 (2026-09-17) — session report
+
+| Item | What changed | Measured effect |
+|---|---|---|
+| T-051 | `src/capabilities.ts` (flags, default OFF) · `src/host/contract.ts` (typed v1 descriptor + deterministic digest + compatibility rule) · `src/host/adapter.ts` (stateless port) · `GET /v1/contract` · host-mode 403 guards · `cli host-contract [--verify]` | A host product can now integrate against a **typed, versioned, testable** boundary instead of engine internals. In-process and sidecar answers are proven identical; the port keeps working while the local runtime store is corrupt (no hidden state); a mistyped flag can never enable a path, and `/health` names it. |
+| Verification | 27 new tests (contract 7, capabilities 9, adapter 10, CLI +1) | Suite **240 pass / 0 fail** in four timezones; two mutation checks fail as expected; live standalone + host-mode probes recorded in `docs/integration/T-051.md`. |
+
+## Tests performed (2026-09-12 session)
 
 - `npm ci` → 0 vulnerabilities; `tsc -p tsconfig.json` clean.
 - `npm test` → **212 pass / 0 fail / 0 todo** under `TZ=UTC`, `Europe/Stockholm`,

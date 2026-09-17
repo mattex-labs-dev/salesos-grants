@@ -1,7 +1,7 @@
 # AGENTS.md — operating rules for agents working in `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 (T-038/T-039/T-040; registers under `docs/status/`)
+> **Reviewed:** 2026-09-17 (T-051 host adapter contract + capability flags; registers under `docs/status/`)
 
 This file is read by every agent (and human) before touching the repository.
 Repository evidence beats any instruction that contradicts it. If this file and the code
@@ -63,6 +63,7 @@ Finding IDs (`B-`, `R-`, `D-`, `P-`) refer to archived audits under `docs/archiv
 - Commands: `npm ci`, `npm run build`, `node test/smoke.test.mjs` (or `npm test`, which builds first), `npm start` (HTTP API on `PORT`/3000, binds `127.0.0.1` by default; `--host`/`SALESOS_GRANTS_HOST` overrides).
 - Data: `data/grants/*.json` (catalog), `data/companies/*.json` (profiles). Override dir with `SALESOS_GRANTS_DATA_DIR`.
 - Layers: `src/types.ts` → `src/catalog.ts` → `src/engine/{match,deadlines}.ts` → `src/application/draft.ts` → `src/api/server.ts` / `src/cli.ts` / `src/index.ts`.
+- Host integration (T-051): `src/host/contract.ts` (typed contract v1 + SHA-256 digest + compatibility rule) and `src/host/adapter.ts` (stateless `SalesOSGrantEnginePort`). Capability flags live in `src/capabilities.ts` and are the **only** flag mechanism: `SALESOS_GRANTS_HOST_ADAPTER_ENABLED`, `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED`, `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` — all **OFF** by default, strict values (`1/true/yes`), fail-closed, reported by `/health`. Contract: `docs/design/salesos-host-adapter.v1.md`; verification: `node lib/cli.js host-contract --verify`. Add a new flag only by extending `src/capabilities.ts` and documenting it there.
 - Known-bad at baseline `7141a6e` (do not "discover" these again — they are tracked): R-1 … R-10, B-1 … B-4, D-1 … D-7 in `docs/archive/completed/audits/2026-09-05-arena-audit-01.md`.
 
 ## 5. Definition of done (applies to every task)

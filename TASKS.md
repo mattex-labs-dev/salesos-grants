@@ -1,7 +1,8 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12 — T-047 added as DONE; no implementation task is READY.
+> **Reviewed:** 2026-09-17 — **T-051** implemented (HD-014 DECIDED ⇒ first executable step:
+> host adapter contract + capability flags, no live wiring); no other implementation task is READY.
 
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
@@ -55,10 +56,15 @@ are closed.
 | 5 | (ev.) T-040 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
 | 6 | Expired catalog rows (HD-016) | — | DECIDED | HD-016 (2026-09-11): rows stay with honest closed wording; recurring rows are updated when the next round is published and source-dated. Per-row re-verification is the Human's fact gate (AGENTS.md §3.4) — no agent task remains. |
 | 7 | (ev. T-048) CLI smoke coverage for subcommands beyond `list`/`match` | **P3** | DONE (T-048) | Shipped 2026-09-12: `test/cli.test.mjs` covers all ten subcommands; `--days` validated; `--help` complete. |
+| 8 | **T-051** host adapter contract + capability flags | **P2** | **REVIEW** | HD-014 DECIDED 2026-09-16 with reservations that require the flag mechanism and a contract-first adapter. Implemented on `arena/01a0acb2-salesos-grants`; flags OFF by default; no live wiring. Awaiting Human merge review. |
 
-**Queue after T-047/T-048/T-049:** no implementation task is `READY`. Regional FI (ev. T-040) is
-gated by HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017
-require product scope. The P3 test-coverage and dead-export backlog items are now closed.
+**Queue after T-051:** HD-014 is **DECIDED** (option B, 2026-09-16) but the reservations gate live
+wiring on `INFRA-TARGET-HOST-VERIFY-001`, so T-032 (webhook DNS/IP policy) and T-014 (host
+persistence/channel) need that host verification plus an explicit deployment answer before they can
+start; T-018 still needs T-014/real outcomes; T-016/T-017 need product scope; regional FI
+(ev. T-040) needs a fresh source sheet. T-051 delivered the reserved flag mechanism and the
+contract-first adapter boundary, so the next unblocked work is the host verification, not more
+grants-module code.
 
 ---
 
@@ -116,6 +122,7 @@ require product scope. The P3 test-coverage and dead-export backlog items are no
 | T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: `strategy`/`calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines". Help lists all ten subcommands, `--days` is validated (integer 1–3650) on `reminders`/`calendar`/`freshness`, and `test/cli.test.mjs` smoke-tests every subcommand incl. `server` boot and failure paths. |
 | T-049 | Dead-export cleanup | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: removed the unreferenced `matchGrantAll` re-export (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`). Documented `lib/index.js` surface unchanged; internal `EMPTY` used by `persist.ts` stays. |
 | T-050 | Optional OpenCode Go client transport | IN_PROGRESS | OpenCode | Human merge review | — | — | `task/T-050-opencode-go-client` | P3: optional provider-only AI transport for host applications. `OpenCodeGoClient` in `src/ai/opencode-go.ts` with `complete()` method, exported from `lib/index.js`. No grant facts, no API change, no secrets. |
+| T-051 | Host adapter boundary + capability flags | REVIEW | Arena | Human merge review | — | — | `arena/01a0acb2-salesos-grants` | **P2, first executable step of HD-014 (B).** `src/capabilities.ts` (the reserved `SALESOS_GRANTS_*_ENABLED` flags, all default OFF, strict/fail-closed), `src/host/contract.ts` (typed v1 descriptor + deterministic digest + compatibility rule), `src/host/adapter.ts` (stateless `SalesOSGrantEnginePort`: match/draft/reminders/completeness/aid/strategy), `GET /v1/contract`, `/health` flag reporting, host-mode guards (403 for local demo writes / real dispatch unless explicitly enabled), `cli host-contract [--verify] [--json]`. No live wiring, no migration, no secrets, no grant facts. 240 tests green in four timezones + live probe. |
 
 ---
 

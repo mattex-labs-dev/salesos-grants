@@ -1,7 +1,7 @@
 # Technical debt — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12
+> **Reviewed:** 2026-09-17
 
 Only debt that **creates bugs, slows development, reduces reliability or increases risk**
 is recorded. Cosmetic debt is not listed; it loses to product value by definition.
@@ -19,10 +19,16 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 ## 2. `data/runtime` is a local file store, not an integration *(design debt, accepted)*
 
 - **What:** profiles, applications and webhooks live in a locked JSON file
-  (`src/persist.ts`), which is explicitly **not** the SalesOS/CRM system of record (HD-014).
+  (`src/persist.ts`), which is explicitly **not** the SalesOS/CRM system of record.
 - **Cost:** no multi-instance deployment, no querying, no audit trail beyond a single `.bak`.
-- **Why accepted:** deliberate — the host contract is undecided, and a file store keeps the
-  module dependency-free. Revisit only with HD-014.
+- **Why accepted:** deliberate — a file store keeps the module dependency-free, and HD-014 option B
+  keeps SalesOS as the system of record.
+- **Updated 2026-09-17 (T-051):** HD-014 is DECIDED, and the host-facing path no longer goes
+  through this file at all — `src/host/adapter.ts` is stateless and takes host-owned rows, so the
+  risk of the file store leaking into an integration is now bounded by the host-mode guards
+  (`SALESOS_GRANTS_RUNTIME_WRITES_ENABLED`, default OFF) rather than by convention. The store
+  itself is unchanged and still demo-only; replacing it remains a host-side decision, not a task in
+  this repository.
 
 ## 3. Catalog reload without a restart *(resolved — T-045, 2026-09-11)*
 

@@ -1,7 +1,7 @@
 # Decisions required — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12
+> **Reviewed:** 2026-09-17
 
 Register of material questions that **cannot be resolved from repository evidence** and
 therefore need a Human (product/business/legal) call. Governance decisions keep their
@@ -13,8 +13,15 @@ continues in parallel.
 
 ---
 
-## D-01 — HD-014: SalesOS host/CRM contract *(canonical: `HUMAN-DECISIONS.md` HD-014)*
-*(Human, 2026-09-11: keep it blocked — spend effort on unblocked work instead.)*
+## D-01 — HD-014: SalesOS host/CRM contract — **DECIDED 2026-09-16 (option B)**
+*(canonical: `HUMAN-DECISIONS.md` HD-014; reservations: `../HD-014-reservations-v1.md`)*
+
+- **Decision:** open, with the scope of the existing proposal (`docs/design/salesos-host-contract.v1.md`).
+- **Shipped since (T-051, 2026-09-17):** the reserved flag mechanism
+  (`SALESOS_GRANTS_HOST_ADAPTER_ENABLED` / `…RUNTIME_WRITES_ENABLED` / `…LIVE_DISPATCH_ENABLED`,
+  all OFF) and the contract-first stateless adapter boundary (`docs/design/salesos-host-adapter.v1.md`).
+- **Still open (not a question anymore, a sequence):** `INFRA-TARGET-HOST-VERIFY-001` must pass,
+  then a PR-approved review, before any live wiring. T-032/T-014 stay gated on that sequence.
 
 - **Why it matters:** it gates every live-integration feature and the security work
   around them.
@@ -27,8 +34,9 @@ continues in parallel.
   assumption. Only DNS-resolved IP/metadata-range blocking still waits on this decision.
 - **Risks:** (a) caps the product at demo value; (c) needs authz/tenant/retention answers
   first and is the highest-risk option.
-- **Can work continue?** Yes — everything not touching host data (engine, catalog,
-  console, local runtime) is unblocked. **Status: OPEN since 2026-09-07.**
+- **Can work continue?** Yes — and it did: T-051 delivered the contract half. The remaining work is
+  host-side verification, not module code. **Status: DECIDED; implementation step 1 shipped; live
+  wiring still gated on the host verification.**
 
 ## D-02 — HD-016: policy for expired catalog rows — **DECIDED 2026-09-11** *(canonical: `HUMAN-DECISIONS.md` HD-016)*
 

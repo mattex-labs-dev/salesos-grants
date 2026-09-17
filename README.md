@@ -63,6 +63,7 @@ node lib/cli.js strategy data/companies/example-sme.json --lang sv --out strateg
 node lib/cli.js reminders --days 14
 node lib/cli.js calendar --days 14 --out deadlines.ics
 node lib/cli.js freshness --days 90      # katalogposter att verifiera om
+node lib/cli.js host-contract --verify   # värdkontrakt + kapacitetsflaggor (T-051)
 ```
 
 Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bindande för testsviten), `nordic-spark` (komplett SMF-profil), `vastkust-industri` (större bolag).
@@ -137,7 +138,41 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 - Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
+- Värdkontrakt (T-051): `GET /v1/contract` returnerar den typade beskrivningen, digest och de effektiva kapacitetsflaggorna; `/health` rapporterar `hostMode`, `capabilities`, `capabilityEnvVars` samt `invalidCapabilityValues` (en felstavad flagga syns i stället för att tigas bort). Fel som bär en typad kod får `code` (och i förekommande fall `capability`/`envVar`) i svarskroppen; äldre fel behåller sin `{ "error": ... }`-form.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
+
+### Värdintegration (T-051 / HD-014 option B)
+
+`salesos-grants` kan bäddas in i en värdprodukt (SalesOS, PropertyX, LegalOS) på två sätt, med
+**samma svar** (djuptestat i `test/host-adapter.test.mjs`): in-process via den stateless porten
+`createHostAdapter()`, eller via sidotjänstens `POST /v1/match` med `company` i bodyn. Porten
+läser aldrig `data/runtime/state.json`, skriver inget och härleder aldrig ett saknat faktum.
+
+Allt värdriktat är reserverat bakom flaggor som är **av** som standard (`src/capabilities.ts` är
+den enda flaggmekanismen; endast `1`/`true`/`yes` slår på en flagga, allt annat lämnar den av):
+
+| Flagga | Standard | Effekt när den är på |
+|---|---|---|
+| `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` | av | porten kan skapas; host-läget aktiveras |
+| `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` | av | lokala demoskrivningar (`/v1/companies*`, `/v1/applications*`, `/v1/webhooks*`) tillåts i host-läge |
+| `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | av | `POST /v1/reminders/dispatch { "dryRun": false }` skickar på riktigt i host-läge |
+
+I host-läge svarar den lokala skrivytan `403` med `code: CAPABILITY_DISABLED` och namnet på den
+variabel som saknas — det är regeln som hindrar sidotjänsten från att bli en tyst andra-CRM.
+Förhandsvisningar och läsningar påverkas inte. Utan flaggor är beteendet oförändrat fristående.
+
+```bash
+node lib/cli.js host-contract            # kontrakt, digest och effektiva flaggor
+node lib/cli.js host-contract --verify   # efterinstallationskontroll (exit != 0 vid fel)
+node lib/cli.js host-contract --json     # maskinläsbart, för värdenens CI
+curl -s localhost:3000/v1/contract       # samma beskrivning över HTTP
+```
+
+Kontraktet är versionerat (`salesos-grants.host-adapter` v1.0.0) med ett deterministiskt
+SHA-256-digest och regeln *samma major, värdfamiljens minor ≤ tjänstens minor*. Fullständig
+specifikation, datagräns och ändringsregler: [`docs/design/salesos-host-adapter.v1.md`](docs/design/salesos-host-adapter.v1.md).
+Live-koppling mot CRM/databas är fortfarande **inte** gjord — den väntar på
+`INFRA-TARGET-HOST-VERIFY-001` och granskad merge (HD-014).
 
 ### Lokal runtime-state (T-031)
 

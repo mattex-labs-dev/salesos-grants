@@ -96,6 +96,38 @@ function checkLocalFinancials(value: unknown): void {
 }
 
 /**
+ * Require the identity fields every boundary needs — `id`, `name`, `country` —
+ * and validate the rest of the shape.
+ *
+ * Both boundaries use this one rule: the HTTP API (`/v1/match`, `/v1/companies`)
+ * and the stateless host adapter (T-051). A host that maps CRM fields onto
+ * `CompanyProfile` must not be able to hand the engine a profile the module
+ * would otherwise accept and silently degrade, and two copies of the rule could
+ * drift apart.
+ */
+export function requireProfileIdentity(input: unknown): CompanyProfile {
+  if (!isPlainObject(input)) {
+    throw Object.assign(
+      new Error('company profile must be an object with id, name and country'),
+      { status: 400 },
+    );
+  }
+  const c = input as unknown as CompanyProfile;
+  if (
+    typeof c.id !== 'string' || c.id === '' ||
+    typeof c.name !== 'string' || c.name === '' ||
+    typeof c.country !== 'string' || c.country === ''
+  ) {
+    throw Object.assign(
+      new Error('company profile requires non-empty string id, name and country'),
+      { status: 400 },
+    );
+  }
+  validateProfileShape(c);
+  return c;
+}
+
+/**
  * Validate the parts of a profile the engine reads. `null` is treated as
  * "cleared" for optional fields so a client can blank a value explicitly.
  */

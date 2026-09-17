@@ -1,7 +1,7 @@
 # Arkitektur — @salesos/grants
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11 (T-038 closed-window ranking, T-039 catalog freshness)
+> **Reviewed:** 2026-09-17 (T-051 host adapter contract + capability flags)
 
 ## Mål
 
@@ -55,11 +55,44 @@ src/
     briefing.ts             talbar/skrivbar lägesbild
   application/
     draft.ts                genererar ansökningsutkast (markdown) per språk
+  capabilities.ts           kapacitetsflaggor (T-051): SALESOS_GRANTS_*_ENABLED,
+                            default OFF, strikt tolkning, fail-closed
+  host/
+    contract.ts             värdkontraktet v1: typad beskrivning, deterministiskt
+                            digest, kompatibilitetsregel, datagräns (T-051)
+    adapter.ts              stateless SalesOSGrantEnginePort (match/draft/reminders/
+                            completeness/aid/strategy) — läser aldrig runtime-state
   api/server.ts             HTTP-API + statiska filer (node:http, CORS öppen)
   api/static.ts             path-safe servering av web/
   cli.ts                    kommandoradsgränssnitt
   index.ts                  publik exportsurface för inbäddning i SalesOS
 ```
+
+## Värden/integrationsgräns (T-051)
+
+```text
+SalesOS / PropertyX / LegalOS      (host-produkt, system of record)
+        │  createHostAdapter()  "option A"  ── eller ──  POST /v1/match  "option B"
+        ▼
+src/host/adapter.ts                stateless port: CompanyProfile in, härledda svar ut
+        ▼
+src/host/contract.ts               v1.0.0 + SHA-256-digest + kompatibilitetsregel
+        ▼
+engine/ + application/ + data/grants/*.json
+```
+
+- Porten läser **aldrig** `data/runtime/state.json`, skriver inget och härleder aldrig
+  ett saknat faktum: okänt förblir okänt. Host-ägda `ApplicationRecord[]` och
+  `ScoreWeights` skickas in i anropet i stället för att läras lokalt.
+- In-process-svaret och sidecar-svaret är **identiska** för samma indata (djuptestat),
+  så en host kan byta driftläge utan beteendeändring.
+- Allt är reserverat bakom `SALESOS_GRANTS_*_ENABLED` (default OFF). I host-läge
+  svarar den lokala demo-skrivytan (`/v1/companies*`, `/v1/applications*`,
+  `/v1/webhooks*`) **403 `CAPABILITY_DISABLED`** om inte
+  `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=1` satts — det är regeln som hindrar
+  sidotjänsten från att bli en tyst andra-CRM. Se `docs/design/salesos-host-adapter.v1.md`.
+- Kontraktet är runtime-agnostiskt: ingen OpenClaw- eller provider-import får finnas
+  i `src/host/**` eller `src/api/**`. OpenClaw är en runtime, inte arkitekturen.
 
 ## Agentkonsolen
 

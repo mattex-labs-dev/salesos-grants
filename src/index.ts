@@ -51,3 +51,50 @@ export {
   MetricsSnapshot,
   RouteMetrics,
 } from './api/metrics';
+// T-051 — host integration surface: capability flags, the versioned contract
+// descriptor and the stateless host adapter port (HD-014 DECIDED option B).
+export {
+  CAPABILITY_ENV_VARS,
+  CAPABILITY_NAMES,
+  CapabilityDisabledError,
+  assertCapability,
+  capabilityState,
+  describeCapabilities,
+  invalidCapabilityValues,
+  isHostMode,
+  parseCapabilityValue,
+  requireCapability,
+  resolveCapabilities,
+  Capabilities,
+  CapabilityName,
+  CapabilityState,
+  CapabilityValue,
+} from './capabilities';
+export {
+  HOST_ADAPTER_OPERATION_IDS,
+  HOST_CONTRACT,
+  HOST_CONTRACT_ID,
+  HOST_CONTRACT_OPERATIONS,
+  HOST_CONTRACT_VERSION,
+  HostContractVersionError,
+  assertContractCompatible,
+  buildHostContractDescriptor,
+  canonicalJson,
+  checkContractVersion,
+  contractDigest,
+  ContractCompatibility,
+  HostContractDescriptor,
+  HostContractOperation,
+  HostOperationId,
+} from './host/contract';
+export { createHostAdapter } from './host/adapter';
+export {
+  HostAdapterDescription,
+  HostAdapterOptions,
+  HostDraftRequest,
+  HostMatchRequest,
+  HostPipelineRequest,
+  HostReminderRequest,
+  SalesOSGrantEnginePort,
+} from './host/adapter';
+export { requireProfileIdentity } from './profile';

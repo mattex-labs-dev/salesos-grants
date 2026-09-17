@@ -41,7 +41,16 @@ import {
 } from '../persist';
 import { resolveStatic, sendFile } from './static';
 import { createMetrics, routeLabel } from './metrics';
-import { validateProfileShape } from '../profile';
+import { requireProfileIdentity, validateProfileShape } from '../profile';
+import {
+  Capabilities,
+  assertCapability,
+  describeCapabilities,
+  invalidCapabilityValues,
+  isHostMode,
+  resolveCapabilities,
+} from '../capabilities';
+import { buildHostContractDescriptor, contractDigest } from '../host/contract';
 
 export interface ServerOptions {
   port?: number;
@@ -52,6 +61,12 @@ export interface ServerOptions {
   apiKey?: string;
   /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
   maxBodyBytes?: number;
+  /**
+   * Capability flags for the host-integration guards (T-051). Defaults to the
+   * environment, where every flag is OFF; an explicit field wins. Read once at
+   * `createServer` time, like the rest of the server config.
+   */
+  capabilities?: Partial<Capabilities>;
 }
 
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
@@ -204,18 +219,17 @@ function asObjectBody<T>(input: unknown): T {
   return input as T;
 }
 
-/** Validate an inline company profile the same way the engine expects it (T-005 approach). */
+/**
+ * Validate an inline company profile the same way the engine expects it
+ * (T-005 approach). Identity + shape rules live in `src/profile.ts`, shared with
+ * the host adapter port (T-051) so the two boundaries cannot drift.
+ */
 function requireProfile(input: unknown): CompanyProfile {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw Object.assign(new Error('body must contain a company profile object with id, name and country'), { status: 400 });
   }
-  const c = input as CompanyProfile;
-  if (typeof c.id !== 'string' || c.id === '' || typeof c.name !== 'string' || c.name === '' || typeof c.country !== 'string' || c.country === '') {
-    throw Object.assign(new Error('company profile requires non-empty string id, name and country'), { status: 400 });
-  }
   // T-040: a mistyped figure would silently degrade to `unknown` in every rule.
-  validateProfileShape(c);
-  return c;
+  return requireProfileIdentity(input);
 }
 
 function parseLang(url: URL): Lang {
@@ -307,6 +321,32 @@ export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
   const cors = corsHeaders(cfg);
   const metrics = createMetrics();
+  // Capability flags (T-051) are read once, like the rest of the server config.
+  const capabilities: Capabilities = { ...resolveCapabilities(), ...(options.capabilities ?? {}) };
+  const capabilityReport = describeCapabilities();
+  const capabilityProblems = invalidCapabilityValues();
+  const hostMode = isHostMode(capabilities);
+
+  /**
+   * Host-mode guard for the local demo write surface (host contract §8 row 4).
+   *
+   * Standalone (the default) is unchanged. Once the module declares itself
+   * embedded in a host, the host is the system of record, so `/v1/companies`,
+   * `/v1/applications` and `/v1/webhooks` writes are refused unless
+   * `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=1` is set explicitly — the guard
+   * against the sidecar becoming a silent second CRM.
+   */
+  function guardHostRuntimeWrites(): void {
+    if (!hostMode) return;
+    assertCapability('runtimeWrites', capabilities);
+  }
+
+  /** Host-mode guard for real (non-preview) webhook dispatch. */
+  function guardHostLiveDispatch(): void {
+    if (!hostMode) return;
+    assertCapability('liveDispatch', capabilities);
+  }
+
   const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
   let grants = loadGrants();
   let loadedSignature = catalogSignature();
@@ -422,6 +462,23 @@ export function createServer(options: ServerOptions = {}): http.Server {
         json(res, 200, metrics.snapshot());
         return;
       }
+
+      // Host adapter contract (T-051): the typed, versioned description a host
+      // asserts at startup. Read-only, no customer data, no capability required —
+      // the same descriptor is exported from the library and the CLI.
+      if (method === 'GET' && p === '/v1/contract') {
+        const descriptor = buildHostContractDescriptor();
+        json(res, 200, {
+          ...descriptor,
+          digest: contractDigest(descriptor),
+          capabilities: {
+            hostAdapter: capabilities.hostAdapter,
+            runtimeWrites: capabilities.runtimeWrites,
+            liveDispatch: capabilities.liveDispatch,
+          },
+        });
+        return;
+      }
       if (method === 'GET' && p === '/health') {
         // Report the dependency the service actually has: the local runtime
         // state file. A corrupt file must show up here — and as a 503 for any
@@ -444,6 +501,16 @@ export function createServer(options: ServerOptions = {}): http.Server {
           companies,
           applications,
           agents: AGENTS.map((a) => a.id),
+          // Capability flags (T-051): no secrets, so an operator can see why a
+          // host-facing path is off — including a typo'd value that left it off.
+          hostMode,
+          capabilities: {
+            hostAdapter: capabilities.hostAdapter,
+            runtimeWrites: capabilities.runtimeWrites,
+            liveDispatch: capabilities.liveDispatch,
+          },
+          capabilityEnvVars: Object.fromEntries(capabilityReport.map((c) => [c.name, c.envVar])),
+          invalidCapabilityValues: capabilityProblems,
         });
         return;
       }
@@ -516,6 +583,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
+        guardHostRuntimeWrites();
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         const id = companyMatch[1];
         // T-040: validate before persisting — a bad figure would otherwise be
@@ -530,6 +598,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/companies') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         if (!body.id || !body.name || !body.country) {
           json(res, 400, { error: 'id, name and country are required' });
@@ -637,6 +706,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/applications') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
         if (!body.companyId || !body.grantId) {
           json(res, 400, { error: 'companyId and grantId are required' });
@@ -687,6 +757,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       const appMatch = p.match(/^\/v1\/applications\/([\w-]+)$/);
       if (method === 'PATCH' && appMatch) {
+        guardHostRuntimeWrites();
         const id = appMatch[1];
         if (!getApplication(id)) {
           json(res, 404, { error: 'application not found', id });
@@ -711,6 +782,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'DELETE' && appMatch) {
+        guardHostRuntimeWrites();
         if (!deleteApplication(appMatch[1])) json(res, 404, { error: 'application not found', id: appMatch[1] });
         else json(res, 200, { ok: true, id: appMatch[1] });
         return;
@@ -721,6 +793,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/webhooks') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
         // Scheme check only: a webhook is an HTTP callback, so anything else
         // (file:, ftp:, data:) can never be a legitimate target. Host/IP policy
@@ -750,6 +823,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       const hookMatch = p.match(/^\/v1\/webhooks\/([\w-]+)$/);
       if (method === 'DELETE' && hookMatch) {
+        guardHostRuntimeWrites();
         if (!deleteWebhook(hookMatch[1])) json(res, 404, { error: 'webhook not found' });
         else json(res, 200, { ok: true });
         return;
@@ -813,6 +887,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 200, { dryRun: true, payloads });
           return;
         }
+        // Preview stays free; a real send in host mode needs the explicit flag.
+        guardHostLiveDispatch();
         // A closing date is announced to a hook once. `force` re-sends anyway,
         // for an operator who has decided the previous send was lost.
         const sent = await fireDispatch(payloads, { delivered, force: body.force === true });
@@ -840,6 +916,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
+      // Typed errors (capability guards, host-contract errors) carry a stable
+      // code so a client can branch on it; legacy errors keep the `{ error }`
+      // shape they had before, so nothing that already matches on it breaks.
+      const coded = err as { code?: unknown; capability?: unknown; envVar?: unknown };
       // Server-side failures must be diagnosable after the fact; client errors
       // (4xx) are expected and would only be noise. The correlation id lets an
       // operator match a customer report to the log line.
@@ -855,7 +935,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
       } else if (verbose) {
         logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt, message: requestId }));
       }
-      json(res, status, { error: (err as Error).message });
+      json(res, status, {
+        error: (err as Error).message,
+        ...(typeof coded.code === 'string' ? { code: coded.code } : {}),
+        ...(typeof coded.capability === 'string' ? { capability: coded.capability } : {}),
+        ...(typeof coded.envVar === 'string' ? { envVar: coded.envVar } : {}),
+      });
     }
   });
 
