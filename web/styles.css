@@ -104,6 +104,9 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:
 .btn.gold:hover { background: #d4b56a; color: var(--pine-3); }
 .btn.small { padding: .32rem .6rem; font-size: 12.5px; box-shadow: 1px 1px 0 var(--gold); }
 .row-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
+/* T-053: span a form row across the grid without an inline style attribute
+   (every inline style keeps `unsafe-inline` in the style-src policy alive). */
+.span { grid-column: 1 / -1; }
 
 .chip {
   display: inline-flex; align-items: center; gap: .3rem;

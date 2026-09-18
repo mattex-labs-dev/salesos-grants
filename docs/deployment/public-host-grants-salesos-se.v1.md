@@ -54,6 +54,14 @@ SALESOS_GRANTS_WEBHOOK_HOSTS=<the internal receiver, if any>
 unauthenticated (unset ⇒ no check at all, HD-007). Without it, anyone who reaches
 `https://grants.salesos.se/v1/companies` can write to the runtime store.
 
+Since T-053 the console works with that key: it asks for it on first use (a key in
+`sessionStorage` by default, on the device only if the user ticks "remember"), sends it as an
+`x-api-key` header on every `/v1` call and never in a URL, and the report/calendar downloads fetch
+the file so the header follows. Distribute the key the same way you distribute the hostname, and
+remember it is a **shared deployment secret, not per-user login**: anyone holding it acts as the
+operator, and there is no per-person revocation. Per-user authentication is an open HD-014 item,
+not something this deployment invents.
+
 The write routes are still the local demo store (`data/runtime/state.json`, gitignored).
 That is intentional and bounded by the T-051 host-mode guards; it is not customer data.
 
@@ -75,6 +83,7 @@ That is intentional and bounded by the T-051 host-mode guards; it is not custome
 | Origin awareness | `curl -s https://grants.salesos.se/health \| jq .publicOrigin` | `"https://grants.salesos.se"` |
 | API is not open | `curl -s -o /dev/null -w '%{http_code}' https://grants.salesos.se/v1/stats` | `401` |
 | Console works | open `https://grants.salesos.se/` in a browser | console renders, no CSP violations in the devtools console, matching + draft flows work |
+| Key prompt works | open the console without a key, then enter it | an "Unlock the console" view appears (not the create-profile view), a wrong key says the server rejected it, the right key loads data; "Lock" in the nav clears it; "remember on this device" survives a reload |
 | Crash regression | `printf 'GET /health HTTP/1.1\r\nHost: evil.test; x\r\nConnection: close\r\n\r\n' \| nc grants.salesos.se 443` (or through the proxy) | any HTTP response; `systemctl status` still active afterwards |
 | Direct access blocked | `curl -s -m 3 http://<host-ip>:3111/health` from outside | connection refused/timeout |
 

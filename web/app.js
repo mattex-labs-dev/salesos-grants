@@ -27,6 +27,34 @@
     'field.projectTags': { sv: 'Projekttaggar', en: 'Project tags' },
     'field.requestedSEK': { sv: 'Sökt belopp (SEK)', en: 'Requested amount (SEK)' },
     'deleted': { sv: 'Borttagen.', en: 'Removed.' },
+    // T-053 — a deployment can require an access key (SALESOS_GRANTS_API_KEY).
+    'unlock.kicker': { sv: 'Åtkomst', en: 'Access' },
+    'unlock.title': { sv: 'Lås upp konsolen', en: 'Unlock the console' },
+    'unlock.lead': {
+      sv: 'Den här instansen kräver en åtkomstnyckel. Nyckeln skickas som HTTP-huvud till samma server, hamnar aldrig i en URL och lämnar inte webbläsaren.',
+      en: 'This instance requires an access key. It is sent as an HTTP header to this same server, never in a URL, and never leaves the browser otherwise.',
+    },
+    'unlock.field': { sv: 'Åtkomstnyckel', en: 'Access key' },
+    'unlock.placeholder': { sv: 'klistra in nyckeln', en: 'paste the key' },
+    'unlock.remember': { sv: 'Kom ihåg på den här enheten', en: 'Remember on this device' },
+    'unlock.submit': { sv: 'Lås upp', en: 'Unlock' },
+    'unlock.hint': {
+      sv: 'Nyckeln sätts vid driftsättning (SALESOS_GRANTS_API_KEY) och delas ut av den som driftar tjänsten.',
+      en: 'The key is set at deployment (SALESOS_GRANTS_API_KEY) and handed out by whoever operates the service.',
+    },
+    'unlock.rejected': {
+      sv: 'Servern avvisade nyckeln. Kontrollera den och försök igen.',
+      en: 'The server rejected the key. Check it and try again.',
+    },
+    'unlock.missing': { sv: 'Ange en nyckel.', en: 'Enter a key.' },
+    'unlock.session': {
+      sv: 'Upplåst för den här fliken (nyckeln glöms när du stänger den).',
+      en: 'Unlocked for this tab (the key is forgotten when you close it).',
+    },
+    'unlock.remembered': { sv: 'Upplåst och ihågkommen på den här enheten.', en: 'Unlocked and remembered on this device.' },
+    'lock': { sv: 'Lås', en: 'Lock' },
+    'locked': { sv: 'Nyckeln rensad.', en: 'Key cleared.' },
+    'dl.failed': { sv: 'Kunde inte hämta filen.', en: 'Could not download the file.' },
     'home.cta.match': { sv: 'Kör matchning', en: 'Run matching' },
     'home.cta.profile': { sv: 'Komplettera profil', en: 'Complete profile' },
     'kpi.grants': { sv: 'Bidrag i katalogen', en: 'Grants in catalog' },
@@ -132,6 +160,48 @@
     try { localStorage.setItem(key, value); } catch { /* iframe may block storage */ }
   }
 
+  // T-053 — the access key for a deployment that requires one.
+  // Two stores on purpose: `sessionStorage` is the default (gone when the tab
+  // closes) and `localStorage` only when the user ticks "remember on this
+  // device". Either can be unavailable (private mode, iframe), so every access
+  // is guarded and a missing store simply means "the key is asked for again".
+  const KEY_MEM = 'grants.apiKey';
+  const KEY_TAB = 'grants.apiKeySession';
+  // Fallback for contexts where both stores are unavailable or full (private
+  // mode, blocked third-party storage, quota). Without it an entered key would
+  // be forgotten immediately and the unlock view would loop.
+  let keyMemory = '';
+
+  function keyGet() {
+    try {
+      const stored = sessionStorage.getItem(KEY_TAB) || localStorage.getItem(KEY_MEM);
+      if (stored) return stored;
+    } catch { /* storage unavailable: fall through to memory */ }
+    return keyMemory;
+  }
+  function keyPut(value, remember) {
+    keyMemory = value;
+    try {
+      if (remember) {
+        localStorage.setItem(KEY_MEM, value);
+        sessionStorage.removeItem(KEY_TAB);
+      } else {
+        sessionStorage.setItem(KEY_TAB, value);
+        localStorage.removeItem(KEY_MEM);
+      }
+    } catch { /* storage blocked: the key still works for this page load */ }
+  }
+  function keyClear() {
+    keyMemory = '';
+    try { sessionStorage.removeItem(KEY_TAB); } catch { /* ignore */ }
+    try { localStorage.removeItem(KEY_MEM); } catch { /* ignore */ }
+  }
+  /** Headers for a call that may need the access key. Never puts it in a URL. */
+  function authHeaders(extra) {
+    const key = keyGet();
+    return key ? { ...(extra || {}), 'x-api-key': key } : { ...(extra || {}) };
+  }
+
   const state = {
     lang: store('grants.lang', 'sv') === 'en' ? 'en' : 'sv',
     view: 'home',
@@ -152,6 +222,10 @@
     statusFilter: '',
     days: 45,
     toast: '',
+    // T-053: read from /health. `needsKey` is the gate for the unlock view.
+    keyRequired: false,
+    needsKey: false,
+    keyRejected: false,
   };
 
   const T = (k) => (I18N[k] && I18N[k][state.lang]) || k;
@@ -163,15 +237,56 @@
   async function api(path, opts) {
     const sep = path.includes('?') ? '&' : '?';
     const res = await fetch(path + sep + 'lang=' + state.lang, {
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       ...opts,
       body: opts && opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : (opts && opts.body),
     });
     const text = await res.text();
     let data;
     try { data = text ? JSON.parse(text) : null; } catch { data = { error: text }; }
+    // A 401 means the key is missing or wrong (or that this deployment wants one
+    // and none was sent). Show the unlock view instead of letting every call
+    // collapse into the "no company profile" empty state, which would blame the
+    // data for an access problem.
+    if (res.status === 401) {
+      state.needsKey = true;
+      state.keyRejected = Boolean(keyGet());
+      render();
+    }
     if (!res.ok) throw new Error((data && data.error) || res.statusText);
     return data;
+  }
+
+  /**
+   * Ask the server whether it enforces `x-api-key`, so the key can be requested
+   * up front. `/health` is the one route that is always open; if it is missing
+   * or unreachable the console behaves exactly as before.
+   */
+  async function checkAuth() {
+    try {
+      const res = await fetch('/health', { headers: { Accept: 'application/json' } });
+      if (!res.ok) return;
+      const info = await res.json();
+      state.keyRequired = Boolean(info && info.apiKeyRequired);
+      if (state.keyRequired && !keyGet()) state.needsKey = true;
+    } catch { /* offline, or a host that does not serve /health: leave as-is */ }
+  }
+
+  /**
+   * Download a file through `fetch` so the access key can travel in a header.
+   * A plain navigational link (an anchor whose href points under `/v1`) cannot
+   * carry one, which is why the report and the calendar used to break as soon as
+   * a key was configured.
+   */
+  async function download(url, filename) {
+    const res = await fetch(url, { headers: authHeaders() });
+    if (!res.ok) { toast(T('dl.failed')); return; }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
   }
 
   function go(hash) {
@@ -265,6 +380,7 @@
         <div class="lang">
           <button type="button" class="${state.lang === 'sv' ? 'on' : ''}" data-lang="sv">SV</button>
           <button type="button" class="${state.lang === 'en' ? 'on' : ''}" data-lang="en">EN</button>
+          ${state.keyRequired ? `<button type="button" data-lock title="${esc(T('lock'))}">&#128274;</button>` : ''}
         </div>
         <select class="company-select" data-company>${companies}</select>
         <div class="hint">${esc((state.companies.find((c) => c.id === state.companyId) || {}).name || '')}</div>
@@ -468,7 +584,7 @@
     return `${pageHead(T('strategy.kicker'), T('strategy.title'), T('strategy.lead'))}
       ${aidBar(o && o.aid)}
       <div class="row-actions" style="margin:1rem 0">
-        <a class="btn gold" href="/v1/report?companyId=${encodeURIComponent(state.companyId)}&lang=${state.lang}">${T('report')}</a>
+        <button type="button" class="btn gold" data-dl-url="/v1/report?companyId=${encodeURIComponent(state.companyId)}&lang=${state.lang}" data-dl-name="strategi.md">${T('report')}</button>
       </div>
       <div class="grid grid-3">${phases.map((ph) => `<section class="card">
         <div class="kicker">${T('phase')} ${ph.phase}</div>
@@ -498,7 +614,7 @@
       <div class="filters">
         <span class="tiny">${T('days')}</span>
         ${[14, 30, 45, 90].map((d) => `<button class="chip${state.days === d ? ' on' : ''}" data-days="${d}">${d}d</button>`).join('')}
-        <a class="btn small ghost" href="/v1/calendar.ics?days=${state.days}&lang=${state.lang}">${T('ics')}</a>
+        <button type="button" class="btn small ghost" data-dl-url="/v1/calendar.ics?days=${state.days}&lang=${state.lang}" data-dl-name="bidragskalender.ics">${T('ics')}</button>
       </div>
       <table class="table">
         <thead><tr><th></th><th>${state.lang === 'sv' ? 'Bidrag' : 'Grant'}</th><th>${T('phase')}</th></tr></thead>
@@ -574,6 +690,21 @@
       </form>`;
   }
 
+  /**
+   * T-053 — the unlock view. A real `<form>` so Enter submits and the password
+   * field is focused on arrival; one field, one checkbox, no other state.
+   */
+  function renderUnlock() {
+    return `${pageHead(T('unlock.kicker'), T('unlock.title'), T('unlock.lead'))}
+      <form class="card form-grid" data-unlock>
+        <label>${T('unlock.field')}<input name="key" type="password" required autofocus autocomplete="off"
+          spellcheck="false" placeholder="${esc(T('unlock.placeholder'))}"></label>
+        <label class="check"><input name="remember" type="checkbox" value="1"> ${esc(T('unlock.remember'))}</label>
+        <div class="span row-actions"><button class="btn gold" type="submit">${T('unlock.submit')}</button></div>
+      </form>
+      <p class="card tiny">${esc(state.keyRejected ? T('unlock.rejected') : T('unlock.hint'))}</p>`;
+  }
+
   function renderOnboarding() {
     return `${pageHead(T('co.kicker'), T('onboard.title'), T('onboard.lead'))}
       <form class="card form-grid" data-onboard>
@@ -588,6 +719,10 @@
   }
 
   function body() {
+    // T-053: an access problem is not a data problem — ask for the key before
+    // falling through to the "create the first company profile" view, which
+    // would be wrong advice for a 401.
+    if (state.needsKey) return renderUnlock();
     // A packaged install ships no `data/companies`, so the console would
     // otherwise fail every company-scoped call with a generic error.
     if (!state.companies.length) return renderOnboarding();
@@ -661,6 +796,7 @@
 
   async function hydrate() {
     parseHash();
+    if (state.needsKey) { render(); return; } // nothing to load without access
     try {
       if (!state.companies.length) await loadCore();
       if (!state.companies.length) { render(); return; }
@@ -682,6 +818,17 @@
   }
 
   document.addEventListener('click', async (e) => {
+    const lockBtn = e.target.closest('[data-lock]');
+    if (lockBtn) {
+      keyClear();
+      state.keyRequired = true;
+      state.needsKey = true;
+      state.keyRejected = false;
+      state.companies = [];
+      toast(T('locked'));
+      render();
+      return;
+    }
     const langBtn = e.target.closest('[data-lang]');
     if (langBtn) {
       state.lang = langBtn.getAttribute('data-lang');
@@ -727,6 +874,12 @@
       toast(T('deleted'));
       await loadApps();
       render();
+      return;
+    }
+    const dlLink = e.target.closest('[data-dl-url]');
+    if (dlLink) {
+      e.preventDefault();
+      await download(dlLink.getAttribute('data-dl-url'), dlLink.getAttribute('data-dl-name'));
       return;
     }
     if (e.target.closest('[data-dl]') && state.draftMd) {
@@ -790,6 +943,21 @@
   });
 
   document.addEventListener('submit', async (e) => {
+    const unlock = e.target.closest('[data-unlock]');
+    if (unlock) {
+      e.preventDefault();
+      const fd = new FormData(unlock);
+      const key = String(fd.get('key') || '').trim();
+      if (!key) { toast(T('unlock.missing')); return; }
+      keyPut(key, Boolean(fd.get('remember')));
+      state.needsKey = false;
+      state.keyRejected = false;
+      state.companies = [];
+      toast(fd.get('remember') ? T('unlock.remembered') : T('unlock.session'));
+      await hydrate();
+      render();
+      return;
+    }
     const onboard = e.target.closest('[data-onboard]');
     if (onboard) {
       e.preventDefault();
@@ -864,5 +1032,10 @@
 
   window.addEventListener('hashchange', hydrate);
   render();
-  hydrate();
+  // Ask /health first (open route) so a key-protected deployment shows the
+  // unlock view before any /v1 call fails; falls back to a plain hydrate.
+  checkAuth().then(hydrate).catch((err) => {
+    state.toast = (err && err.message) || T('err');
+    render();
+  });
 })();

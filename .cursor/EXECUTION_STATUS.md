@@ -1,6 +1,6 @@
 # EXECUTION_STATUS — active session checkpoint
 
-> **Updated:** 2026-09-18 · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 (open, base `main`)
+> **Updated:** 2026-09-18 (T-053) · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 (open, base `main`)
 > **Base:** `main` / `origin/main` = `18864cf`, untouched by this session.
 > Registers (`TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`) are the source of
 > truth; this file is a short pointer.
@@ -12,10 +12,12 @@
 | T-051 host adapter boundary + capability flags | REVIEW (PR #17) | `docs/integration/T-051.md`, 27 tests |
 | T-032b outbound webhook IP/metadata policy (inert, default OFF) | REVIEW (PR #17) | `docs/integration/T-032b.md`, 13 tests + 4 mutation checks |
 | T-052 public host serving (`grants.salesos.se`) | REVIEW (PR #17) | `docs/integration/T-052.md`, `docs/deployment/public-host-grants-salesos-se.v1.md` |
+| T-053 console access key on a key-protected deployment | REVIEW (PR #17) | `docs/integration/T-053.md`, 10 tests + 6 mutation checks + real end-to-end console probe |
 
-Latest full check: `tsc` clean, **265 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
+Latest full check: `tsc` clean, **275 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
 Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PASS,
-7 mutation checks for T-052, live probes (proxy headers, API key, malformed `Host`).
+7 mutation checks for T-052 and 6 for T-053, plus a real end-to-end probe that runs `web/app.js`
+against a live key-protected server.
 
 ## Next
 
@@ -28,6 +30,7 @@ Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PA
   HD-016 (expired catalog rows). HD-015/HD-017 are DECIDED.
 - **Registers:** `T-050` is DONE (PR #15 merged, `f8f81c3`); its branch
   `task/T-050-opencode-go-client` (`8521eb6`) is squash-orphaned — see **BL-018** (do not merge).
-  Local branch state only: a sandbox re-clone on 2026-09-18 left the working tree intact but the
-  index empty; `git reset --mixed origin/arena/01a0acb2-salesos-grants` restored the mapping.
+  Local branch state only: the sandbox re-clones between sessions left the working tree intact but
+  the index empty (twice, 2026-09-18); `git fetch` + `git reset --mixed origin/arena/01a0acb2-salesos-grants`
+  restored the mapping each time. `npm ci` must be re-run after such a reset (node_modules is not restored).
   Nothing was lost — the branch is a linear descendant of `main`.

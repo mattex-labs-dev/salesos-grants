@@ -722,6 +722,11 @@ export function createServer(options: ServerOptions = {}): http.Server {
           // T-052: the public origin this instance believes it is served under
           // (null ⇒ derived per request from the proxy headers).
           publicOrigin: configuredPublicOrigin(cfg) ?? null,
+          // T-053: whether this instance enforces `x-api-key` on /v1/*. The answer
+          // is a boolean, never the key, and it is not a secret: a caller learns
+          // it from any 401. The console reads it to ask for the key up front
+          // instead of failing every call into a misleading empty state.
+          apiKeyRequired: Boolean(cfg.apiKey),
           // T-032b: which outbound-webhook IP policy is in force. `off` is the
           // pre-T-032b behaviour; it is reported because a silent policy is a
           // policy nobody can verify.

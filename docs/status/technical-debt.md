@@ -99,3 +99,14 @@ residual risk is CSS-level only. The honest fix is to move those attributes into
 `web/styles.css` and delete the inline block, after which the directive becomes
 `style-src 'self' https://fonts.googleapis.com`. Recorded as a follow-up in
 `docs/integration/T-052.md` §7 instead of silently loosening the policy.
+
+## T-053 debt — one shared deployment key, held by the browser (accepted, 2026-09-18)
+
+The console can now present `SALESOS_GRANTS_API_KEY`, which means the shared secret lives in the
+browser (tab storage by default, device storage with consent) for as long as the operator uses the
+console. The tradeoffs, stated rather than implied: the key is bearer-only (no per-user identity,
+no audit trail of *who* did a write, no revocation short of rotating it for everyone), and a
+compromised browser profile exposes it. The mitigations that exist: header-only transport (never a
+URL), same-origin `connect-src`, and a CSP with `script-src 'self'` and no inline/eval, so the XSS
+surface for stealing it is small. The honest fix is real authentication (per-user session, audit,
+revocation) — an HD-014/platform decision that this slice deliberately did not invent.
