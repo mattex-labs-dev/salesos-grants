@@ -37,7 +37,14 @@ export function resolveStatic(urlPath: string): string | null {
   const root = webRoot();
   let rel = urlPath.split('?')[0];
   if (rel === '/' || rel === '' || rel === '/app' || rel === '/console') rel = '/index.html';
-  const decoded = decodeURIComponent(rel);
+  // A malformed escape (`/%zz`) used to throw out of `decodeURIComponent`, which
+  // became a 500 for a client-side mistake. It means "no such asset", so say so.
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(rel);
+  } catch {
+    return null;
+  }
   const resolved = path.resolve(root, decoded.replace(/^\//, ''));
   if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
   if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;

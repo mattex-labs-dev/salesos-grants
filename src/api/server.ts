@@ -71,6 +71,30 @@ export interface ServerOptions {
    */
   capabilities?: Partial<Capabilities>;
   /**
+   * Public hostname this instance is served under (T-052), e.g.
+   * `grants.salesos.se`. Env: `SALESOS_GRANTS_PUBLIC_HOST`. Used to derive the
+   * `connect-src` origin in the response policy without trusting a forwarded
+   * header; unset means the origin is derived from the request (forwarded host
+   * and proto). Never trusted for authorization — only for the browser policy.
+   */
+  publicHost?: string;
+  /**
+   * Public origin, scheme included (T-052), e.g. `https://grants.salesos.se`.
+   * Env: `SALESOS_GRANTS_PUBLIC_ORIGIN`. Wins over `publicHost` when both are set.
+   */
+  publicOrigin?: string;
+  /**
+   * `frame-ancestors` value (T-052). Env: `SALESOS_GRANTS_FRAME_ANCESTORS`,
+   * default `'none'` (the console is not embedded anywhere).
+   */
+  frameAncestors?: string;
+  /**
+   * `Strict-Transport-Security` value (T-052). Env: `SALESOS_GRANTS_HSTS`;
+   * default a one-year policy with `includeSubDomains`. Set `off` to omit the
+   * header (e.g. when TLS is not terminated in front of this process).
+   */
+  hsts?: string;
+  /**
    * DNS resolver used by the outbound-webhook IP policy (T-032b). Defaults to
    * the system resolver (`dns.promises.lookup`); tests inject a stub so the
    * policy can be exercised without network access.
@@ -127,6 +151,41 @@ export interface ResolvedServerConfig {
    * from inside the network (T-032/D-03).
    */
   webhookHosts?: string[];
+  /** Public hostname for the browser policy (T-052); see `ServerOptions.publicHost`. */
+  publicHost?: string;
+  /** Public origin for the browser policy (T-052); see `ServerOptions.publicOrigin`. */
+  publicOrigin?: string;
+  /** `frame-ancestors` value (T-052). Default `'none'`. */
+  frameAncestors: string;
+  /** `Strict-Transport-Security` value (T-052); `undefined` means the header is omitted. */
+  hsts?: string;
+}
+
+/** Default HSTS value (T-052). */
+export const DEFAULT_HSTS = 'max-age=31536000; includeSubDomains';
+
+/**
+ * Normalise an operator-supplied hostname (T-052).
+ *
+ * The value ends up in a response header, so anything that is not a plain
+ * hostname is rejected rather than escaped: `evil.test; script-src *` must never
+ * reach `Content-Security-Policy`.
+ */
+export function normalisePublicHost(value: string | undefined): string | undefined {
+  const raw = (value ?? '').trim();
+  if (!raw) return undefined;
+  const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+  return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host) ? host : undefined;
+}
+
+/** Normalise an operator-supplied origin to `<scheme>://<host>` (T-052). */
+export function normalisePublicOrigin(value: string | undefined): string | undefined {
+  const raw = (value ?? '').trim();
+  if (!raw) return undefined;
+  const match = /^(https?):\/\/([^/?#\s]+)\/?$/i.exec(raw);
+  if (!match) return undefined;
+  const host = normalisePublicHost(match[2]);
+  return host ? `${match[1].toLowerCase()}://${host}` : undefined;
 }
 
 /** Resolve effective server config: explicit options win, then env, then safe defaults. */
@@ -137,12 +196,104 @@ export function resolveServerConfig(options: ServerOptions = {}): ResolvedServer
   const hosts = hostsRaw
     ? hostsRaw.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
     : undefined;
+  const publicHost = normalisePublicHost(options.publicHost ?? process.env.SALESOS_GRANTS_PUBLIC_HOST);
+  const publicOrigin = normalisePublicOrigin(options.publicOrigin ?? process.env.SALESOS_GRANTS_PUBLIC_ORIGIN);
+  const frameAncestorsRaw = (options.frameAncestors ?? process.env.SALESOS_GRANTS_FRAME_ANCESTORS ?? '').trim();
+  const hstsRaw = (options.hsts ?? process.env.SALESOS_GRANTS_HSTS ?? DEFAULT_HSTS).trim();
   return {
     corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
     apiKey: apiKeyRaw ? apiKeyRaw : undefined,
     maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
     webhookHosts: hosts && hosts.length ? hosts : undefined,
+    publicHost,
+    publicOrigin,
+    frameAncestors: frameAncestorsRaw || "'none'",
+    hsts: hstsRaw.toLowerCase() === 'off' ? undefined : hstsRaw,
   };
+}
+
+/**
+ * The public origin this instance is served under, when an operator has stated it
+ * (T-052). `SALESOS_GRANTS_PUBLIC_ORIGIN` wins; `SALESOS_GRANTS_PUBLIC_HOST` gets a
+ * scheme inferred (https for anything that is not loopback, because a named host
+ * is by definition reached through the deployment's TLS front end). `undefined`
+ * means "derive it from the request instead".
+ */
+export function configuredPublicOrigin(cfg: ResolvedServerConfig): string | undefined {
+  if (cfg.publicOrigin) return cfg.publicOrigin;
+  if (!cfg.publicHost) return undefined;
+  const loopback = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(cfg.publicHost);
+  return `${loopback ? 'http' : 'https'}://${cfg.publicHost}`;
+}
+
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === undefined ? undefined : raw;
+}
+
+/** The origin the *browser* used, from the proxy headers when present (T-052). */
+function requestOrigin(req: http.IncomingMessage, cfg: ResolvedServerConfig): string | undefined {
+  const forwardedProto = firstHeader(req.headers['x-forwarded-proto'])?.trim().toLowerCase();
+  const proto = forwardedProto && /^https?$/.test(forwardedProto)
+    ? forwardedProto
+    : (req.socket as { encrypted?: boolean }).encrypted
+      ? 'https'
+      : 'http';
+  // Take the first value that normalises: a proxy header that is missing or
+  // unparseable falls back to `Host` instead of dropping the origin entirely.
+  const host =
+    normalisePublicHost(firstHeader(req.headers['x-forwarded-host'])) ??
+    normalisePublicHost(firstHeader(req.headers.host));
+  return host ? `${proto}://${host}` : undefined;
+}
+
+/**
+ * Response headers every deployment gets (T-052).
+ *
+ * The console is a static, same-origin application: it loads its own JS/CSS, one
+ * local image, the two Google font files referenced by `web/index.html`, and it
+ * talks to `/v1/*` on the same origin. Nothing else is needed, so the policy
+ * allows nothing else — an injected script has nowhere to send data, and no
+ * external host can be reached from the page.
+ *
+ * `connect-src` names the origin explicitly as well as `'self'`, so the policy
+ * still describes the deployment correctly when the browser's origin is the
+ * public host behind a TLS-terminating proxy while the process sees plain HTTP.
+ * The origin comes from configuration when the operator stated it, otherwise
+ * from `X-Forwarded-Proto`/`Host` — values that end up in a header are
+ * normalised and rejected if they are not a plain hostname.
+ *
+ * `style-src` keeps `'unsafe-inline'`: the console uses 19 inline `style`
+ * attributes and one inline `<style>` block in `web/index.html` (documented in
+ * `docs/integration/T-052.md`; scripts do not get that exemption).
+ */
+export function securityHeaders(cfg: ResolvedServerConfig, req: http.IncomingMessage): Record<string, string> {
+  const origin = configuredPublicOrigin(cfg) ?? requestOrigin(req, cfg);
+  const headers: Record<string, string> = {
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data:",
+      `connect-src ${origin ? `'self' ${origin}` : "'self'"}`,
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      `frame-ancestors ${cfg.frameAncestors}`,
+    ].join('; '),
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=(), usb=()',
+  };
+  // `X-Frame-Options` is the legacy companion of `frame-ancestors`; sending DENY
+  // while an operator has allowed an ancestor would contradict itself, so the
+  // legacy header only goes out for the default deny-all policy.
+  if (cfg.frameAncestors === "'none'") headers['X-Frame-Options'] = 'DENY';
+  // HSTS is meaningless — and misleading — on a plain-HTTP response, so it is
+  // sent only when the effective origin is https.
+  if (cfg.hsts && origin?.startsWith('https://')) headers['Strict-Transport-Security'] = cfg.hsts;
+  return headers;
 }
 
 /** True when the host may be used as a webhook target under the current policy. */
@@ -444,17 +595,47 @@ export function createServer(options: ServerOptions = {}): http.Server {
   }
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
-    refreshCatalog();
     const method = req.method ?? 'GET';
-    const p = url.pathname;
-    const now = parseNow(url);
     const startedAt = Date.now();
     const verbose = requestLoggingEnabled();
     const requestId = resolveRequestId(req.headers['x-request-id']);
     // Set once so every response — JSON, static file, 404 and 5xx alike —
     // carries the correlation id that also appears in the log line.
     res.setHeader('x-request-id', requestId);
+    // Response policy (T-052): also set once, so no route can forget it and a
+    // future route inherits it for free.
+    for (const [name, value] of Object.entries(securityHeaders(cfg, req))) {
+      res.setHeader(name, value);
+    }
+    refreshCatalog();
+
+    // The request target and the `Host` header are attacker-controlled once this
+    // is reachable from a public hostname. `new URL()` throws on a malformed
+    // authority ("Host: evil.test; x"), and this line sits *outside* the
+    // try/catch below — measured 2026-09-18 on Node 22, that throw became an
+    // unhandled rejection and terminated the process, so one request could take
+    // the whole service down. Parse defensively and answer 400 instead.
+    let url: URL;
+    try {
+      url = new URL(
+        req.url ?? '/',
+        `http://${normalisePublicHost(firstHeader(req.headers.host)) ?? 'localhost'}`,
+      );
+    } catch {
+      logLine(buildLogLine({
+        level: 'error',
+        method,
+        path: '<invalid>',
+        status: 400,
+        durationMs: Date.now() - startedAt,
+        message: 'invalid request target or Host header',
+      }));
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', ...cors });
+      res.end(JSON.stringify({ error: 'invalid request target or Host header' }));
+      return;
+    }
+    const p = url.pathname;
+    const now = parseNow(url);
 
     try {
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
@@ -538,6 +719,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
           },
           capabilityEnvVars: Object.fromEntries(capabilityReport.map((c) => [c.name, c.envVar])),
           invalidCapabilityValues: capabilityProblems,
+          // T-052: the public origin this instance believes it is served under
+          // (null ⇒ derived per request from the proxy headers).
+          publicOrigin: configuredPublicOrigin(cfg) ?? null,
           // T-032b: which outbound-webhook IP policy is in force. `off` is the
           // pre-T-032b behaviour; it is reported because a silent policy is a
           // policy nobody can verify.

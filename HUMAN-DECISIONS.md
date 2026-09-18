@@ -1,8 +1,9 @@
 # HUMAN-DECISIONS.md — decisions reserved for the Human
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12 — open decision is **HD-014**; every other `HD-` is
-> DECIDED (summary table at the end). Working index: `docs/status/decisions-required.md`.
+> **Reviewed:** 2026-09-18 — open decisions: **HD-014** (persistence/CRM/credentials and
+> live-dispatch permission) and **HD-016** (expired catalog rows). **HD-017 is DECIDED**: the
+> target host is `grants.salesos.se`. Working index: `docs/status/decisions-required.md`.
 
 Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they
 gate. Agents never act on the default until the Human has written an outcome. Answer inline
@@ -308,6 +309,30 @@ Pacific/Auckland.
 
 ---
 
+## HD-017 — Target host for the public deployment (T-032/T-014 planning)
+
+- **Gates:** the deployment half of T-032/T-032b, the public-hosting work (T-052) and the
+  framing of any future host wiring. It does **not** gate the host adapter contract (T-051,
+  already shipped) and it does **not** answer HD-014 Q2–Q5.
+- **Evidence:** Human answer 2026-09-18, verbatim: *"Target host är: grants.salesos.se"*.
+  Until that answer the repository recorded the host as undefined
+  (`docs/status/production-optimization-backlog.md`, `TASKS.md` queue, `INFRA-TARGET-HOST-VERIFY-001`).
+- **Question:** Which host serves the console in production?
+- **Status:** DECIDED (2026-09-18, Human) — the target host is **`grants.salesos.se`**.
+- **Outcome:** The service is reached by a public hostname; TLS is terminated in front of this
+  process; `INFRA`-side work (DNS record, certificate, reverse proxy, firewall) is
+  agent-infra's lane and was **not** verified here — this environment cannot reach `salesos.se`.
+  Code-side consequences were implemented and verified in T-052
+  (`docs/integration/T-052.md`): response policy on every route, `SALESOS_GRANTS_PUBLIC_HOST`/
+  `_PUBLIC_ORIGIN`, HSTS when the origin is https, and a defensive request parse — plus the
+  measured fix for a remote-triggerable crash on a malformed `Host` header that the public
+  hostname would otherwise have exposed. Deployment steps and the verification checklist live in
+  `docs/deployment/public-host-grants-salesos-se.v1.md`.
+- **Still open (not decided by this):** which proxy product/host, persistence/CRM/credentials
+  (HD-014 Q2–Q4), live-dispatch permission (HD-014 Q5), and the agent-infra verification
+  `INFRA-TARGET-HOST-VERIFY-001` itself.
+
+---
 ## HD-016 — Policy for expired catalog rows and catalog-freshness gating (T-039)
 
 - **Gates:** any change to `data/grants/**` for an expired row, and whether
@@ -371,5 +396,6 @@ Pacific/Auckland.
 | HD-007 | 2026-09-06 | Internal sidecar API: 400/401/413, optional key, CORS env, loopback default |
 | HD-008 | 2026-09-06 | Standalone API/console/CLI for now; SalesOS host code/CRM contract still unknown |
 | HD-012 | 2026-09-07 | Nordic catalog full-model path: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist DK/NO/FI after model prereqs |
+| HD-017 | 2026-09-18 | Target host for the public deployment = `grants.salesos.se` (Human, verbatim). TLS terminates in front of the process; infra-side DNS/cert/proxy work remains agent-infra's lane (`INFRA-TARGET-HOST-VERIFY-001`, partly answered). Code-side consequences: T-052. Does **not** decide HD-014 Q2–Q5. |
 | HD-015 | 2026-09-08 | Second Nordic batch approved: NO IPN + FI Business Finland R&D encoded; regional FI deferred (English region tokens when done); Eurostars IFD Danish-cap note on existing row; DK fail-closed |
 | HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

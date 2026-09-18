@@ -23,7 +23,11 @@ enforcement at subscription time and before every dispatch send, behind
 deployment that does not set the variable, so the reserved question is unchanged: **whether to
 switch it on, and which internal hosts to name in `SALESOS_GRANTS_WEBHOOK_HOSTS`** — that is the
 host/deployment answer (see `INFRA-TARGET-HOST-VERIFY-001`, `HUMAN-DECISIONS.md` HD-014), still
-Human-owned. DNS pinning is not implemented; a rebinding window between check and connect remains
+Human-owned. **Update 2026-09-18:** the Human named the target host — `grants.salesos.se` (HD-017) —
+so the operator decision now has its missing input: a public hostname reached through TLS means the
+internal-target case is real, and `block-private` is the recommended setting for that deployment
+(`docs/deployment/public-host-grants-salesos-se.v1.md` §3). Whether it is switched on, and which
+internal hosts belong in the allowlist, stays Human/operator-owned. DNS pinning is not implemented; a rebinding window between check and connect remains
 and is recorded as a known limitation rather than silently mitigated.
 
 ## D-01 — HD-014: SalesOS host/CRM contract — **DECIDED 2026-09-16 (option B)**

@@ -1,77 +1,33 @@
-# EXECUTION_STATUS — active session scratchpad
+# EXECUTION_STATUS — active session checkpoint
 
-_Overwritten by the active implementation owner. Canonical history lives in
-`docs/STATUS.md` and `TASKS.md`._
+> **Updated:** 2026-09-18 · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 (open, base `main`)
+> **Base:** `main` / `origin/main` = `18864cf`, untouched by this session.
+> Registers (`TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`) are the source of
+> truth; this file is a short pointer.
 
-## Session
+## Where the work stands
 
-| Field | Value |
-|---|---|
-| Date | 2026-09-17 |
-| Agent | Arena.ai Agent Mode (HD-014 lane: host adapter contract + capability flags) |
-| Branch | `arena/01a0acb2-salesos-grants` (fixed session branch) |
-| Base SHA | `18864cfa7d24761503ffe5c7c00689d6ce10bd46` (`main` = `origin/main`, "docs: HD-014 DECIDED (B)") |
-| Active task | **T-051** (implementation complete → `REVIEW`, Human merge review) |
-| Working tree at start | clean |
-| Environment constraint | Only `GuyverX2/salesos-grants` is reachable (one repo, one checkout, no other worktrees). The `salesos` Wave 2 / PR #322 and `property-ai` lanes in the ecosystem brief cannot be inspected from here — recorded, not worked around. |
+| Slice | State | Evidence |
+|---|---|---|
+| T-051 host adapter boundary + capability flags | REVIEW (PR #17) | `docs/integration/T-051.md`, 27 tests |
+| T-032b outbound webhook IP/metadata policy (inert, default OFF) | REVIEW (PR #17) | `docs/integration/T-032b.md`, 13 tests + 4 mutation checks |
+| T-052 public host serving (`grants.salesos.se`) | REVIEW (PR #17) | `docs/integration/T-052.md`, `docs/deployment/public-host-grants-salesos-se.v1.md` |
 
-## Why T-051 (lane selection, evidence-based)
-
-1. The last commit `18864cf` is the matrix review **and** the HD-014 decision: the Human chose
-   **option B** (open, scope from `docs/design/salesos-host-contract.v1.md`).
-2. `docs/HD-014-reservations-v1.md` lists what must exist before any implementation: the
-   `SALESOS_GRANTS_*_ENABLED` flags (OFF) — and states that **no flag infrastructure exists**.
-3. The decided design doc §9 names the next task: *"SalesOS host adapter boundary — add a small
-   adapter interface and tests around stateless `CompanyProfile` input"*, with the constraint that
-   it must add no CRM credentials, no private-data transmission and no default live dispatch.
-4. Everything else in the queue needs the host (`INFRA-TARGET-HOST-VERIFY-001`), a GitHub admin
-   (BL-014/BL-003), or a fresh primary source. So the reserved, contract-first step is the next
-   executable lane — and it is executable without the host, a migration or another repository.
-
-## Completed this session
-
-### T-051 — host adapter boundary + capability flags (P2)
-
-- `src/capabilities.ts` — the reserved flag mechanism and the only one in the repo:
-  `SALESOS_GRANTS_HOST_ADAPTER_ENABLED`, `…RUNTIME_WRITES_ENABLED`, `…LIVE_DISPATCH_ENABLED`,
-  all **OFF**; strict parsing (`1/true/yes`; empty/`0`/`false`/unrecognised stay off);
-  `CapabilityDisabledError` (`CAPABILITY_DISABLED`, 403) naming the exact variable;
-  `invalidCapabilityValues()` for observability.
-- `src/host/contract.ts` — `salesos-grants.host-adapter` v1.0.0: six operations, data boundary
-  (inbound/outbound/never-crosses), guarantees, rejected patterns, error codes, deterministic
-  SHA-256 digest over a canonical serialisation (no timestamps/counts), and a
-  `major.minor.patch` compatibility rule (`checkContractVersion` / `assertContractCompatible`).
-- `src/host/adapter.ts` — stateless `SalesOSGrantEnginePort`: `match`, `draft`, `reminders`,
-  `completeness`, `aid`, `strategy`. Never reads `data/runtime/state.json`, never writes, never
-  infers a missing fact; host-owned `applications`/`weights` are passed in.
-- `src/profile.ts` — `requireProfileIdentity()` shared by the HTTP boundary and the adapter so the
-  identity/shape rule exists once.
-- `src/api/server.ts` — `GET /v1/contract`; `/health` capability reporting; host-mode guards
-  (403 on the local demo write surface and on real dispatch unless explicitly enabled); typed
-  errors now surface `code`/`capability`/`envVar` (legacy `{ error }` responses unchanged).
-- `src/cli.ts` — `host-contract [--verify] [--json]`, documented in `--help`.
-- `src/index.ts` — additive exports of the whole host-integration surface.
-
-## Verification
-
-- `npm ci` clean; `tsc -p tsconfig.json` clean; `git diff --check` clean.
-- `npm test` **240 pass / 0 fail / 0 todo** under TZ `UTC`, `Europe/Stockholm`,
-  `Pacific/Auckland`, `America/New_York` (213 baseline, **+27** new: contract 7, capabilities 9,
-  adapter 10, CLI 1).
-- Mutation checks: removing the host-mode write guard fails 3 tests; making any non-empty flag
-  value enable fails 5 tests.
-- Live probe, standalone (`127.0.0.1:3111`): `/` + `app.js` 200, `/health` 200
-  (`hostMode:false`), `/v1/stats` 22 grants, `POST /v1/match` 22 matches + 3 follow-up questions,
-  `/v1/orchestrate` 200, `/v1/freshness` 200, `/v1/contract` 200, `?days=abc` 400, company write 201.
-- Live probe, host mode: writes + real dispatch 403 with `CAPABILITY_DISABLED` and the variable
-  name; preview 200; match 200.
-- No `data/grants/**` change, no schema change, no migration, no secrets.
+Latest full check: `tsc` clean, **265 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
+Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PASS,
+7 mutation checks for T-052, live probes (proxy headers, API key, malformed `Host`).
 
 ## Next
 
-- Human: merge review for T-051 (`docs/integration/T-051.md` has the merge order and post-merge
-  checks).
-- Other lane: `INFRA-TARGET-HOST-VERIFY-001` — until it passes, T-014 (host persistence/channel)
-  and T-032 (webhook DNS/IP policy) stay gated, and no module-side work can unblock them.
-- Register note: `T-050` is `IN_PROGRESS` in `TASKS.md` while its files are already at HEAD and its
-  branch is not on `origin` — the owner/OpenClaw should reconcile that row. Arena did not touch it.
+- **Human:** merge review for PR #17 (`docs/integration/T-051.md` §merge order covers all three
+  slices; T-052 adds no merge sequencing of its own).
+- **Infra lane:** `INFRA-TARGET-HOST-VERIFY-001` is **partly answered** — the Human named the host
+  (`grants.salesos.se`, HD-017, 2026-09-18). DNS record, certificate, reverse proxy and firewall
+  are still agent-infra's; the code-side checklist is `docs/deployment/…` §5.
+- **Human decisions still open:** HD-014 (persistence/CRM/credentials, live-dispatch permission) and
+  HD-016 (expired catalog rows). HD-015/HD-017 are DECIDED.
+- **Registers:** `T-050` is DONE (PR #15 merged, `f8f81c3`); its branch
+  `task/T-050-opencode-go-client` (`8521eb6`) is squash-orphaned — see **BL-018** (do not merge).
+  Local branch state only: a sandbox re-clone on 2026-09-18 left the working tree intact but the
+  index empty; `git reset --mixed origin/arena/01a0acb2-salesos-grants` restored the mapping.
+  Nothing was lost — the branch is a linear descendant of `main`.

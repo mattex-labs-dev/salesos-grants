@@ -18,6 +18,7 @@ källunderlag. Kod och verifierbara tester väger alltid tyngre än dokumentatio
 | Aktiv sessionscheckpoint | [`../.cursor/EXECUTION_STATUS.md`](../.cursor/EXECUTION_STATUS.md) |
 | Produktens användning och publika yta | [`../README.md`](../README.md) |
 | Arkitektur | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Driftsättning (publik värd `grants.salesos.se`) | [`deployment/public-host-grants-salesos-se.v1.md`](deployment/public-host-grants-salesos-se.v1.md) |
 | Datakontrakt | [`DATA-MODEL.md`](DATA-MODEL.md) |
 | Multi-agent-process | [`ai-development/MULTI_AGENT_WORKFLOW.md`](ai-development/MULTI_AGENT_WORKFLOW.md) |
 | **Status per Markdown-fil** | [`status/documentation-status.md`](status/documentation-status.md) |

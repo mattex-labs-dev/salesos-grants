@@ -56,13 +56,16 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 
 ### P2 — Host adapter contract: the remaining host-side questions (after T-051)
 - **Area:** INTEGRATION · **Status:** CONTRACT SHIPPED (T-051) / host verification pending
-- **Problem:** the contract now exists, but *which* host, CRM or database it will talk to is still
-  undefined, and `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) has to confirm the target host first.
+- **Problem:** the contract now exists, and the *host* half is named (`grants.salesos.se`, HD-017,
+  2026-09-18 — implemented code-side in T-052), but *which* CRM or database it will talk to is still
+  undefined, and `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) still has to confirm DNS/TLS/proxy/runners
+  for that host.
 - **Shipped (T-051, 2026-09-17):** flags (default OFF), typed contract v1 with digest and
   compatibility rule, stateless port, `GET /v1/contract`, host-mode guards, CLI verification.
-- **Remaining (not this repository's lane):** host verification, then T-014 (persistence/channel)
-  and T-032 (webhook DNS/IP policy) with an explicit deployment answer. Do not invent a vendor or a
-  schema before that.
+- **Remaining (not this repository's lane):** the infra-side host verification, then T-014
+  (persistence/channel) and the *deployment* half of T-032 — switching on the already-shipped IP
+  policy and naming internal hosts, see `docs/deployment/public-host-grants-salesos-se.v1.md` §3.
+  Do not invent a vendor or a schema before that.
 
 ### P1 — GitHub Actions produces no signal (BL-014 / BL-003)
 - **Area:** INFRASTRUCTURE · **Status:** BLOCKED (external, GitHub-admin capable Human/agent)

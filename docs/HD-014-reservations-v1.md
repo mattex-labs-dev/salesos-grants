@@ -12,6 +12,8 @@
   any invalid value. New flags must be added here and in `docs/design/salesos-host-adapter.v1.md`
   — do not invent a second mechanism.
 - Migration reservation: `RESERVE IF DB MIGRATION` — only if DB adapter (e.g., Postgres) is confirmed needed. No migrations created yet.
+- Host name (Human, 2026-09-18): **`grants.salesos.se`** (HD-017) — the name is known; the
+  infra-side verification below is not.
 - Runtime/host reservation: `INFRA-TARGET-HOST-VERIFY-001` must pass (target WSL2 host, gateway, systemd, providers, smoke) before any production runtime dependency.
 - Contract/branch reservation: All work on task branch (`arena/01a0a9fb-salesos-grants` or task-specific); no direct `main` merge; PR-approved review required.
 

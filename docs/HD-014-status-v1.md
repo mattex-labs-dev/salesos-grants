@@ -11,6 +11,11 @@
   `INFRA-TARGET-HOST-VERIFY-001` and a PR-approved review must complete first.
 - **Reservations required before start:** feature flags (`SALESOS_GRANTS_*_ENABLED`) OFF by default; migration reservation if DB adapter needed; feature-flag infrastructure not yet present in repo (see archive docs) — must be reserved/created before implementation.
 - **Precondition sequence:** `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) → reserve migrations/flags → PR-approved review → then any live wiring.
+- **2026-09-18 — partly answered by the Human:** the target host is **`grants.salesos.se`** (HD-017).
+  That settles *where* the service is reached (public hostname, TLS terminated in front of the
+  process) and it allowed the code-side work in T-052 (response policy, public-origin config, and a
+  remote-crash fix). It does **not** answer HD-014's persistence/credentials/live-dispatch questions,
+  and the infra-side verification (DNS, certificate, proxy, firewall) is still agent-infra's lane.
 - **Control rule:** No direct merge to `main`; all work stays on task branch; no product domain logic moved into infra; no shared domain DB.
 - **Evidence:** design doc dated 2026-09-07, reviewed 2026-09-11 (`UP TO DATE` / `current proposal`). No code/data changes made for this decision — only documentation update in `STATUS.md` and this note.
 

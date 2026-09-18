@@ -93,6 +93,11 @@ engine/ + application/ + data/grants/*.json
   sidotjänsten från att bli en tyst andra-CRM. Se `docs/design/salesos-host-adapter.v1.md`.
 - Kontraktet är runtime-agnostiskt: ingen OpenClaw- eller provider-import får finnas
   i `src/host/**` eller `src/api/**`. OpenClaw är en runtime, inte arkitekturen.
+- Den publika ytan är en egen förtroendegräns (T-052): processen antar att `Host`,
+  `X-Forwarded-*` och request-target kommer från internet. Svarspolicyn (CSP m.m.) sätts en gång
+  per svar i `src/api/server.ts` och beskriver den publika adressen via
+  `SALESOS_GRANTS_PUBLIC_HOST`/`_PUBLIC_ORIGIN`; proxyn i `docs/deployment/…` äger TLS, DNS och
+  brandvägg. Ingen route får sätta egna säkerhetshuvuden.
 - Utgående webhooks är en egen förtroendegräns (T-032b): `engine/webhook-policy.ts`
   klassar den uppslagna adressen (loopback, RFC1918, länk-lokal/molmetadata, CGNAT,
   ULA, multicast, reserverat) och `SALESOS_GRANTS_WEBHOOK_HOSTS` är den uttryckliga

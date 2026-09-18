@@ -7,7 +7,20 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
 
 ## Current highest priority (2026-09-17)
 
-0. **P2 — host adapter boundary + capability flags (T-051): DONE on
+0. **P1 — public host serving + a remote-crash fix (T-052): DONE on
+   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** The Human named the
+   target host on 2026-09-18 (`grants.salesos.se`, HD-017), which made two things
+   concrete: the console needs a response policy that matches its real resource use,
+   and a request from the public internet must never be able to kill the process.
+   Every response now carries one CSP + companion headers; the public origin is
+   configured (`SALESOS_GRANTS_PUBLIC_HOST`/`_PUBLIC_ORIGIN`) or derived from the proxy
+   headers; `/health` reports it. Measured and fixed: one request with a malformed
+   `Host` header exited the process with code 1 and hung the client. Runbook:
+   `docs/deployment/public-host-grants-salesos-se.v1.md`.
+   **Next after this:** infra lane for DNS/TLS/proxy (`INFRA-TARGET-HOST-VERIFY-001`,
+   now partly answered) and the Human decisions still open in HD-014/HD-016.
+
+1. **P2 — host adapter boundary + capability flags (T-051): DONE on
    `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** HD-014 (DECIDED
    2026-09-16, option B) asked for a reserved flag mechanism and a narrow,
    contract-first adapter; both now exist with 27 new tests, a live probe and a
