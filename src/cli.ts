@@ -10,12 +10,23 @@
  *   reminders                  – upcoming application windows
  *   calendar                   – iCalendar (.ics) of upcoming deadlines
  *   freshness                  – catalog rows to re-verify
+ *   host-contract [--verify]   – host adapter contract + capability flags (T-051)
  *   server [--port 3000] [--host 127.0.0.1] – run the HTTP API + agent console
  * Common flags: --lang sv|en (default sv), --out <file>, --days <n>
  */
 import * as fs from 'fs';
-import { Lang, pick } from './types';
-import { loadGrants, getGrant } from './catalog';
+import * as path from 'path';
+import { CompanyProfile, Lang, pick } from './types';
+import { loadDataDir, loadGrants, getGrant } from './catalog';
+import { CAPABILITY_ENV_VARS, describeCapabilities } from './capabilities';
+import {
+  HOST_CONTRACT_ID,
+  HOST_CONTRACT_VERSION,
+  buildHostContractDescriptor,
+  checkContractVersion,
+  contractDigest,
+} from './host/contract';
+import { createHostAdapter } from './host/adapter';
 import { matchGrants } from './engine/match';
 import { computeUrgency } from './engine/deadlines';
 import { generateDraft } from './application/draft';
@@ -41,6 +52,8 @@ function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<
     else if (a === '--port') flags.port = argv[++i];
     else if (a === '--host') flags.host = argv[++i];
     else if (a === '--days') flags.days = argv[++i];
+    else if (a === '--verify') flags.verify = 'true';
+    else if (a === '--json') flags.json = 'true';
     else pos.push(a);
   }
   return { cmd, pos, flags };
@@ -78,9 +91,28 @@ Usage:
   salesos-grants reminders [--days 45]
   salesos-grants calendar [--days 45] [--out file.ics]                    – iCalendar of upcoming deadlines
   salesos-grants freshness [--days 90]                                    – catalog rows to re-verify
+  salesos-grants host-contract [--verify] [--json]                        – host adapter contract (T-051)
   salesos-grants server [--port 3000] [--host 127.0.0.1]
   salesos-grants help
 `);
+}
+
+/**
+ * First bundled company profile, used by `host-contract --verify` to prove the
+ * adapter port produces byte-stable results. A packaged install ships no
+ * `data/companies` (HD-002), so absence is a reported skip, never a failure.
+ */
+function firstCompanyProfile(): CompanyProfile | null {
+  const dir = path.join(loadDataDir(), 'companies');
+  if (!fs.existsSync(dir)) return null;
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  const chosen = files.find((f) => f === 'example-sme.json') ?? files[0];
+  if (!chosen) return null;
+  try {
+    return JSON.parse(fs.readFileSync(path.join(dir, chosen), 'utf8')) as CompanyProfile;
+  } catch {
+    return null;
+  }
 }
 
 function main(): void {
@@ -223,6 +255,83 @@ function main(): void {
       break;
     }
 
+    case 'host-contract': {
+      const descriptor = buildHostContractDescriptor();
+      const digest = contractDigest(descriptor);
+      const caps = describeCapabilities();
+      const adapterEnabled = caps.some((c) => c.name === 'hostAdapter' && c.enabled);
+
+      if (flags.json === 'true') {
+        console.log(JSON.stringify({ ...descriptor, digest, capabilities: caps }, null, 2));
+        break;
+      }
+
+      console.log(`${HOST_CONTRACT_ID} v${HOST_CONTRACT_VERSION}`);
+      console.log(`digest      sha256:${digest}`);
+      console.log(`operations  ${descriptor.operations.map((o) => o.id).join(', ')}`);
+      console.log(`guarantees  ${descriptor.guarantees.length} · rejected patterns ${descriptor.rejectedPatterns.length}`);
+      console.log('\ncapabilities (all default OFF):');
+      for (const c of caps) {
+        console.log(`  ${c.enabled ? 'on ' : 'off'}  ${c.envVar.padEnd(42)} [${c.value}]`);
+      }
+
+      if (flags.verify !== 'true') break;
+
+      // Post-install assertion a host can run before wiring: structure, version
+      // guard, catalog, and (when enabled) byte-stable adapter output.
+      const checks: Array<{ name: string; ok: boolean | 'skipped'; detail: string }> = [];
+      checks.push({
+        name: 'digest-stable',
+        ok: contractDigest(buildHostContractDescriptor()) === digest,
+        detail: `sha256:${digest.slice(0, 16)}…`,
+      });
+      const current = checkContractVersion(HOST_CONTRACT_VERSION);
+      const breaking = checkContractVersion('2.0.0');
+      checks.push({
+        name: 'version-guard',
+        ok: current.compatible && !breaking.compatible,
+        detail: `${HOST_CONTRACT_VERSION} compatible; 2.0.0 rejected`,
+      });
+      const grants = loadGrants();
+      checks.push({ name: 'catalog', ok: grants.length > 0, detail: `${grants.length} rows` });
+
+      if (!adapterEnabled) {
+        checks.push({
+          name: 'adapter',
+          ok: 'skipped',
+          detail: `off by default; set ${CAPABILITY_ENV_VARS.hostAdapter}=1 to test`,
+        });
+      } else {
+        const profile = firstCompanyProfile();
+        if (!profile) {
+          checks.push({ name: 'adapter', ok: 'skipped', detail: 'no bundled company profile' });
+        } else {
+          const adapter = createHostAdapter({ grants });
+          const now = new Date('2026-01-01T00:00:00Z');
+          const firstRun = JSON.stringify(adapter.match({ company: profile, now }));
+          const secondRun = JSON.stringify(adapter.match({ company: profile, now }));
+          checks.push({
+            name: 'adapter',
+            ok: firstRun === secondRun && firstRun.length > 0,
+            detail: `${profile.id}: deterministic match, ${(JSON.parse(firstRun) as { matches: unknown[] }).matches.length} rows`,
+          });
+        }
+      }
+
+      let failed = false;
+      console.log('\nverify:');
+      for (const check of checks) {
+        if (check.ok === false) failed = true;
+        const label = check.ok === 'skipped' ? 'SKIP' : check.ok ? 'PASS' : 'FAIL';
+        console.log(`  ${label}  ${check.name.padEnd(14)} ${check.detail}`);
+      }
+      if (failed) {
+        console.error('host-contract verification failed');
+        process.exitCode = 1;
+      }
+      break;
+    }
+
     case 'server': {
       const port = flags.port ? Number(flags.port) : undefined;
       const host = flags.host ?? undefined;
@@ -232,7 +341,7 @@ function main(): void {
         const h = typeof addr === 'object' && addr ? addr.address : host;
         console.log(`SalesOS Grants console listening on http://${h}:${p}`);
         console.log(`UI:  http://${h}:${p}/`);
-        console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders');
+        console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders · /v1/contract');
       }).catch((err) => {
         console.error('Failed to start server:', err.message);
         process.exitCode = 1;

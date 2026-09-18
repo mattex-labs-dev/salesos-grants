@@ -1,7 +1,7 @@
 # Production optimization backlog — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12
+> **Reviewed:** 2026-09-17
 
 Every item below was **discovered by comparing documentation against the running code**,
 not invented. Priority uses the value model in the review brief: P0 security/data-loss,
@@ -33,6 +33,12 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | CLI / TESTING | **P3** | `strategy` and `calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines" (the same defect T-040c fixed on the API). Both fixed; `test/cli.test.mjs` now smoke-tests all ten subcommands incl. the live `server` boot and the failure paths. |
 | T-049 | Dead-export cleanup | DEVELOPER EXPERIENCE | **P3** | Removed `matchGrantAll` (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`); the documented `lib/index.js` surface is unchanged. |
 
+## Shipped 2026-09-17
+
+| ID | Title | Area | Priority | Benefit |
+|---|---|---|---|---|
+| T-051 | Host adapter boundary + capability flags | INTEGRATION / CONTRACT | **P2** | HD-014's reservations asked for a reserved flag mechanism and a narrow adapter contract; both shipped OFF by default (`SALESOS_GRANTS_HOST_ADAPTER_ENABLED`, `…RUNTIME_WRITES_ENABLED`, `…LIVE_DISPATCH_ENABLED`). `SalesOSGrantEnginePort` (match/draft/reminders/completeness/aid/strategy) is stateless and returns the **same answer** as `POST /v1/match`, so a host can integrate in-process or via the sidecar without a behavioural surprise. `GET /v1/contract` + `cli host-contract --verify` give the host a pinnable SHA-256 digest and a post-install assertion. Host mode refuses the local write surface unless explicitly enabled — the anti-"second CRM" rule. No live wiring, no migration, no secrets. |
+
 ## Open backlog
 
 ### P1 — Expired catalog rows (HD-016) — **decision taken 2026-09-11**
@@ -47,6 +53,19 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   round is published and source-dated; the Human verifies each change against the primary source.
   No agent edits `data/grants/**` (AGENTS.md §3.4).
 - **Customer impact now:** low — T-038 already prevents the row from being recommended.
+
+### P2 — Host adapter contract: the remaining host-side questions (after T-051)
+- **Area:** INTEGRATION · **Status:** CONTRACT SHIPPED (T-051) / host verification pending
+- **Problem:** the contract now exists, and the *host* half is named (`grants.salesos.se`, HD-017,
+  2026-09-18 — implemented code-side in T-052), but *which* CRM or database it will talk to is still
+  undefined, and `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) still has to confirm DNS/TLS/proxy/runners
+  for that host.
+- **Shipped (T-051, 2026-09-17):** flags (default OFF), typed contract v1 with digest and
+  compatibility rule, stateless port, `GET /v1/contract`, host-mode guards, CLI verification.
+- **Remaining (not this repository's lane):** the infra-side host verification, then T-014
+  (persistence/channel) and the *deployment* half of T-032 — switching on the already-shipped IP
+  policy and naming internal hosts, see `docs/deployment/public-host-grants-salesos-se.v1.md` §3.
+  Do not invent a vendor or a schema before that.
 
 ### P1 — GitHub Actions produces no signal (BL-014 / BL-003)
 - **Area:** INFRASTRUCTURE · **Status:** BLOCKED (external, GitHub-admin capable Human/agent)

@@ -1,0 +1,109 @@
+# Serving the console on `grants.salesos.se` — deployment runbook (v1, 2026-09-18)
+
+> **Status:** UP TO DATE for the *code* side. The host name is a Human answer
+> (2026-09-18, recorded as **HD-017**). DNS, TLS and the reverse proxy itself are
+> **not** done and are not in this repository's lane.
+> **Related:** `docs/integration/T-052.md` (the code change and its evidence),
+> `docs/design/salesos-host-contract.v1.md` (HD-014 scope), `HUMAN-DECISIONS.md` HD-014/HD-017.
+
+## 1. What the answer settles — and what it does not
+
+| Settled by "target host is `grants.salesos.se`" | Still open (must not be invented) |
+|---|---|
+| The service is reached by a **public hostname**, not by an internal-only sidecar address. | Who creates the DNS record, the certificate and the proxy (agent-infra lane). |
+| TLS is terminated **in front of** this process (a public hostname without TLS is not a plan). | Which proxy product, which host, which port mapping. |
+| The console is the public surface: `/` and `/v1/*` share one origin. | Whether `salesos-grants` writes to a SalesOS DB/CRM, and with which credentials (HD-014 Q2/Q3/Q4). |
+| The process must assume its `Host`/proxy headers come from untrusted clients. | Whether non-dry-run webhook dispatch is allowed in production (HD-014 Q5). |
+
+`INFRA-TARGET-HOST-VERIFY-001` is therefore **partly answered**: the name exists, the
+verification of DNS/TLS/proxy/runners does not. Nothing in this runbook was executed
+against the real host — this environment has no access to `salesos.se`.
+
+## 2. What this repository changed for it (T-052)
+
+| Change | Why the public host needs it |
+|---|---|
+| Response policy on **every** route: CSP (`default-src 'self'`, `script-src 'self'`, explicit `connect-src`, `frame-ancestors`), `nosniff`, `Referrer-Policy`, `Permissions-Policy`, and HSTS when the origin is https | A public page needs a policy that matches the console exactly: its own JS/CSS, one local image, the two Google font files, and same-origin `/v1/*` calls. Nothing else. |
+| `SALESOS_GRANTS_PUBLIC_HOST` / `SALESOS_GRANTS_PUBLIC_ORIGIN` | The browser's origin (`https://grants.salesos.se`) and the process's view (HTTP behind a proxy) differ; the policy has to describe the former. |
+| Defensive request parsing | **Measured defect:** one request with a malformed `Host` header (`Host: evil.test; x`) made `new URL()` throw outside the handler's `try/catch`, so no response was sent and the process exited with code 1 — a remote-triggerable crash on a public hostname. Now answered instead of fatal. |
+| `resolveStatic` tolerance | A broken percent escape (`/%zz`) returned 500; it is a client mistake and now returns 404. |
+
+## 3. Required configuration
+
+Recommended: **bind loopback and let the proxy on the same host be the only way in.** The
+default bind (`127.0.0.1:3000`) is already correct for that; `--host 0.0.0.0` is only
+needed when the proxy runs on another machine, and then the port must be firewalled.
+
+```ini
+# /etc/salesos-grants.env  (owned by the host, never committed)
+PORT=3111
+SALESOS_GRANTS_HOST=127.0.0.1
+SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se
+SALESOS_GRANTS_CORS_ORIGIN=https://grants.salesos.se
+SALESOS_GRANTS_API_KEY=<random 32+ bytes, from the host secret store>
+SALESOS_GRANTS_REQUEST_LOG=1
+# Webhook hardening, now that this process is reachable publicly:
+SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private
+SALESOS_GRANTS_WEBHOOK_HOSTS=<the internal receiver, if any>
+# Host-integration capabilities stay OFF until HD-014 is answered and reviewed:
+# SALESOS_GRANTS_HOST_ADAPTER_ENABLED / _RUNTIME_WRITES_ENABLED / _LIVE_DISPATCH_ENABLED unset
+```
+
+`SALESOS_GRANTS_API_KEY` is **required**, not optional, for this deployment: `/` and
+`/health` stay open, but every `/v1/*` route — including the write routes — is otherwise
+unauthenticated (unset ⇒ no check at all, HD-007). Without it, anyone who reaches
+`https://grants.salesos.se/v1/companies` can write to the runtime store.
+
+Since T-053 the console works with that key: it asks for it on first use (a key in
+`sessionStorage` by default, on the device only if the user ticks "remember"), sends it as an
+`x-api-key` header on every `/v1` call and never in a URL, and the report/calendar downloads fetch
+the file so the header follows. Distribute the key the same way you distribute the hostname, and
+remember it is a **shared deployment secret, not per-user login**: anyone holding it acts as the
+operator, and there is no per-person revocation. Per-user authentication is an open HD-014 item,
+not something this deployment invents.
+
+The write routes are still the local demo store (`data/runtime/state.json`, gitignored).
+That is intentional and bounded by the T-051 host-mode guards; it is not customer data.
+
+## 4. Proxy contract
+
+- Terminate TLS with a certificate for `grants.salesos.se`; redirect `http://` to `https://`.
+- Forward: `Host`, `X-Forwarded-Proto`, `X-Forwarded-For`, `X-Request-Id` (optional).
+- Do not rewrite the response headers: the CSP/HSTS values are computed by the process and
+  are correct for the public origin once `SALESOS_GRANTS_PUBLIC_HOST` is set.
+- Do not expose the sidecar port directly; firewall it to the proxy (or use the loopback bind).
+- Body limit is 1 MiB in-process; keep the proxy limit at or above it.
+
+## 5. Verification (run after the proxy is up)
+
+| Check | Command | Expected |
+|---|---|---|
+| TLS + HSTS | `curl -sI https://grants.salesos.se/health` | `200`, `strict-transport-security: max-age=31536000; includeSubDomains` |
+| Policy | `curl -sI https://grants.salesos.se/ \| grep -i content-security-policy` | `connect-src 'self' https://grants.salesos.se`, `frame-ancestors 'none'`, and **no** `unsafe-inline` anywhere (T-054) |
+| Origin awareness | `curl -s https://grants.salesos.se/health \| jq .publicOrigin` | `"https://grants.salesos.se"` |
+| API is not open | `curl -s -o /dev/null -w '%{http_code}' https://grants.salesos.se/v1/stats` | `401` |
+| Console works | open `https://grants.salesos.se/` in a browser | console renders, no CSP violations in the devtools console, matching + draft flows work; body text uses the design font (T-054 removed the inline block that used to override it) |
+| Key prompt works | open the console without a key, then enter it | an "Unlock the console" view appears (not the create-profile view), a wrong key says the server rejected it, the right key loads data; "Lock" in the nav clears it; "remember on this device" survives a reload |
+| Crash regression | `printf 'GET /health HTTP/1.1\r\nHost: evil.test; x\r\nConnection: close\r\n\r\n' \| nc grants.salesos.se 443` (or through the proxy) | any HTTP response; `systemctl status` still active afterwards |
+| Direct access blocked | `curl -s -m 3 http://<host-ip>:3111/health` from outside | connection refused/timeout |
+
+The last two are the checks specific to this slice: the first one would have killed the
+process before T-052, the second is what keeps the sidecar an implementation detail.
+
+## 6. Rollout / rollback
+
+1. Deploy the branch/PR build (`npm ci && npm run build`), start under systemd with the env file.
+2. Verify locally first: `curl -sI http://127.0.0.1:3111/health` → policy headers present,
+   `publicOrigin` = `https://grants.salesos.se`, `webhookIpPolicy` = `block-private`.
+3. Then point DNS/proxy at it and run section 5.
+4. Rollback: stop the service and remove the DNS record/proxy vhost — the previous state
+   (loopback-only sidecar) has no data migration to undo; the runtime store is local and
+   gitignored, and no grant data changed.
+
+## 7. Not covered here
+
+- Persistence/channel/CRM wiring and credentials (HD-014 Q2–Q4) — separate task once the
+  Human answers it; the T-051 adapter contract is the entry point.
+- Non-dry-run webhook dispatch permission (HD-014 Q5).
+- The e-mail/notification channel and any customer-data flow.
+- Anything in the agent-infra lane: DNS, certificates, proxy product, firewall, monitoring.

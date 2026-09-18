@@ -18,13 +18,17 @@ källunderlag. Kod och verifierbara tester väger alltid tyngre än dokumentatio
 | Aktiv sessionscheckpoint | [`../.cursor/EXECUTION_STATUS.md`](../.cursor/EXECUTION_STATUS.md) |
 | Produktens användning och publika yta | [`../README.md`](../README.md) |
 | Arkitektur | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
+| Driftsättning (publik värd `grants.salesos.se`) | [`deployment/public-host-grants-salesos-se.v1.md`](deployment/public-host-grants-salesos-se.v1.md) |
 | Datakontrakt | [`DATA-MODEL.md`](DATA-MODEL.md) |
 | Multi-agent-process | [`ai-development/MULTI_AGENT_WORKFLOW.md`](ai-development/MULTI_AGENT_WORKFLOW.md) |
 | **Status per Markdown-fil** | [`status/documentation-status.md`](status/documentation-status.md) |
 | **Öppna beslut** | [`status/decisions-required.md`](status/decisions-required.md) |
+| **Vad som väntar på ett Human-svar** | [`status/answers-needed-2026-09-18.md`](status/answers-needed-2026-09-18.md) |
 | **Optimeringsbacklog** | [`status/production-optimization-backlog.md`](status/production-optimization-backlog.md) |
 | **Teknisk skuld** | [`status/technical-debt.md`](status/technical-debt.md) |
 | **Optimeringsrapport** | [`status/optimization-progress.md`](status/optimization-progress.md) |
+| **Integrationsgräns (host)** | [`design/salesos-host-adapter.v1.md`](design/salesos-host-adapter.v1.md) |
+| **Integrationsartefakter per task** | [`integration/`](integration/) |
 
 ### Processbeslut 2026-09-11 (Human): fem register under `docs/status/`
 
@@ -56,7 +60,9 @@ Skapa inte ytterligare statusregister utan ett nytt uttryckligt processbeslut.
 
 | Dokument | Status |
 |---|---|
-| [`design/salesos-host-contract.v1.md`](design/salesos-host-contract.v1.md) | **CURRENT PROPOSAL** — underlag till öppna HD-014, ingen live integration |
+| [`design/salesos-host-contract.v1.md`](design/salesos-host-contract.v1.md) | **DECISION PACK** — underlag till HD-014 (DECIDED 2026-09-16, option B); beskriver lägen A/B/C |
+| [`design/salesos-host-adapter.v1.md`](design/salesos-host-adapter.v1.md) | **CURRENT CONTRACT** — implementerat i T-051 bakom flaggor som default är OFF; ingen live-koppling |
+| [`integration/T-051.md`](integration/T-051.md) | **INTEGRATION ARTIFACT** — T-051: filer, kontrakt, flaggor, tester, kända begränsningar, merge-ordning |
 
 ## Historical evidence — do not use as current status
 

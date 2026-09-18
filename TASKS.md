@@ -1,7 +1,9 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12 — T-047 added as DONE; no implementation task is READY.
+> **Reviewed:** 2026-09-18 — **T-055** answer sheet produced (everything awaiting a Human reply, with recommended defaults); **T-054** implemented (console style policy tightened, no `unsafe-inline`); **T-053** implemented (console access key for a key-protected deployment); **T-052** implemented (public host `grants.salesos.se`, HD-017); **T-051** implemented (HD-014 DECIDED ⇒ first executable step:
+> host adapter contract + capability flags, no live wiring); **T-032b** implemented (the code half of
+> the P1 outbound-webhook IP policy, default OFF); no other implementation task is READY.
 
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
@@ -48,17 +50,31 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
-| 1 | T-032 outbound webhook security | **P1** | BLOCKED | Needs HD-014 live-dispatch/host policy |
+| 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **DONE — awaiting Human answers** | Every open decision, operator action and admin item in one place with recommended defaults and a copy-paste template: `docs/status/answers-needed-2026-09-18.md`. The module-side backlog is empty; this is what unblocks the next slice. |
+| 0 | **T-054** drop `unsafe-inline` from the console's style policy | **P3** | **REVIEW (PR #17)** | The registered T-052/T-053 debt, now closed: styling moved to classes in `web/styles.css` (utilities + 21 width buckets for the two dynamic bars), `style-src 'self' https://fonts.googleapis.com`, and source invariants in `test/console-style-policy.test.mjs` so inline styling cannot creep back. Two documented rendering changes (`.boot` padding preserved; body font now the design font). Evidence: `docs/integration/T-054.md`. |
+| 0 | **T-053** console access key for a key-protected deployment | **P1** | **REVIEW (PR #17)** | The public deployment requires `SALESOS_GRANTS_API_KEY` (T-052 runbook §3), but the console sent no `x-api-key`: every `/v1/*` call 401ed, downloads were headerless anchors, and a 401 was presented as "create the first company profile". Now: unlock view (real form, key in `sessionStorage` by default, on disk only with consent, in-memory fallback), the key on every request and in no URL, downloads through `fetch`+blob, lock control, `apiKeyRequired` in `/health`. 10 tests + 6 mutation checks + a real end-to-end probe (`docs/integration/T-053.md`). |
+| 0 | **T-052** public host serving (`grants.salesos.se`) | **P1** | **REVIEW** | HD-017 DECIDED 2026-09-18. Response policy + `PUBLIC_HOST`/`PUBLIC_ORIGIN`, HSTS, defensive request parsing (fixes a measured remote crash on a malformed `Host` header). Runbook: `docs/deployment/public-host-grants-salesos-se.v1.md`. Infra-side DNS/TLS/proxy remains agent-infra's lane. |
+| 1 | T-032 outbound webhook security | **P1** | BLOCKED (deployment half) | The **code half is done as T-032b** (IP/metadata blocking behind `SALESOS_GRANTS_WEBHOOK_IP_POLICY`, default `off`). What remains is the deployment decision: switch it on, and name the internal hosts in `SALESOS_GRANTS_WEBHOOK_HOSTS`. Needs the host answer (`INFRA-TARGET-HOST-VERIFY-001`). |
 | 2 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
 | 3 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
 | 4 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 | 5 | (ev.) T-040 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
 | 6 | Expired catalog rows (HD-016) | — | DECIDED | HD-016 (2026-09-11): rows stay with honest closed wording; recurring rows are updated when the next round is published and source-dated. Per-row re-verification is the Human's fact gate (AGENTS.md §3.4) — no agent task remains. |
 | 7 | (ev. T-048) CLI smoke coverage for subcommands beyond `list`/`match` | **P3** | DONE (T-048) | Shipped 2026-09-12: `test/cli.test.mjs` covers all ten subcommands; `--days` validated; `--help` complete. |
+| 8 | **T-051** host adapter contract + capability flags | **P2** | **REVIEW** | HD-014 DECIDED 2026-09-16 with reservations that require the flag mechanism and a contract-first adapter. Implemented on `arena/01a0acb2-salesos-grants`; flags OFF by default; no live wiring. Awaiting Human merge review. |
 
-**Queue after T-047/T-048/T-049:** no implementation task is `READY`. Regional FI (ev. T-040) is
-gated by HD-015 Q2/Q3; T-032/T-014 require HD-014; T-018 requires T-014/real outcomes; T-016/T-017
-require product scope. The P3 test-coverage and dead-export backlog items are now closed.
+**Register note (2026-09-17):** T-050 was corrected from `IN_PROGRESS` to `DONE` on GitHub evidence
+(PR #15 merged 2026-09-16); the residual `IN_PROGRESS` row was stale, not work in flight.
+
+**Queue after T-051 + T-032b + T-052:** HD-014 is **DECIDED** (option B, 2026-09-16) but the reservations gate live
+wiring on `INFRA-TARGET-HOST-VERIFY-001`, so T-032 (webhook DNS/IP policy) and T-014 (host
+persistence/channel) need that host verification plus an explicit deployment answer before they can
+start; T-018 still needs T-014/real outcomes; T-016/T-017 need product scope; regional FI
+(ev. T-040) needs a fresh source sheet. T-051 delivered the reserved flag mechanism and the
+contract-first adapter boundary; T-032b delivered the outbound-webhook IP/metadata policy as inert
+code behind a default-OFF switch (no deployment assumption). Both are on `PR #17` (stacked: T-032b
+adds to `src/capabilities.ts` from T-051). The next unblocked work is the host verification
+(`INFRA-TARGET-HOST-VERIFY-001`), not more grants-module code.
 
 ---
 
@@ -115,7 +131,13 @@ require product scope. The P3 test-coverage and dead-export backlog items are no
 | T-047 | Count-noun agreement in copy | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P4: "om 1 dagar"/"1 dagar kvar"/"1 stängda engångsutlysningar"/"1 frågor" and their English equivalents agreed wrongly in number. `countNoun()` in `src/i18n.ts` now drives deadline notes, the briefing, next-actions, the freshness summary and the console banner; `test/plural.test.mjs` (5 cases). |
 | T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: `strategy`/`calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines". Help lists all ten subcommands, `--days` is validated (integer 1–3650) on `reminders`/`calendar`/`freshness`, and `test/cli.test.mjs` smoke-tests every subcommand incl. `server` boot and failure paths. |
 | T-049 | Dead-export cleanup | DONE | Arena | Human merge review | — | — | `arena/01a0930f-salesos-grants` | P3: removed the unreferenced `matchGrantAll` re-export (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`). Documented `lib/index.js` surface unchanged; internal `EMPTY` used by `persist.ts` stays. |
-| T-050 | Optional OpenCode Go client transport | IN_PROGRESS | OpenCode | Human merge review | — | — | `task/T-050-opencode-go-client` | P3: optional provider-only AI transport for host applications. `OpenCodeGoClient` in `src/ai/opencode-go.ts` with `complete()` method, exported from `lib/index.js`. No grant facts, no API change, no secrets. |
+| T-050 | Optional OpenCode Go client transport | DONE | OpenCode | Human merge review (merged) | — | — | **PR #15 merged** (`f8f81c3`, 2026-09-16T21:26:58Z) | P3: optional provider-only AI transport for host applications. `OpenCodeGoClient` in `src/ai/opencode-go.ts` with `complete()` method, exported from `lib/index.js`. No grant facts, no API change, no secrets. **Register corrected 2026-09-17 (Arena)** from GitHub evidence: the row still read `IN_PROGRESS` after the PR merged; the branch `task/T-050-opencode-go-client` is squash-orphaned and must not be merged (BL-018). |
+| T-055 | Human answer sheet for decision round 2026-09-18 | DONE | Arena | Human (answers the items) | — | — | **PR #17** · `arena/01a0acb2-salesos-grants` | Aggregates what still needs a Human reply: the HD-014 register contradiction, HD-014 Q1–Q5, the console auth model, the webhook IP-policy deployment choice plus internal allowlist, bind strategy, infra-lane ownership, BL-018 branch cleanup, BL-003/BL-014 GitHub admin, PR #17 merge, the T-054 font change, a possible source-sheet cycle and ecosystem access. Also lists what does **not** need an answer (HD-017, HD-016, T-032b/T-053/T-054). Per the repo's rules, nothing in it is decided by an agent. |
+| T-054 | Drop `unsafe-inline` from the console's style policy (T-052/T-053 debt) | REVIEW | Arena | Human merge review | T-052, T-053 | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P3 technical cleanup, debt closed.** 19 inline `style` attributes + one inline style block were the only reason `style-src` needed `'unsafe-inline'`. Now: utilities and 21 width buckets in `web/styles.css`, `widthClass()` in the console (5% quantisation on two 6px bars, both also shown as numbers), hero image and `.boot` padding moved into the stylesheet, cache-bust `v=4` shared by both assets, policy `style-src 'self' https://fonts.googleapis.com`. 6 tests + 7 mutation checks; two rendering changes documented rather than hidden (`.boot` unchanged, body font now the design font). |
+| T-053 | Console access key for a key-protected deployment | REVIEW | Arena | Human merge review | T-052 | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P1.** With `SALESOS_GRANTS_API_KEY` set the console was unusable: no `x-api-key` anywhere, headerless `/v1/report` and `calendar.ics` anchors, and a 401 rendered as the misleading "create the first company profile" view. Now: `web/app.js` key store (tab by default, disk only on consent, memory fallback), unlock view as a real form, `authHeaders()` on every request, downloads via `fetch`+blob, lock control, sv/en strings; `/health.apiKeyRequired` (boolean, never the key). An access key is a shared deployment secret, **not** per-user auth — recorded, not glossed over. Evidence: `docs/integration/T-053.md`. |
+| T-052 | Public host serving (`grants.salesos.se`): response policy, proxy contract, remote-crash fix | REVIEW | Arena | Human merge review | — | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P1, triggered by the Human host answer (HD-017).** Every response now carries one CSP + companion headers (`nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS when https), derived from the console's real needs; new `SALESOS_GRANTS_PUBLIC_HOST`/`_PUBLIC_ORIGIN`/`_FRAME_ANCESTORS`/`_HSTS`; `/health.publicOrigin`. **Defect fixed:** a malformed `Host` header threw outside the handler's try/catch — measured as a process exit (code 1) and a hung client; now answered (`400`/`200`) with the process alive. `/%zz` was `500` → now `404`. 12 tests, 7 mutation checks, live probes; no dependency, no schema change. |
+| T-032b | Outbound webhook IP/metadata policy (code half of T-032) | REVIEW | Arena | Human merge review | T-041 | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P1 security, shipped inert.** `src/engine/webhook-policy.ts` classifies the resolved address (loopback, RFC1918, link-local incl. metadata `169.254.169.254`, CGNAT, ULA, multicast, reserved/documentation/benchmarking, and IPv4 hidden in IPv6 via IPv4-mapped/NAT64/6to4) and refuses blocked targets at `POST /v1/webhooks` (400 with the reason) **and** before every dispatch send (no request is attempted; refused hooks are reported as `blocked: …`). Switch: `SALESOS_GRANTS_WEBHOOK_IP_POLICY` = `off` (default, byte-identical behaviour, no DNS query) \| `block-private`; an unrecognised value stays `off` and is reported in `/health`. `SALESOS_GRANTS_WEBHOOK_HOSTS` is the explicit exemption list. 13 tests + 4 mutation checks; no dependency, no schema change. DNS pinning is not implemented (documented limitation). |
+| T-051 | Host adapter boundary + capability flags | REVIEW | Arena | Human merge review | — | — | **PR #17** · `arena/01a0acb2-salesos-grants` | **P2, first executable step of HD-014 (B).** `src/capabilities.ts` (the reserved `SALESOS_GRANTS_*_ENABLED` flags, all default OFF, strict/fail-closed), `src/host/contract.ts` (typed v1 descriptor + deterministic digest + compatibility rule), `src/host/adapter.ts` (stateless `SalesOSGrantEnginePort`: match/draft/reminders/completeness/aid/strategy), `GET /v1/contract`, `/health` flag reporting, host-mode guards (403 for local demo writes / real dispatch unless explicitly enabled), `cli host-contract [--verify] [--json]`. No live wiring, no migration, no secrets, no grant facts. 240 tests green in four timezones + live probe. |
 
 ---
 
@@ -303,9 +325,26 @@ require product scope. The P3 test-coverage and dead-export backlog items are no
 
 ### T-032 — Outbound webhook security and idempotency
 
-- **State:** BLOCKED by HD-014.
+- **State:** BLOCKED by HD-014 (deployment half only — see T-032b).
 - **Scope after Human policy:** URL/scheme/host policy, request timeout, network retry semantics,
   stable idempotency key and duplicate-send protection. No live external target or secret in tests.
+
+### T-032b — Outbound webhook IP/metadata policy (the code half of T-032)
+
+- **State:** REVIEW (PR #17). Selected 2026-09-17 under "kör resterande utveckling".
+- **Why it is not T-032:** D-03 (`docs/status/decisions-required.md`) decided the *host* allowlist
+  (T-041, done) and deferred IP-range blocking until the deployment model is known. This task ships
+  that classifier and its enforcement as **inert code behind a default-OFF switch**, so the security
+  gap is closed the moment an operator flips `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` —
+  with no behaviour change for every deployment that has not made the host decision yet.
+- **Scope:** `src/engine/webhook-policy.ts` (pure `classifyAddress`, injectable-resolver
+  `checkWebhookTarget`, fail-closed on DNS error), switch vocabulary in `src/capabilities.ts`
+  (same flag mechanism, reported in `/health` and by `invalidCapabilityValues()`), enforcement at
+  `POST /v1/webhooks` (refuse before storing) and in `fireDispatch` via a guard (refused target is
+  never contacted; result carries `blocked: <reason>`). No dependency, no schema change, no live
+  target in tests. DNS pinning deliberately not implemented (documented limitation).
+- **Evidence:** `test/webhook-policy.test.mjs` (13 tests), 253/253 ×4 TZ, ci-local 6/6, live probes
+  (policy off ⇒ 201 as before; on ⇒ metadata/loopback 400 with reason; typo ⇒ policy off + reported).
 
 ### T-033 — Complete optional catalog-block validation
 

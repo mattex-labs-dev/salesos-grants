@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,620;9..144,700&family=Outfit:wght@380;500;650&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=3">
-  <style>
-    html,body{margin:0;background:#f3eee3;color:#1c1914;font-family:system-ui,sans-serif}
-    .boot{padding:2rem;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:#5c574c}
-  </style>
+  <link rel="stylesheet" href="/styles.css?v=4">
+  <!-- No inline style block and no inline event handlers: the response policy
+       serves style-src 'self' https://fonts.googleapis.com (no 'unsafe-inline'),
+       and test/console-style-policy.test.mjs fails if that changes. The boot
+       placeholder is styled by .boot in styles.css. -->
 </head>
 <body>
   <div id="app"><div class="boot">SalesOS Grants · laddar konsolen…</div></div>
-  <script src="/app.js?v=3"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

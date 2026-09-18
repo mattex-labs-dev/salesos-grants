@@ -5,9 +5,17 @@
 
 ## Status
 - **DECIDED** (2026-09-16) — Human selected option B (open with scope from existing proposal). Scope taken directly from `docs/design/salesos-host-contract.v1.md`: how `salesos-grants` connects to real SalesOS host / CRM / DB / webhook / customer-data flow. No new domain names, vendors, or production wiring invented.
-- **Status:** OPEN with explicit scope — implementation NOT started; reservations and infra verification must complete before any live wiring.
+- **Status:** OPEN with explicit scope — **first implementation step done (T-051, 2026-09-17): the
+  reserved capability flags now exist and the contract-first host adapter boundary is implemented
+  and tested** (`docs/design/salesos-host-adapter.v1.md`). Live wiring is still NOT started:
+  `INFRA-TARGET-HOST-VERIFY-001` and a PR-approved review must complete first.
 - **Reservations required before start:** feature flags (`SALESOS_GRANTS_*_ENABLED`) OFF by default; migration reservation if DB adapter needed; feature-flag infrastructure not yet present in repo (see archive docs) — must be reserved/created before implementation.
 - **Precondition sequence:** `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) → reserve migrations/flags → PR-approved review → then any live wiring.
+- **2026-09-18 — partly answered by the Human:** the target host is **`grants.salesos.se`** (HD-017).
+  That settles *where* the service is reached (public hostname, TLS terminated in front of the
+  process) and it allowed the code-side work in T-052 (response policy, public-origin config, and a
+  remote-crash fix). It does **not** answer HD-014's persistence/credentials/live-dispatch questions,
+  and the infra-side verification (DNS, certificate, proxy, firewall) is still agent-infra's lane.
 - **Control rule:** No direct merge to `main`; all work stays on task branch; no product domain logic moved into infra; no shared domain DB.
 - **Evidence:** design doc dated 2026-09-07, reviewed 2026-09-11 (`UP TO DATE` / `current proposal`). No code/data changes made for this decision — only documentation update in `STATUS.md` and this note.
 
@@ -40,6 +48,15 @@
 - Whether `salesos-grants` should write to SalesOS DB or stay standalone sidecar.
 - Data-residency / legal-source licensing choices.
 - Whether `HD-014` resolves as CLOSED (standalone) or DECIDED (integration path).
+
+## Implementation log
+- **2026-09-17 — T-051 (Arena, `arena/01a0acb2-salesos-grants`):** implemented the two reserved
+  items that needed no host: the `SALESOS_GRANTS_*_ENABLED` flag mechanism
+  (`src/capabilities.ts`, all default OFF, strict and fail-closed) and the stateless host adapter
+  contract/port (`src/host/*`, `GET /v1/contract`, `cli host-contract --verify`). Host-mode guards
+  refuse local demo writes and real dispatch unless explicitly enabled. No live wiring, no
+  migration, no secrets, no `data/grants/**` change; 240 tests green in four timezones. Remaining
+  gate: `INFRA-TARGET-HOST-VERIFY-001` + PR review, then T-014/T-032 can be scoped.
 
 ## Recommended next operator action
 - Human decides: keep blocked (`keep_waiting`) or open (`DECIDED`) with explicit scope.

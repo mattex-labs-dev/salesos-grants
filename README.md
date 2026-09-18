@@ -63,6 +63,7 @@ node lib/cli.js strategy data/companies/example-sme.json --lang sv --out strateg
 node lib/cli.js reminders --days 14
 node lib/cli.js calendar --days 14 --out deadlines.ics
 node lib/cli.js freshness --days 90      # katalogposter att verifiera om
+node lib/cli.js host-contract --verify   # värdkontrakt + kapacitetsflaggor (T-051)
 ```
 
 Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bindande för testsviten), `nordic-spark` (komplett SMF-profil), `vastkust-industri` (större bolag).
@@ -134,10 +135,47 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 - Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll).
 - Mätvärden (T-046): `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Etiketterna är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`) och kan därför aldrig innehålla kund-id. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
 - Katalogomladdning (T-045): `data/grants/*.json` läses om när filerna ändras (mtime+storlek, kontrollintervall `SALESOS_GRANTS_CATALOG_REFRESH_MS`, standard 2000 ms, `0` = lås katalogen till starttillfället). En redigering som **inte** klarar valideringen behåller förra fungerande katalog och syns som `catalogState: error` i `/health` — tjänsten går aldrig ner av en redigering.
+- Utgående webhook-IP-policy (T-032b): sätt `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` för att neka prenumerationer vars värd löser ut i loopback, RFC1918, länk-lokal (inkl. molnmetadata `169.254.169.254`), CGNAT, ULA, multicast eller reserverade/documentation-nät — kontrollerat både när prenumerationen skapas (`400` med orsak) och före varje utskick (den blockerade värdadressen kontaktas aldrig). `off` (standard) är exakt dagens beteende och gör ingen DNS-fråga. En värd som uttryckligen står i `SALESOS_GRANTS_WEBHOOK_HOSTS` är undantagen — den har operatören pekat ut med avsikt. Ett okänt värde lämnar policyn av och rapporteras i `/health`.
 - Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
+- Publik värd (T-052): sätt `SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se` (eller `SALESOS_GRANTS_PUBLIC_ORIGIN=https://grants.salesos.se`) så beskriver svarspolicyn den publika adressen även när processen själv ser HTTP bakom en proxy. Varje svar får då en CSP (`script-src 'self'`, `style-src 'self' https://fonts.googleapis.com` — **ingen** `unsafe-inline` sedan T-054, `connect-src 'self' <origin>`, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` och — när ursprunget är https — HSTS (`SALESOS_GRANTS_HSTS=off` stänger av, `SALESOS_GRANTS_FRAME_ANCESTORS` ändrar inbäddning). `/health` rapporterar `publicOrigin`. Driftsättning för `grants.salesos.se`: [`docs/deployment/public-host-grants-salesos-se.v1.md`](docs/deployment/public-host-grants-salesos-se.v1.md).
 - CORS: `Access-Control-Allow-Origin: *` som standard; sätt `SALESOS_GRANTS_CORS_ORIGIN=https://din-domän` i produktion.
+- Konsolen med API-nyckel (T-053): när `SALESOS_GRANTS_API_KEY` är satt visar konsolen en **upplåsningsvy** i stället för att varje anrop ska 401:a. Nyckeln sparas i flikens `sessionStorage` som standard och på enheten (`localStorage`) bara om du kryssar i "Kom ihåg på den här enheten"; fungerar även när webbläsarlagring är blockerad (minnesfallback). Den skickas alltid som `x-api-key`-huvud, aldrig i en URL, och rapport-/kalenderhämtningarna går nu via `fetch` så att huvudet följer med. En nyckel är en **delad driftshemlighet, inte per-användaridentitet** — det är HD-007:s modell; riktig autentisering är ett eget beslut.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
-- Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`). Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0`, `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
+- Värdkontrakt (T-051): `GET /v1/contract` returnerar den typade beskrivningen, digest och de effektiva kapacitetsflaggorna; `/health` rapporterar `hostMode`, `capabilities`, `capabilityEnvVars` samt `invalidCapabilityValues` (en felstavad flagga syns i stället för att tigas bort). Fel som bär en typad kod får `code` (och i förekommande fall `capability`/`envVar`) i svarskroppen; äldre fel behåller sin `{ "error": ... }`-form.
+- Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`) — rekommenderat även i produktion, med proxyn på samma värd. Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0` **endast** om proxyn kör på en annan maskin, och brandvägga då porten; `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
+
+### Värdintegration (T-051 / HD-014 option B)
+
+`salesos-grants` kan bäddas in i en värdprodukt (SalesOS, PropertyX, LegalOS) på två sätt, med
+**samma svar** (djuptestat i `test/host-adapter.test.mjs`): in-process via den stateless porten
+`createHostAdapter()`, eller via sidotjänstens `POST /v1/match` med `company` i bodyn. Porten
+läser aldrig `data/runtime/state.json`, skriver inget och härleder aldrig ett saknat faktum.
+
+Allt värdriktat är reserverat bakom flaggor som är **av** som standard (`src/capabilities.ts` är
+den enda flaggmekanismen; endast `1`/`true`/`yes` slår på en flagga, allt annat lämnar den av):
+
+| Flagga | Standard | Effekt när den är på |
+|---|---|---|
+| `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` | av | porten kan skapas; host-läget aktiveras |
+| `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` | av | lokala demoskrivningar (`/v1/companies*`, `/v1/applications*`, `/v1/webhooks*`) tillåts i host-läge |
+| `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | av | `POST /v1/reminders/dispatch { "dryRun": false }` skickar på riktigt i host-läge |
+
+I host-läge svarar den lokala skrivytan `403` med `code: CAPABILITY_DISABLED` och namnet på den
+variabel som saknas — det är regeln som hindrar sidotjänsten från att bli en tyst andra-CRM.
+Förhandsvisningar och läsningar påverkas inte. Utan flaggor är beteendet oförändrat fristående.
+
+```bash
+node lib/cli.js host-contract            # kontrakt, digest och effektiva flaggor
+node lib/cli.js host-contract --verify   # efterinstallationskontroll (exit != 0 vid fel)
+node lib/cli.js host-contract --json     # maskinläsbart, för värdenens CI
+curl -s localhost:3000/v1/contract       # samma beskrivning över HTTP
+```
+
+Kontraktet är versionerat (`salesos-grants.host-adapter` v1.0.0) med ett deterministiskt
+SHA-256-digest och regeln *samma major, värdfamiljens minor ≤ tjänstens minor*. Fullständig
+specifikation, datagräns och ändringsregler: [`docs/design/salesos-host-adapter.v1.md`](docs/design/salesos-host-adapter.v1.md).
+Live-koppling mot CRM/databas är fortfarande **inte** gjord — den väntar på
+`INFRA-TARGET-HOST-VERIFY-001` och granskad merge (HD-014).
 
 ### Lokal runtime-state (T-031)
 

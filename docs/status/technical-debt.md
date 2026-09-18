@@ -1,7 +1,7 @@
 # Technical debt — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-12
+> **Reviewed:** 2026-09-17
 
 Only debt that **creates bugs, slows development, reduces reliability or increases risk**
 is recorded. Cosmetic debt is not listed; it loses to product value by definition.
@@ -19,10 +19,16 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 ## 2. `data/runtime` is a local file store, not an integration *(design debt, accepted)*
 
 - **What:** profiles, applications and webhooks live in a locked JSON file
-  (`src/persist.ts`), which is explicitly **not** the SalesOS/CRM system of record (HD-014).
+  (`src/persist.ts`), which is explicitly **not** the SalesOS/CRM system of record.
 - **Cost:** no multi-instance deployment, no querying, no audit trail beyond a single `.bak`.
-- **Why accepted:** deliberate — the host contract is undecided, and a file store keeps the
-  module dependency-free. Revisit only with HD-014.
+- **Why accepted:** deliberate — a file store keeps the module dependency-free, and HD-014 option B
+  keeps SalesOS as the system of record.
+- **Updated 2026-09-17 (T-051):** HD-014 is DECIDED, and the host-facing path no longer goes
+  through this file at all — `src/host/adapter.ts` is stateless and takes host-owned rows, so the
+  risk of the file store leaking into an integration is now bounded by the host-mode guards
+  (`SALESOS_GRANTS_RUNTIME_WRITES_ENABLED`, default OFF) rather than by convention. The store
+  itself is unchanged and still demo-only; replacing it remains a host-side decision, not a task in
+  this repository.
 
 ## 3. Catalog reload without a restart *(resolved — T-045, 2026-09-11)*
 
@@ -73,3 +79,33 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - Bilingual `{ sv, en }` content: duplication by design, not an abstraction failure.
 - Deterministic "agents" (no LLM runtime): deliberate; the brief warns against agents where a
   deterministic workflow is more reliable.
+
+## T-032b limitation — no DNS pinning (accepted, 2026-09-17)
+
+The outbound-webhook IP policy (`src/engine/webhook-policy.ts`) resolves the host and then lets
+`fetch()` resolve it again when it connects. A DNS-rebinding target could therefore pass the check
+and connect to a different address; `fetch()` exposes no portable lookup hook, so pinning the
+resolved address is not implemented. The window is narrow (single short-lived send per hook, both
+checks seconds apart) and the policy is off by default; it is recorded here as a known limitation
+of T-032b rather than claimed as fully mitigated. Revisit if Node gains a stable per-request
+dispatcher/lookup option (Undici `dispatcher` with a pinned lookup is the likely route).
+
+## ~~T-052 debt — `style-src 'unsafe-inline'` in the console~~ **RESOLVED in T-054 (2026-09-18)**
+
+The 19 inline `style` attributes and the inline style block that forced `'unsafe-inline'` into
+`style-src` are gone: styling lives in `web/styles.css` (utility classes plus 21 width buckets for
+the two dynamic bars) and the directive is now `style-src 'self' https://fonts.googleapis.com`.
+`test/console-style-policy.test.mjs` asserts the markup side, so a `style` attribute, an inline style
+block or an inline event handler coming back fails the suite instead of silently breaking the console
+under the policy. Evidence: `docs/integration/T-054.md`.
+
+## T-053 debt — one shared deployment key, held by the browser (accepted, 2026-09-18)
+
+The console can now present `SALESOS_GRANTS_API_KEY`, which means the shared secret lives in the
+browser (tab storage by default, device storage with consent) for as long as the operator uses the
+console. The tradeoffs, stated rather than implied: the key is bearer-only (no per-user identity,
+no audit trail of *who* did a write, no revocation short of rotating it for everyone), and a
+compromised browser profile exposes it. The mitigations that exist: header-only transport (never a
+URL), same-origin `connect-src`, and a CSP with `script-src 'self'` and no inline/eval, so the XSS
+surface for stealing it is small. The honest fix is real authentication (per-user session, audit,
+revocation) — an HD-014/platform decision that this slice deliberately did not invent.

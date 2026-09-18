@@ -151,9 +151,43 @@ test('T-048: a non-integer --days fails loudly on reminders/calendar/freshness',
 test('T-048: help lists every implemented subcommand', async () => {
   const { code, stdout } = await run(['help']);
   assert.equal(code, 0);
-  for (const cmd of ['list', 'show', 'match', 'draft', 'briefing', 'strategy', 'reminders', 'calendar', 'freshness', 'server']) {
+  for (const cmd of ['list', 'show', 'match', 'draft', 'briefing', 'strategy', 'reminders', 'calendar', 'freshness', 'host-contract', 'server']) {
     assert.ok(stdout.includes(cmd), `help must document '${cmd}'`);
   }
+});
+
+test('T-051: host-contract prints the versioned contract and its flags', async () => {
+  const plain = await run(['host-contract']);
+  assert.equal(plain.code, 0);
+  assert.match(plain.stdout, /salesos-grants\.host-adapter v\d+\.\d+\.\d+/);
+  assert.match(plain.stdout, /digest {6}sha256:[0-9a-f]{64}/);
+  assert.match(plain.stdout, /operations {2}match, draft, reminders, completeness, aid, strategy/);
+  // Every flag is visible, off, with the variable an operator has to set.
+  for (const envVar of ['SALESOS_GRANTS_HOST_ADAPTER_ENABLED', 'SALESOS_GRANTS_RUNTIME_WRITES_ENABLED', 'SALESOS_GRANTS_LIVE_DISPATCH_ENABLED']) {
+    assert.ok(plain.stdout.includes(envVar), `must report ${envVar}`);
+  }
+  assert.match(plain.stdout, /off {2}SALESOS_GRANTS_HOST_ADAPTER_ENABLED/);
+
+  // --verify: the post-install assertion. With the flag off the adapter check is
+  // a reported skip (never a failure); enabled, it proves byte-stable output.
+  const off = await run(['host-contract', '--verify']);
+  assert.equal(off.code, 0);
+  assert.match(off.stdout, /PASS\s+digest-stable/);
+  assert.match(off.stdout, /PASS\s+version-guard/);
+  assert.match(off.stdout, /PASS\s+catalog/);
+  assert.match(off.stdout, /SKIP\s+adapter/);
+
+  const on = await run(['host-contract', '--verify'], { SALESOS_GRANTS_HOST_ADAPTER_ENABLED: '1' });
+  assert.equal(on.code, 0);
+  assert.match(on.stdout, /PASS\s+adapter\s+example-sme: deterministic match/);
+  assert.equal(/\bFAIL\b/.test(on.stdout), false);
+
+  const json = await run(['host-contract', '--json']);
+  assert.equal(json.code, 0);
+  const parsed = JSON.parse(json.stdout);
+  assert.equal(parsed.contractId, 'salesos-grants.host-adapter');
+  assert.equal(parsed.capabilities.length, 3);
+  assert.equal(parsed.capabilities.every((c) => c.enabled === false), true);
 });
 
 test('T-048: the server subcommand boots and answers /health', async () => {

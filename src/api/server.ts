@@ -41,7 +41,19 @@ import {
 } from '../persist';
 import { resolveStatic, sendFile } from './static';
 import { createMetrics, routeLabel } from './metrics';
-import { validateProfileShape } from '../profile';
+import { requireProfileIdentity, validateProfileShape } from '../profile';
+import {
+  Capabilities,
+  assertCapability,
+  describeCapabilities,
+  describeWebhookIpPolicy,
+  invalidCapabilityValues,
+  isHostMode,
+  resolveCapabilities,
+  resolveWebhookIpPolicy,
+} from '../capabilities';
+import { buildHostContractDescriptor, contractDigest } from '../host/contract';
+import { WebhookResolver, checkWebhookTarget } from '../engine/webhook-policy';
 
 export interface ServerOptions {
   port?: number;
@@ -52,6 +64,42 @@ export interface ServerOptions {
   apiKey?: string;
   /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
   maxBodyBytes?: number;
+  /**
+   * Capability flags for the host-integration guards (T-051). Defaults to the
+   * environment, where every flag is OFF; an explicit field wins. Read once at
+   * `createServer` time, like the rest of the server config.
+   */
+  capabilities?: Partial<Capabilities>;
+  /**
+   * Public hostname this instance is served under (T-052), e.g.
+   * `grants.salesos.se`. Env: `SALESOS_GRANTS_PUBLIC_HOST`. Used to derive the
+   * `connect-src` origin in the response policy without trusting a forwarded
+   * header; unset means the origin is derived from the request (forwarded host
+   * and proto). Never trusted for authorization — only for the browser policy.
+   */
+  publicHost?: string;
+  /**
+   * Public origin, scheme included (T-052), e.g. `https://grants.salesos.se`.
+   * Env: `SALESOS_GRANTS_PUBLIC_ORIGIN`. Wins over `publicHost` when both are set.
+   */
+  publicOrigin?: string;
+  /**
+   * `frame-ancestors` value (T-052). Env: `SALESOS_GRANTS_FRAME_ANCESTORS`,
+   * default `'none'` (the console is not embedded anywhere).
+   */
+  frameAncestors?: string;
+  /**
+   * `Strict-Transport-Security` value (T-052). Env: `SALESOS_GRANTS_HSTS`;
+   * default a one-year policy with `includeSubDomains`. Set `off` to omit the
+   * header (e.g. when TLS is not terminated in front of this process).
+   */
+  hsts?: string;
+  /**
+   * DNS resolver used by the outbound-webhook IP policy (T-032b). Defaults to
+   * the system resolver (`dns.promises.lookup`); tests inject a stub so the
+   * policy can be exercised without network access.
+   */
+  webhookResolver?: WebhookResolver;
 }
 
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
@@ -103,6 +151,41 @@ export interface ResolvedServerConfig {
    * from inside the network (T-032/D-03).
    */
   webhookHosts?: string[];
+  /** Public hostname for the browser policy (T-052); see `ServerOptions.publicHost`. */
+  publicHost?: string;
+  /** Public origin for the browser policy (T-052); see `ServerOptions.publicOrigin`. */
+  publicOrigin?: string;
+  /** `frame-ancestors` value (T-052). Default `'none'`. */
+  frameAncestors: string;
+  /** `Strict-Transport-Security` value (T-052); `undefined` means the header is omitted. */
+  hsts?: string;
+}
+
+/** Default HSTS value (T-052). */
+export const DEFAULT_HSTS = 'max-age=31536000; includeSubDomains';
+
+/**
+ * Normalise an operator-supplied hostname (T-052).
+ *
+ * The value ends up in a response header, so anything that is not a plain
+ * hostname is rejected rather than escaped: `evil.test; script-src *` must never
+ * reach `Content-Security-Policy`.
+ */
+export function normalisePublicHost(value: string | undefined): string | undefined {
+  const raw = (value ?? '').trim();
+  if (!raw) return undefined;
+  const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
+  return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host) ? host : undefined;
+}
+
+/** Normalise an operator-supplied origin to `<scheme>://<host>` (T-052). */
+export function normalisePublicOrigin(value: string | undefined): string | undefined {
+  const raw = (value ?? '').trim();
+  if (!raw) return undefined;
+  const match = /^(https?):\/\/([^/?#\s]+)\/?$/i.exec(raw);
+  if (!match) return undefined;
+  const host = normalisePublicHost(match[2]);
+  return host ? `${match[1].toLowerCase()}://${host}` : undefined;
 }
 
 /** Resolve effective server config: explicit options win, then env, then safe defaults. */
@@ -113,12 +196,106 @@ export function resolveServerConfig(options: ServerOptions = {}): ResolvedServer
   const hosts = hostsRaw
     ? hostsRaw.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
     : undefined;
+  const publicHost = normalisePublicHost(options.publicHost ?? process.env.SALESOS_GRANTS_PUBLIC_HOST);
+  const publicOrigin = normalisePublicOrigin(options.publicOrigin ?? process.env.SALESOS_GRANTS_PUBLIC_ORIGIN);
+  const frameAncestorsRaw = (options.frameAncestors ?? process.env.SALESOS_GRANTS_FRAME_ANCESTORS ?? '').trim();
+  const hstsRaw = (options.hsts ?? process.env.SALESOS_GRANTS_HSTS ?? DEFAULT_HSTS).trim();
   return {
     corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
     apiKey: apiKeyRaw ? apiKeyRaw : undefined,
     maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
     webhookHosts: hosts && hosts.length ? hosts : undefined,
+    publicHost,
+    publicOrigin,
+    frameAncestors: frameAncestorsRaw || "'none'",
+    hsts: hstsRaw.toLowerCase() === 'off' ? undefined : hstsRaw,
   };
+}
+
+/**
+ * The public origin this instance is served under, when an operator has stated it
+ * (T-052). `SALESOS_GRANTS_PUBLIC_ORIGIN` wins; `SALESOS_GRANTS_PUBLIC_HOST` gets a
+ * scheme inferred (https for anything that is not loopback, because a named host
+ * is by definition reached through the deployment's TLS front end). `undefined`
+ * means "derive it from the request instead".
+ */
+export function configuredPublicOrigin(cfg: ResolvedServerConfig): string | undefined {
+  if (cfg.publicOrigin) return cfg.publicOrigin;
+  if (!cfg.publicHost) return undefined;
+  const loopback = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(cfg.publicHost);
+  return `${loopback ? 'http' : 'https'}://${cfg.publicHost}`;
+}
+
+function firstHeader(value: string | string[] | undefined): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === undefined ? undefined : raw;
+}
+
+/** The origin the *browser* used, from the proxy headers when present (T-052). */
+function requestOrigin(req: http.IncomingMessage, cfg: ResolvedServerConfig): string | undefined {
+  const forwardedProto = firstHeader(req.headers['x-forwarded-proto'])?.trim().toLowerCase();
+  const proto = forwardedProto && /^https?$/.test(forwardedProto)
+    ? forwardedProto
+    : (req.socket as { encrypted?: boolean }).encrypted
+      ? 'https'
+      : 'http';
+  // Take the first value that normalises: a proxy header that is missing or
+  // unparseable falls back to `Host` instead of dropping the origin entirely.
+  const host =
+    normalisePublicHost(firstHeader(req.headers['x-forwarded-host'])) ??
+    normalisePublicHost(firstHeader(req.headers.host));
+  return host ? `${proto}://${host}` : undefined;
+}
+
+/**
+ * Response headers every deployment gets (T-052).
+ *
+ * The console is a static, same-origin application: it loads its own JS/CSS, one
+ * local image, the two Google font files referenced by `web/index.html`, and it
+ * talks to `/v1/*` on the same origin. Nothing else is needed, so the policy
+ * allows nothing else — an injected script has nowhere to send data, and no
+ * external host can be reached from the page.
+ *
+ * `connect-src` names the origin explicitly as well as `'self'`, so the policy
+ * still describes the deployment correctly when the browser's origin is the
+ * public host behind a TLS-terminating proxy while the process sees plain HTTP.
+ * The origin comes from configuration when the operator stated it, otherwise
+ * from `X-Forwarded-Proto`/`Host` — values that end up in a header are
+ * normalised and rejected if they are not a plain hostname.
+ *
+ * `style-src` carries **no** `'unsafe-inline'` (T-054): the console has no
+ * inline `style` attributes, no inline style block and no inline event
+ * handlers — every rule lives in `web/styles.css`, which is why the policy can
+ * be strict. `test/console-style-policy.test.mjs` fails if markup-level styling
+ * comes back, so the policy and the markup cannot drift apart silently.
+ */
+export function securityHeaders(cfg: ResolvedServerConfig, req: http.IncomingMessage): Record<string, string> {
+  const origin = configuredPublicOrigin(cfg) ?? requestOrigin(req, cfg);
+  const headers: Record<string, string> = {
+    'Content-Security-Policy': [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com data:",
+      "img-src 'self' data:",
+      `connect-src ${origin ? `'self' ${origin}` : "'self'"}`,
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      `frame-ancestors ${cfg.frameAncestors}`,
+    ].join('; '),
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=(), usb=()',
+  };
+  // `X-Frame-Options` is the legacy companion of `frame-ancestors`; sending DENY
+  // while an operator has allowed an ancestor would contradict itself, so the
+  // legacy header only goes out for the default deny-all policy.
+  if (cfg.frameAncestors === "'none'") headers['X-Frame-Options'] = 'DENY';
+  // HSTS is meaningless — and misleading — on a plain-HTTP response, so it is
+  // sent only when the effective origin is https.
+  if (cfg.hsts && origin?.startsWith('https://')) headers['Strict-Transport-Security'] = cfg.hsts;
+  return headers;
 }
 
 /** True when the host may be used as a webhook target under the current policy. */
@@ -204,18 +381,17 @@ function asObjectBody<T>(input: unknown): T {
   return input as T;
 }
 
-/** Validate an inline company profile the same way the engine expects it (T-005 approach). */
+/**
+ * Validate an inline company profile the same way the engine expects it
+ * (T-005 approach). Identity + shape rules live in `src/profile.ts`, shared with
+ * the host adapter port (T-051) so the two boundaries cannot drift.
+ */
 function requireProfile(input: unknown): CompanyProfile {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw Object.assign(new Error('body must contain a company profile object with id, name and country'), { status: 400 });
   }
-  const c = input as CompanyProfile;
-  if (typeof c.id !== 'string' || c.id === '' || typeof c.name !== 'string' || c.name === '' || typeof c.country !== 'string' || c.country === '') {
-    throw Object.assign(new Error('company profile requires non-empty string id, name and country'), { status: 400 });
-  }
   // T-040: a mistyped figure would silently degrade to `unknown` in every rule.
-  validateProfileShape(c);
-  return c;
+  return requireProfileIdentity(input);
 }
 
 function parseLang(url: URL): Lang {
@@ -307,6 +483,50 @@ export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
   const cors = corsHeaders(cfg);
   const metrics = createMetrics();
+  // Capability flags (T-051) are read once, like the rest of the server config.
+  const capabilities: Capabilities = { ...resolveCapabilities(), ...(options.capabilities ?? {}) };
+  const capabilityReport = describeCapabilities();
+  const capabilityProblems = invalidCapabilityValues();
+  const hostMode = isHostMode(capabilities);
+  // Outbound-webhook IP policy (T-032b). Default `off` = the behaviour this
+  // service had before the policy existed; enabling it is an operator decision.
+  const webhookIpPolicy = resolveWebhookIpPolicy();
+
+  /**
+   * Target guard shared by subscription (`POST /v1/webhooks`) and dispatch: one
+   * implementation, so a host cannot be refused at one point and contacted at
+   * the other. An explicitly allow-listed host (`SALESOS_GRANTS_WEBHOOK_HOSTS`)
+   * is exempt — the operator named it on purpose.
+   */
+  async function guardWebhookTarget(url: string): Promise<{ allowed: true } | { allowed: false; reason: string }> {
+    const check = await checkWebhookTarget(url, {
+      policy: webhookIpPolicy,
+      allowlist: cfg.webhookHosts,
+      resolver: options.webhookResolver,
+    });
+    return check.allowed ? { allowed: true } : { allowed: false, reason: check.reason };
+  }
+
+  /**
+   * Host-mode guard for the local demo write surface (host contract §8 row 4).
+   *
+   * Standalone (the default) is unchanged. Once the module declares itself
+   * embedded in a host, the host is the system of record, so `/v1/companies`,
+   * `/v1/applications` and `/v1/webhooks` writes are refused unless
+   * `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=1` is set explicitly — the guard
+   * against the sidecar becoming a silent second CRM.
+   */
+  function guardHostRuntimeWrites(): void {
+    if (!hostMode) return;
+    assertCapability('runtimeWrites', capabilities);
+  }
+
+  /** Host-mode guard for real (non-preview) webhook dispatch. */
+  function guardHostLiveDispatch(): void {
+    if (!hostMode) return;
+    assertCapability('liveDispatch', capabilities);
+  }
+
   const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
   let grants = loadGrants();
   let loadedSignature = catalogSignature();
@@ -377,17 +597,47 @@ export function createServer(options: ServerOptions = {}): http.Server {
   }
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
-    refreshCatalog();
     const method = req.method ?? 'GET';
-    const p = url.pathname;
-    const now = parseNow(url);
     const startedAt = Date.now();
     const verbose = requestLoggingEnabled();
     const requestId = resolveRequestId(req.headers['x-request-id']);
     // Set once so every response — JSON, static file, 404 and 5xx alike —
     // carries the correlation id that also appears in the log line.
     res.setHeader('x-request-id', requestId);
+    // Response policy (T-052): also set once, so no route can forget it and a
+    // future route inherits it for free.
+    for (const [name, value] of Object.entries(securityHeaders(cfg, req))) {
+      res.setHeader(name, value);
+    }
+    refreshCatalog();
+
+    // The request target and the `Host` header are attacker-controlled once this
+    // is reachable from a public hostname. `new URL()` throws on a malformed
+    // authority ("Host: evil.test; x"), and this line sits *outside* the
+    // try/catch below — measured 2026-09-18 on Node 22, that throw became an
+    // unhandled rejection and terminated the process, so one request could take
+    // the whole service down. Parse defensively and answer 400 instead.
+    let url: URL;
+    try {
+      url = new URL(
+        req.url ?? '/',
+        `http://${normalisePublicHost(firstHeader(req.headers.host)) ?? 'localhost'}`,
+      );
+    } catch {
+      logLine(buildLogLine({
+        level: 'error',
+        method,
+        path: '<invalid>',
+        status: 400,
+        durationMs: Date.now() - startedAt,
+        message: 'invalid request target or Host header',
+      }));
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8', ...cors });
+      res.end(JSON.stringify({ error: 'invalid request target or Host header' }));
+      return;
+    }
+    const p = url.pathname;
+    const now = parseNow(url);
 
     try {
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
@@ -422,6 +672,23 @@ export function createServer(options: ServerOptions = {}): http.Server {
         json(res, 200, metrics.snapshot());
         return;
       }
+
+      // Host adapter contract (T-051): the typed, versioned description a host
+      // asserts at startup. Read-only, no customer data, no capability required —
+      // the same descriptor is exported from the library and the CLI.
+      if (method === 'GET' && p === '/v1/contract') {
+        const descriptor = buildHostContractDescriptor();
+        json(res, 200, {
+          ...descriptor,
+          digest: contractDigest(descriptor),
+          capabilities: {
+            hostAdapter: capabilities.hostAdapter,
+            runtimeWrites: capabilities.runtimeWrites,
+            liveDispatch: capabilities.liveDispatch,
+          },
+        });
+        return;
+      }
       if (method === 'GET' && p === '/health') {
         // Report the dependency the service actually has: the local runtime
         // state file. A corrupt file must show up here — and as a 503 for any
@@ -444,6 +711,28 @@ export function createServer(options: ServerOptions = {}): http.Server {
           companies,
           applications,
           agents: AGENTS.map((a) => a.id),
+          // Capability flags (T-051): no secrets, so an operator can see why a
+          // host-facing path is off — including a typo'd value that left it off.
+          hostMode,
+          capabilities: {
+            hostAdapter: capabilities.hostAdapter,
+            runtimeWrites: capabilities.runtimeWrites,
+            liveDispatch: capabilities.liveDispatch,
+          },
+          capabilityEnvVars: Object.fromEntries(capabilityReport.map((c) => [c.name, c.envVar])),
+          invalidCapabilityValues: capabilityProblems,
+          // T-052: the public origin this instance believes it is served under
+          // (null ⇒ derived per request from the proxy headers).
+          publicOrigin: configuredPublicOrigin(cfg) ?? null,
+          // T-053: whether this instance enforces `x-api-key` on /v1/*. The answer
+          // is a boolean, never the key, and it is not a secret: a caller learns
+          // it from any 401. The console reads it to ask for the key up front
+          // instead of failing every call into a misleading empty state.
+          apiKeyRequired: Boolean(cfg.apiKey),
+          // T-032b: which outbound-webhook IP policy is in force. `off` is the
+          // pre-T-032b behaviour; it is reported because a silent policy is a
+          // policy nobody can verify.
+          webhookIpPolicy,
         });
         return;
       }
@@ -516,6 +805,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if ((method === 'PUT' || method === 'POST') && companyMatch) {
+        guardHostRuntimeWrites();
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         const id = companyMatch[1];
         // T-040: validate before persisting — a bad figure would otherwise be
@@ -530,6 +820,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/companies') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<CompanyProfile>(await readJson(req));
         if (!body.id || !body.name || !body.country) {
           json(res, 400, { error: 'id, name and country are required' });
@@ -637,6 +928,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/applications') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
         if (!body.companyId || !body.grantId) {
           json(res, 400, { error: 'companyId and grantId are required' });
@@ -687,6 +979,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       const appMatch = p.match(/^\/v1\/applications\/([\w-]+)$/);
       if (method === 'PATCH' && appMatch) {
+        guardHostRuntimeWrites();
         const id = appMatch[1];
         if (!getApplication(id)) {
           json(res, 404, { error: 'application not found', id });
@@ -711,6 +1004,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'DELETE' && appMatch) {
+        guardHostRuntimeWrites();
         if (!deleteApplication(appMatch[1])) json(res, 404, { error: 'application not found', id: appMatch[1] });
         else json(res, 200, { ok: true, id: appMatch[1] });
         return;
@@ -721,6 +1015,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
       if (method === 'POST' && p === '/v1/webhooks') {
+        guardHostRuntimeWrites();
         const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
         // Scheme check only: a webhook is an HTTP callback, so anything else
         // (file:, ftp:, data:) can never be a legitimate target. Host/IP policy
@@ -740,6 +1035,14 @@ export function createServer(options: ServerOptions = {}): http.Server {
           });
           return;
         }
+        // T-032b: refuse a target that resolves into a blocked range before it is
+        // ever stored, instead of discovering it at dispatch time. With the policy
+        // off this is a no-op and no DNS query is made.
+        const target = await guardWebhookTarget(body.url);
+        if (!target.allowed) {
+          json(res, 400, { error: `webhook target refused: ${target.reason}`, policy: webhookIpPolicy });
+          return;
+        }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
           url: body.url,
@@ -750,6 +1053,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       const hookMatch = p.match(/^\/v1\/webhooks\/([\w-]+)$/);
       if (method === 'DELETE' && hookMatch) {
+        guardHostRuntimeWrites();
         if (!deleteWebhook(hookMatch[1])) json(res, 404, { error: 'webhook not found' });
         else json(res, 200, { ok: true });
         return;
@@ -813,9 +1117,15 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 200, { dryRun: true, payloads });
           return;
         }
+        // Preview stays free; a real send in host mode needs the explicit flag.
+        guardHostLiveDispatch();
         // A closing date is announced to a hook once. `force` re-sends anyway,
         // for an operator who has decided the previous send was lost.
-        const sent = await fireDispatch(payloads, { delivered, force: body.force === true });
+        const sent = await fireDispatch(payloads, {
+          delivered,
+          force: body.force === true,
+          guard: guardWebhookTarget,
+        });
         for (const result of sent) {
           if (result.ok && result.delivered?.length) recordDispatch(result.delivered, result.hookId);
         }
@@ -840,6 +1150,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
+      // Typed errors (capability guards, host-contract errors) carry a stable
+      // code so a client can branch on it; legacy errors keep the `{ error }`
+      // shape they had before, so nothing that already matches on it breaks.
+      const coded = err as { code?: unknown; capability?: unknown; envVar?: unknown };
       // Server-side failures must be diagnosable after the fact; client errors
       // (4xx) are expected and would only be noise. The correlation id lets an
       // operator match a customer report to the log line.
@@ -855,7 +1169,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
       } else if (verbose) {
         logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt, message: requestId }));
       }
-      json(res, status, { error: (err as Error).message });
+      json(res, status, {
+        error: (err as Error).message,
+        ...(typeof coded.code === 'string' ? { code: coded.code } : {}),
+        ...(typeof coded.capability === 'string' ? { capability: coded.capability } : {}),
+        ...(typeof coded.envVar === 'string' ? { envVar: coded.envVar } : {}),
+      });
     }
   });
 
