@@ -22,13 +22,17 @@ Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PA
 
 ## Next
 
-- **Human:** merge review for PR #17 (`docs/integration/T-051.md` §merge order covers all three
-  slices; T-052 adds no merge sequencing of its own).
+- **Human:** everything awaiting an answer is collected in
+  `docs/status/answers-needed-2026-09-18.md` — fastest three: the HD-014 register contradiction
+  (`HUMAN-DECISIONS.md` says OPEN, `docs/HD-014-*.md` say DECIDED (B)), the webhook IP-policy choice
+  for the public host, and whether to merge **PR #17** now (five slices) or wait.
 - **Infra lane:** `INFRA-TARGET-HOST-VERIFY-001` is **partly answered** — the Human named the host
   (`grants.salesos.se`, HD-017, 2026-09-18). DNS record, certificate, reverse proxy and firewall
   are still agent-infra's; the code-side checklist is `docs/deployment/…` §5.
-- **Human decisions still open:** HD-014 (persistence/CRM/credentials, live-dispatch permission) and
-  HD-016 (expired catalog rows). HD-015/HD-017 are DECIDED.
+- **Human decisions still open:** HD-014 (persistence/CRM/credentials, live-dispatch permission) —
+  and its register contradiction. **HD-016 DECIDED 2026-09-11** (all four sub-questions, verified
+  2026-09-18); HD-015/HD-017 are DECIDED. Only the per-row source re-verification on those rows is
+  outstanding, and it is Human work by design.
 - **Registers:** `T-050` is DONE (PR #15 merged, `f8f81c3`); its branch
   `task/T-050-opencode-go-client` (`8521eb6`) is squash-orphaned — see **BL-018** (do not merge).
   Local branch state only: the sandbox re-clones between sessions left the working tree intact but

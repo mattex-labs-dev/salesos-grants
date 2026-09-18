@@ -1,9 +1,13 @@
 # HUMAN-DECISIONS.md — decisions reserved for the Human
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-18 — open decisions: **HD-014** (persistence/CRM/credentials and
-> live-dispatch permission) and **HD-016** (expired catalog rows). **HD-017 is DECIDED**: the
-> target host is `grants.salesos.se`. Working index: `docs/status/decisions-required.md`.
+> **Reviewed:** 2026-09-18 — open: **HD-014** (persistence/CRM/credentials and live-dispatch
+> permission; the register still says OPEN here while `docs/HD-014-*.md` say DECIDED (B) — that
+> contradiction is the Human's to settle, see below). **HD-016 is DECIDED** (2026-09-11, all four
+> sub-questions). **HD-017 is DECIDED**: the target host is `grants.salesos.se`.
+> **Answer sheet for everything still needing a Human reply:
+> [`docs/status/answers-needed-2026-09-18.md`](docs/status/answers-needed-2026-09-18.md)** (with
+> recommended defaults and a copy-paste template). Working index: `docs/status/decisions-required.md`.
 
 Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they
 gate. Agents never act on the default until the Human has written an outcome. Answer inline

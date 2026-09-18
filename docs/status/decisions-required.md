@@ -1,7 +1,9 @@
 # Decisions required — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-17
+> **Reviewed:** 2026-09-18
+> **Svarsläge:** allt som väntar på ett Human-svar är sammanställt i
+> [`answers-needed-2026-09-18.md`](answers-needed-2026-09-18.md) (rekommenderade svar + mall).
 
 Register of material questions that **cannot be resolved from repository evidence** and
 therefore need a Human (product/business/legal) call. Governance decisions keep their

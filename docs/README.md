@@ -23,6 +23,7 @@ källunderlag. Kod och verifierbara tester väger alltid tyngre än dokumentatio
 | Multi-agent-process | [`ai-development/MULTI_AGENT_WORKFLOW.md`](ai-development/MULTI_AGENT_WORKFLOW.md) |
 | **Status per Markdown-fil** | [`status/documentation-status.md`](status/documentation-status.md) |
 | **Öppna beslut** | [`status/decisions-required.md`](status/decisions-required.md) |
+| **Vad som väntar på ett Human-svar** | [`status/answers-needed-2026-09-18.md`](status/answers-needed-2026-09-18.md) |
 | **Optimeringsbacklog** | [`status/production-optimization-backlog.md`](status/production-optimization-backlog.md) |
 | **Teknisk skuld** | [`status/technical-debt.md`](status/technical-debt.md) |
 | **Optimeringsrapport** | [`status/optimization-progress.md`](status/optimization-progress.md) |
