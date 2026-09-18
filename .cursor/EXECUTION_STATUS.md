@@ -1,6 +1,6 @@
 # EXECUTION_STATUS — active session checkpoint
 
-> **Updated:** 2026-09-18 (T-053) · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 (open, base `main`)
+> **Updated:** 2026-09-18 (T-054) · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 (open, base `main`)
 > **Base:** `main` / `origin/main` = `18864cf`, untouched by this session.
 > Registers (`TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`) are the source of
 > truth; this file is a short pointer.
@@ -13,11 +13,12 @@
 | T-032b outbound webhook IP/metadata policy (inert, default OFF) | REVIEW (PR #17) | `docs/integration/T-032b.md`, 13 tests + 4 mutation checks |
 | T-052 public host serving (`grants.salesos.se`) | REVIEW (PR #17) | `docs/integration/T-052.md`, `docs/deployment/public-host-grants-salesos-se.v1.md` |
 | T-053 console access key on a key-protected deployment | REVIEW (PR #17) | `docs/integration/T-053.md`, 10 tests + 6 mutation checks + real end-to-end console probe |
+| T-054 style policy without `unsafe-inline` (T-052/T-053 debt) | REVIEW (PR #17) | `docs/integration/T-054.md`, 6 tests + 7 mutation checks + live header/asset probe |
 
-Latest full check: `tsc` clean, **275 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
+Latest full check: `tsc` clean, **281 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
 Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PASS,
-7 mutation checks for T-052 and 6 for T-053, plus a real end-to-end probe that runs `web/app.js`
-against a live key-protected server.
+7 mutation checks each for T-052, T-053 and T-054, plus a real end-to-end probe that runs
+`web/app.js` against a live key-protected server.
 
 ## Next
 

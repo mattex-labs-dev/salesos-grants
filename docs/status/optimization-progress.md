@@ -7,7 +7,19 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
 
 ## Current highest priority (2026-09-17)
 
-0. **P1 — public host serving + a remote-crash fix (T-052): DONE on
+0. **P3 — console style policy tightened (T-054): DONE on
+   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** The last
+   self-imposed concession in the response policy is gone: the 19 inline `style`
+   attributes and the inline style block that forced `'unsafe-inline'` into
+   `style-src` now live as classes in `web/styles.css`, and
+   `test/console-style-policy.test.mjs` fails if inline styling comes back. Two
+   rendering changes are documented rather than hidden (`.boot` padding preserved,
+   body font now the design font). Evidence: `docs/integration/T-054.md`.
+   **Note:** this was the last item in the follow-up list that needs no host, no
+   Human decision and no browser. The remaining queue is host/decision-bound
+   (`INFRA-TARGET-HOST-VERIFY-001`, HD-014, HD-016).
+
+1. **P1 — public host serving + a remote-crash fix (T-052): DONE on
    `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** The Human named the
    target host on 2026-09-18 (`grants.salesos.se`, HD-017), which made two things
    concrete: the console needs a response policy that matches its real resource use,
@@ -20,7 +32,7 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
    **Next after this:** infra lane for DNS/TLS/proxy (`INFRA-TARGET-HOST-VERIFY-001`,
    now partly answered) and the Human decisions still open in HD-014/HD-016.
 
-1. **P2 — host adapter boundary + capability flags (T-051): DONE on
+2. **P2 — host adapter boundary + capability flags (T-051): DONE on
    `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** HD-014 (DECIDED
    2026-09-16, option B) asked for a reserved flag mechanism and a narrow,
    contract-first adapter; both now exist with 27 new tests, a live probe and a
@@ -29,17 +41,26 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
    **Next after this:** `INFRA-TARGET-HOST-VERIFY-001` (other lane) — T-032/T-014
    stay gated on the deployment answer, not on further module work.
 
-## Previous highest priority
+## Still open (nothing here is module-side work Arena can start alone)
 
 1. **P1 — expired catalog rows (HD-016): decided 2026-09-11** — rows stay with honest closed
    wording; recurring rows are updated when the next round is published and source-dated; the
    Human remains the fact gate per row. Only the per-row re-verification remains.
 2. **P1 — GitHub Actions signal (BL-014/BL-003):** external; still broken (delegated to a
    GitHub-admin-capable Human/agent).
-3. **P2 — DNS-resolved IP/metadata blocking for webhooks:** gated by HD-014 (Human asked to
-   keep it blocked); the idempotency half of that item shipped in T-044.
-4. ~~**P3 — CLI coverage + dead exports:**~~ resolved 2026-09-12 (T-048/T-049). The unblocked
-   backlog is now empty — nothing remains that does not need a Human decision or GitHub admin.
+3. **P1 — outbound webhook IP policy, deployment half:** the code shipped inert in **T-032b**
+   (`SALESOS_GRANTS_WEBHOOK_IP_POLICY`, default `off`); switching it on and naming the internal
+   hosts is the operator/Human call, now with a known host
+   (`docs/deployment/public-host-grants-salesos-se.v1.md` §3).
+4. **P2 — host persistence/channel (T-014) and non-dry-run dispatch permission:** HD-014 Q2–Q5,
+   still unanswered and deliberately not invented.
+5. **Infra — DNS/TLS/proxy/firewall for `grants.salesos.se`:** agent-infra's lane;
+   `INFRA-TARGET-HOST-VERIFY-001` is partly answered (the name is known), the verification is not.
+6. ~~**P3 — CLI coverage + dead exports:**~~ resolved 2026-09-12 (T-048/T-049).
+7. ~~**P3 — console style policy (`unsafe-inline`):**~~ resolved 2026-09-18 (**T-054**).
+
+The unblocked module-side backlog is now empty: every remaining item needs a Human decision, an
+operator action or the infra lane.
 
 ## Completed this cycle
 

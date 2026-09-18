@@ -29,7 +29,7 @@ a:hover { color: var(--gold-2); }
 button, select, input, textarea { font-family: inherit; font-size: inherit; }
 code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
 
-.boot { padding: 4rem; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+.boot { padding: 2rem; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
 
 .shell { display: grid; grid-template-columns: var(--nav) 1fr; min-height: 100vh; }
 .nav {
@@ -68,7 +68,7 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:
 .hero {
   position: relative; overflow: hidden; min-height: 220px;
   border: 1px solid var(--pine); box-shadow: var(--shadow); margin-bottom: 1.25rem;
-  background: var(--pine) center/cover no-repeat;
+  background: var(--pine) url('/assets/hero.jpg') center/cover no-repeat;
   color: #f4efe4;
 }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,36,28,.88) 0%, rgba(15,36,28,.35) 55%, rgba(15,36,28,.15) 100%); }
@@ -104,9 +104,48 @@ code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size:
 .btn.gold:hover { background: #d4b56a; color: var(--pine-3); }
 .btn.small { padding: .32rem .6rem; font-size: 12.5px; box-shadow: 1px 1px 0 var(--gold); }
 .row-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
-/* T-053: span a form row across the grid without an inline style attribute
-   (every inline style keeps `unsafe-inline` in the style-src policy alive). */
-.span { grid-column: 1 / -1; }
+/* ---------------------------------------------------------------------------
+   Utilities (T-054). These exist so no markup needs a `style` attribute: the
+   response policy serves `style-src 'self' https://fonts.googleapis.com`, with
+   no `'unsafe-inline'`. Keep it that way — `test/console-style-policy.test.mjs`
+   fails if a `style="..."` or a `<style>` block comes back into web/.
+   --------------------------------------------------------------------------- */
+.span { grid-column: 1 / -1; }        /* span a form row across the grid */
+.mt-4 { margin-top: .4rem; }
+.mt-8 { margin-top: .8rem; }
+.mt-16 { margin-top: 1rem; }
+.mb-16 { margin-bottom: 1rem; }
+.my-16 { margin: 1rem 0; }
+.spacer { height: 1rem; }
+.w-full { width: 100%; }
+.uppercase { text-transform: uppercase; }
+.pointer { cursor: pointer; }
+.hero .on-hero { color: #f4efe4; border-color: var(--gold); }
+
+/* Width buckets for `.score > span`. The bar is a 6px progress line, so 5% steps
+   are finer than the eye can follow, and a class keeps the value out of the
+   markup (which is what the policy requires). */
+.w-0 { width: 0; }
+.w-5 { width: 5%; }
+.w-10 { width: 10%; }
+.w-15 { width: 15%; }
+.w-20 { width: 20%; }
+.w-25 { width: 25%; }
+.w-30 { width: 30%; }
+.w-35 { width: 35%; }
+.w-40 { width: 40%; }
+.w-45 { width: 45%; }
+.w-50 { width: 50%; }
+.w-55 { width: 55%; }
+.w-60 { width: 60%; }
+.w-65 { width: 65%; }
+.w-70 { width: 70%; }
+.w-75 { width: 75%; }
+.w-80 { width: 80%; }
+.w-85 { width: 85%; }
+.w-90 { width: 90%; }
+.w-95 { width: 95%; }
+.w-100 { width: 100%; }
 
 .chip {
   display: inline-flex; align-items: center; gap: .3rem;

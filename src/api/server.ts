@@ -263,9 +263,11 @@ function requestOrigin(req: http.IncomingMessage, cfg: ResolvedServerConfig): st
  * from `X-Forwarded-Proto`/`Host` — values that end up in a header are
  * normalised and rejected if they are not a plain hostname.
  *
- * `style-src` keeps `'unsafe-inline'`: the console uses 19 inline `style`
- * attributes and one inline `<style>` block in `web/index.html` (documented in
- * `docs/integration/T-052.md`; scripts do not get that exemption).
+ * `style-src` carries **no** `'unsafe-inline'` (T-054): the console has no
+ * inline `style` attributes, no inline style block and no inline event
+ * handlers — every rule lives in `web/styles.css`, which is why the policy can
+ * be strict. `test/console-style-policy.test.mjs` fails if markup-level styling
+ * comes back, so the policy and the markup cannot drift apart silently.
  */
 export function securityHeaders(cfg: ResolvedServerConfig, req: http.IncomingMessage): Record<string, string> {
   const origin = configuredPublicOrigin(cfg) ?? requestOrigin(req, cfg);
@@ -273,7 +275,7 @@ export function securityHeaders(cfg: ResolvedServerConfig, req: http.IncomingMes
     'Content-Security-Policy': [
       "default-src 'self'",
       "script-src 'self'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "style-src 'self' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data:",
       `connect-src ${origin ? `'self' ${origin}` : "'self'"}`,

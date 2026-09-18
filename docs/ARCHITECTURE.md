@@ -93,6 +93,11 @@ engine/ + application/ + data/grants/*.json
   sidotjänsten från att bli en tyst andra-CRM. Se `docs/design/salesos-host-adapter.v1.md`.
 - Kontraktet är runtime-agnostiskt: ingen OpenClaw- eller provider-import får finnas
   i `src/host/**` eller `src/api/**`. OpenClaw är en runtime, inte arkitekturen.
+- Konsolen stylas uteslutande via `web/styles.css` (T-054): inga `style`-attribut, inget inline
+  stilblock och inga inline-händelsehanterare i `web/`, så svarspolicyn kan köra
+  `style-src 'self' https://fonts.googleapis.com` utan `'unsafe-inline'`. Dynamiska bredder blir
+  bucket-klasser. Ändringar i `web/` ska bumpa den delade `?v=`-versionen för både `app.js` och
+  `styles.css`.
 - Konsolen är same-origin mot API:t och bär driftsättningens åtkomstnyckel som huvud
   (`x-api-key`, T-053): aldrig i en URL, sparas i fliken som standard och på enheten bara efter
   samtycke. Nyckeln är en delad driftshemlighet, inte per-användaridentitet — riktig autentisering

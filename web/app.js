@@ -229,6 +229,16 @@
   };
 
   const T = (k) => (I18N[k] && I18N[k][state.lang]) || k;
+  /**
+   * T-054 — a percentage as a width-bucket class (`w-90`) instead of an inline
+   * `style` attribute, which the response policy no longer allows. Rounds to the
+   * nearest 5% and clamps, so a nonsense score cannot produce a missing class.
+   */
+  const widthClass = (pct) => {
+    const n = Number(pct);
+    if (!Number.isFinite(n)) return 'w-0';
+    return 'w-' + Math.max(0, Math.min(100, Math.round(n / 5) * 5));
+  };
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const pick = (t) => (t && (t[state.lang] || t.sv)) || '';
   // Singular/plural agreement for count phrases ("1 dag" / "2 dagar").
@@ -405,14 +415,14 @@
     const briefing = o && o.briefing;
     const audio = state.lang === 'en' ? '/assets/briefing-en.mp3' : '/assets/briefing-sv.mp3';
     return `${pageHead(T('home.kicker'), T('home.title'), T('home.lead'))}
-      <section class="hero" style="background-image:url('/assets/hero.jpg')">
+      <section class="hero">
         <div class="hero-inner">
           <div class="kicker">SalesOS · ${esc((o && o.company && o.company.name) || state.companyId)}</div>
           <h2>${esc(briefing ? pick(briefing.headline) : T('home.title'))}</h2>
           <p>${esc(briefing ? briefing.spokenText : T('home.lead'))}</p>
           <div class="row-actions">
             <button class="btn gold" data-go="match">${T('home.cta.match')}</button>
-            <button class="btn ghost" data-go="company" style="color:#f4efe4;border-color:#c4a35a">${T('home.cta.profile')}</button>
+            <button class="btn ghost on-hero" data-go="company">${T('home.cta.profile')}</button>
           </div>
           <div class="audio-bar">
             <audio controls preload="none" src="${audio}"></audio>
@@ -426,7 +436,7 @@
         ${kpi(s.closingSoon, T('kpi.soon'))}
         ${kpi(typeof complete === 'number' ? complete + '%' : complete, T('kpi.complete'))}
       </div>
-      <div style="height:1rem"></div>
+      <div class="spacer"></div>
       <div class="grid agents">
         ${agents.map((a, i) => `<article class="card">
           <div class="kicker">0${i + 1} · ${esc(a.id)}</div>
@@ -434,9 +444,9 @@
           <p class="tiny">${esc(pick(a.mission))}</p>
         </article>`).join('')}
       </div>
-      <div style="height:1rem"></div>
+      <div class="spacer"></div>
       ${aidBar(o && o.aid)}
-      <div style="height:1rem"></div>
+      <div class="spacer"></div>
       <div class="grid grid-2">
         <section class="card">
           <div class="kicker">${T('next')}</div>
@@ -458,7 +468,7 @@
     const pct = Math.max(0, Math.min(100, Math.round((aid.usedSEK / (aid.capSEK || 1)) * 100)));
     return `<section class="card aid${aid.warning ? ' warn' : ''}">
       <div class="kicker">${T('aid')} · ${pct}%</div>
-      <div class="score"><span style="width:${pct}%"></span></div>
+      <div class="score"><span class="${widthClass(pct)}"></span></div>
       <p class="tiny">${esc(pick(aid.note))}</p>
     </section>`;
   }
@@ -495,7 +505,7 @@
     const g = state.selectedGrant;
     if (!g) return '<p class="muted">…</p>';
     return `${pageHead(g.provider, pick(g.name), pick(g.summary))}
-      <div class="row-actions" style="margin-bottom:1rem">
+      <div class="row-actions mb-16">
         <a class="btn gold" href="#/match">${T('nav.match')}</a>
         <a class="btn" href="#/draft/${esc(g.id)}">${T('generate')}</a>
         <button class="btn ghost" data-track="${esc(g.id)}">${T('track')}</button>
@@ -514,7 +524,7 @@
           <div class="kicker">${T('rules')}</div>
           <ul class="rules">${(g.eligibility || []).map((r) =>
             `<li><span class="dot unknown"></span><div><strong>${esc(pick(r.label))}</strong><div class="tiny">${esc(r.severity)} · ${esc(r.field)} ${esc(r.op)} ${esc(r.value ?? ((r.min ?? '') + '–' + (r.max ?? '')))}</div></div></li>`).join('') || '<li class="tiny">–</li>'}</ul>
-          <div class="kicker" style="margin-top:1rem">${T('sources')}</div>
+          <div class="kicker mt-16">${T('sources')}</div>
           <ul>${(g.sources || []).map((s) => `<li class="tiny"><a href="${esc(s)}" target="_blank" rel="noopener">${esc(s)}</a></li>`).join('')}</ul>
         </section>
       </div>`;
@@ -527,9 +537,9 @@
     m.matches.forEach((x) => { counts[x.status] += 1; });
     const rows = m.matches.filter((x) => !state.statusFilter || x.status === state.statusFilter);
     return `${pageHead(T('match.kicker'), T('match.title'), T('match.lead'))}
-      <div class="grid grid-4" style="margin-bottom:1rem">
+      <div class="grid grid-4 mb-16">
         ${['eligible', 'conditional', 'needs-review', 'ineligible'].map((s) =>
-          `<button class="card kpi" data-status="${s}" style="cursor:pointer">
+          `<button class="card kpi pointer" data-status="${s}">
             <div class="n">${counts[s]}</div><div class="l">${T('status.' + s)}</div></button>`).join('')}
       </div>
       ${m.followUpQuestions.length ? `<section class="follow"><div class="kicker">${T('followup')}</div>
@@ -540,7 +550,7 @@
           ${rows.map((x) => `<tr class="click" data-go="grant/${esc(x.grantId)}">
             <td><span class="status ${x.status}">${T('status.' + x.status)}</span></td>
             <td><strong>${esc(pick(x.grant.name))}</strong><div class="tiny">${esc(x.grant.provider)} · ${esc(pick(x.recommendation))}</div>
-              <div class="score" style="margin-top:.4rem"><span style="width:${x.score}%"></span></div>
+              <div class="score mt-4"><span class="${widthClass(x.score)}"></span></div>
               <ul class="rules">${x.ruleOutcomes.map((r) =>
                 `<li><span class="dot ${r.status}"></span>${esc(pick(r.label))}</li>`).join('')}</ul>
             </td>
@@ -566,7 +576,7 @@
           <label>${state.lang === 'sv' ? 'Bidrag' : 'Grant'}
             <select data-draft-grant>${options}</select>
           </label>
-          <div class="row-actions" style="margin-top:.8rem">
+          <div class="row-actions mt-8">
             <button class="btn gold" data-gen>${T('generate')}</button>
             <button class="btn ghost" data-copy ${state.draftMd ? '' : 'disabled'}>${T('copy')}</button>
             <button class="btn ghost" data-dl ${state.draftMd ? '' : 'disabled'}>${T('download')}</button>
@@ -583,7 +593,7 @@
     const phases = (plan && plan.phases) || [];
     return `${pageHead(T('strategy.kicker'), T('strategy.title'), T('strategy.lead'))}
       ${aidBar(o && o.aid)}
-      <div class="row-actions" style="margin:1rem 0">
+      <div class="row-actions my-16">
         <button type="button" class="btn gold" data-dl-url="/v1/report?companyId=${encodeURIComponent(state.companyId)}&lang=${state.lang}" data-dl-name="strategi.md">${T('report')}</button>
       </div>
       <div class="grid grid-3">${phases.map((ph) => `<section class="card">
@@ -642,9 +652,9 @@
           <select data-app="${esc(a.id)}">${PIPE.map((s) =>
             `<option value="${s}"${s === a.status ? ' selected' : ''}>${T('pipe.' + s)}</option>`).join('')}</select>
           <label class="tiny">${T('requested')}
-            <input type="number" data-req="${esc(a.id)}" value="${a.requestedSEK ?? ''}" style="width:100%">
+            <input type="number" class="w-full" data-req="${esc(a.id)}" value="${a.requestedSEK ?? ''}">
           </label>
-          <div class="tiny" style="margin-top:.4rem">${T('checklist')}</div>
+          <div class="tiny mt-4">${T('checklist')}</div>
           ${(a.checklist || []).map((item) => `<label class="check">
             <input type="checkbox" data-check="${esc(a.id)}" data-item="${esc(item.id)}" ${item.done ? 'checked' : ''}>
             ${esc(pick(item.label))}
@@ -668,7 +678,7 @@
       </select>`;
     };
     return `${pageHead(T('co.kicker'), c.name || T('co.title'), T('co.lead'))}
-      <section class="card completeness" style="margin-bottom:1rem">
+      <section class="card completeness mb-16">
         ${ring(comp ? comp.score : 0)}
         <div>
           <div class="kicker">${T('kpi.complete')}</div>
@@ -686,7 +696,7 @@
         <label>${T('field.markets')}<input name="markets" value="${esc((c.markets || []).join(', '))}"></label>
         <label>${T('field.projectTags')}<input name="projectTags" value="${esc((c.projectTags || []).join(', '))}"></label>
         <label>${T('field.requestedSEK')}<input name="requestedSEK" type="number" value="${esc((c.budget && c.budget.requestedSEK) || '')}"></label>
-        <div style="grid-column:1/-1" class="row-actions"><button class="btn gold" type="submit">${T('save')}</button></div>
+        <div class="span row-actions"><button class="btn gold" type="submit">${T('save')}</button></div>
       </form>`;
   }
 
@@ -710,10 +720,10 @@
       <form class="card form-grid" data-onboard>
         <label>${T('onboard.name')}<input name="name" required autocomplete="organization"></label>
         <label>${T('onboard.id')}<input name="id" required autocomplete="off" placeholder="acme-ab"></label>
-        <label>${T('onboard.country')}<input name="country" value="SE" maxlength="2" required style="text-transform:uppercase"></label>
+        <label>${T('onboard.country')}<input name="country" class="uppercase" value="SE" maxlength="2" required></label>
         <label>${T('field.employees')}<input name="employees" type="number" min="0"></label>
         <label>${T('field.revenue')}<input name="revenue" type="number" min="0"></label>
-        <div style="grid-column:1/-1" class="row-actions"><button class="btn gold" type="submit">${T('onboard.create')}</button></div>
+        <div class="span row-actions"><button class="btn gold" type="submit">${T('onboard.create')}</button></div>
       </form>
       <p class="card">${esc(T('catalog.lead'))}</p>`;
   }

@@ -126,7 +126,7 @@ test('T-052: the policy allows the console and nothing else', async () => {
     const d = directives(res.headers['content-security-policy']);
     assert.equal(d['default-src'], "'self'");
     assert.equal(d['script-src'], "'self'", 'no inline script and no eval for scripts');
-    assert.equal(d['style-src'], "'self' 'unsafe-inline' https://fonts.googleapis.com");
+    assert.equal(d['style-src'], "'self' https://fonts.googleapis.com", 'no inline-style exemption (T-054)');
     assert.equal(d['font-src'], "'self' https://fonts.gstatic.com data:");
     assert.equal(d['img-src'], "'self' data:");
     assert.equal(d['object-src'], "'none'");
@@ -136,6 +136,7 @@ test('T-052: the policy allows the console and nothing else', async () => {
     assert.ok(d['connect-src'].startsWith("'self'"), 'same-origin API calls stay allowed');
     assert.ok(!d['connect-src'].includes('*'), 'no wildcard origin');
     assert.ok(!/unsafe-eval/.test(res.headers['content-security-policy']));
+    assert.ok(!/unsafe-inline/.test(res.headers['content-security-policy']), 'no unsafe-inline anywhere in the policy');
   });
 });
 

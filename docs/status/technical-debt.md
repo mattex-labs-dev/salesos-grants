@@ -90,15 +90,14 @@ checks seconds apart) and the policy is off by default; it is recorded here as a
 of T-032b rather than claimed as fully mitigated. Revisit if Node gains a stable per-request
 dispatcher/lookup option (Undici `dispatcher` with a pinned lookup is the likely route).
 
-## T-052 debt — `style-src 'unsafe-inline'` in the console (accepted, 2026-09-18)
+## ~~T-052 debt — `style-src 'unsafe-inline'` in the console~~ **RESOLVED in T-054 (2026-09-18)**
 
-The response policy shipped in T-052 cannot drop `'unsafe-inline'` from `style-src`: `web/app.js`
-sets 19 inline `style` attributes and `web/index.html` carries one inline `<style>` block. Scripts
-get no such exemption (`script-src 'self'`, no `unsafe-eval`, no inline `<script>` anywhere), so the
-residual risk is CSS-level only. The honest fix is to move those attributes into classes in
-`web/styles.css` and delete the inline block, after which the directive becomes
-`style-src 'self' https://fonts.googleapis.com`. Recorded as a follow-up in
-`docs/integration/T-052.md` §7 instead of silently loosening the policy.
+The 19 inline `style` attributes and the inline style block that forced `'unsafe-inline'` into
+`style-src` are gone: styling lives in `web/styles.css` (utility classes plus 21 width buckets for
+the two dynamic bars) and the directive is now `style-src 'self' https://fonts.googleapis.com`.
+`test/console-style-policy.test.mjs` asserts the markup side, so a `style` attribute, an inline style
+block or an inline event handler coming back fails the suite instead of silently breaking the console
+under the policy. Evidence: `docs/integration/T-054.md`.
 
 ## T-053 debt — one shared deployment key, held by the browser (accepted, 2026-09-18)
 
