@@ -5,6 +5,12 @@
 > branches (`arena/01a0a9fb-salesos-grants`, `task/T-050-opencode-go-client`) have **unrelated
 > history** to `main` after GitHub squash merges and must not be merged.
 
+**2026-09-18 — PR #17 was merged with a merge commit, deliberately.** The squash merges that
+created BL-018 are why: a merge commit keeps `arena/01a0acb2-salesos-grants` a genuine descendant of
+`main` (`git merge-base --is-ancestor origin/arena/01a0acb2-salesos-grants origin/main` is true), so
+the branch remains usable for follow-up work instead of becoming a third orphan. BL-018 itself is
+unchanged — the two old branches still must not be merged or reused.
+
 A blocker is anything that stops a `TASKS.md` entry from moving to `READY` or `DONE`.
 Anyone may add one. OpenClaw verifies it against repository evidence. Only the party that
 resolves it closes it (with date and evidence). Human decisions live in `HUMAN-DECISIONS.md`

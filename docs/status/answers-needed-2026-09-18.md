@@ -120,10 +120,10 @@ TLS-certifikat, proxy-vhost, brandvägg, och körning av checklistan i runbooken
 Bas `main` ← `arena/01a0acb2-salesos-grants` (linjär ättling till `main` @ `18864cf`, som är orörd).
 Innehåll: T-051, T-032b, T-052, T-053, T-054. Alla tester gröna (281 × fyra tidszoner, ci-local 6/6).
 
-- **Frågan:** Merga nu, eller vänta (och på vad)?
-- **Rekommenderat:** **merga nu** — slicesen är oberoende av varandra i funktion men delar filer
-  (`src/api/server.ts`, `web/`), så de är enklast att ta som en granskning. Ingen auto-merge, ingen
-  deploy, ingen force-push; `main` är orörd.
+- **Besvarad 2026-09-18:** du sa *"Please merge the pull request"* och PR #17 är **mergad** som
+  merge-commit `8378017` (2026-09-18T03:42:51Z). Merge-commit valdes framför squash just för att inte
+  skapa ännu en organgren (BL-018); `git merge-base --is-ancestor` bekräftar att branchen fortfarande
+  har en anfader i `main` (och att `d4cb10a` finns i `main`).
 - **Obs:** merga **endast** grenar som är ättlingar till `main` (se C2).
 
 ### C2. BL-018 — två squash-orphan-grenar

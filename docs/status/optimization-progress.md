@@ -7,8 +7,7 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
 
 ## Current highest priority (2026-09-17)
 
-0. **P3 — console style policy tightened (T-054): DONE on
-   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** The last
+0. **P3 — console style policy tightened (T-054): MERGED** (`8378017`, PR #17, 2026-09-18). The last
    self-imposed concession in the response policy is gone: the 19 inline `style`
    attributes and the inline style block that forced `'unsafe-inline'` into
    `style-src` now live as classes in `web/styles.css`, and
@@ -19,8 +18,7 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
    Human decision and no browser. The remaining queue is host/decision-bound
    (`INFRA-TARGET-HOST-VERIFY-001`, HD-014, HD-016).
 
-1. **P1 — public host serving + a remote-crash fix (T-052): DONE on
-   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** The Human named the
+1. **P1 — public host serving + a remote-crash fix (T-052): MERGED** (`8378017`, PR #17, 2026-09-18). The Human named the
    target host on 2026-09-18 (`grants.salesos.se`, HD-017), which made two things
    concrete: the console needs a response policy that matches its real resource use,
    and a request from the public internet must never be able to kill the process.
@@ -32,8 +30,7 @@ Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (mer
    **Next after this:** infra lane for DNS/TLS/proxy (`INFRA-TARGET-HOST-VERIFY-001`,
    now partly answered) and the Human decisions still open in HD-014/HD-016.
 
-2. **P2 — host adapter boundary + capability flags (T-051): DONE on
-   `arena/01a0acb2-salesos-grants`, awaiting Human merge review.** HD-014 (DECIDED
+2. **P2 — host adapter boundary + capability flags (T-051): MERGED** (`8378017`, PR #17, 2026-09-18). HD-014 (DECIDED
    2026-09-16, option B) asked for a reserved flag mechanism and a narrow,
    contract-first adapter; both now exist with 27 new tests, a live probe and a
    machine-readable contract (`GET /v1/contract`, `cli host-contract --verify`).
