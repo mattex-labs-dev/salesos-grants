@@ -97,7 +97,7 @@ this is the only flag mechanism in the repository — do not add a second one.
 |---|---|---|---|
 | `hostAdapter` | `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` | **off** | `createHostAdapter()` works; the module declares itself embedded in a host; the host-mode guards below become active |
 | `runtimeWrites` | `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` | **off** | While in host mode, `POST/PUT /v1/companies`, `POST/PATCH/DELETE /v1/applications` and `POST/DELETE /v1/webhooks` stay available |
-| `liveDispatch` | `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | **off** | While in host mode, `POST /v1/reminders/dispatch { dryRun: false }` actually sends |
+| `liveDispatch` | `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | **off** | In every runtime mode, `POST /v1/reminders/dispatch { dryRun: false }` actually sends; previews stay available |
 
 Parsing is strict: only `1`, `true` or `yes` (case-insensitive, trimmed) enable a
 flag. `0`/`false`/`no`, an empty value and an unrecognised value all leave it

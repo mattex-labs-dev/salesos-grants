@@ -51,6 +51,7 @@ import {
   isHostMode,
   resolveCapabilities,
   resolveWebhookIpPolicy,
+  WebhookIpPolicy,
 } from '../capabilities';
 import { buildHostContractDescriptor, contractDigest } from '../host/contract';
 import { WebhookResolver, checkWebhookTarget } from '../engine/webhook-policy';
@@ -75,7 +76,8 @@ export interface ServerOptions {
    * `grants.salesos.se`. Env: `SALESOS_GRANTS_PUBLIC_HOST`. Used to derive the
    * `connect-src` origin in the response policy without trusting a forwarded
    * header; unset means the origin is derived from the request (forwarded host
-   * and proto). Never trusted for authorization — only for the browser policy.
+   * and proto). Never trusted for authorization, but a non-loopback value also
+   * activates the public-exposure startup guard (T-056).
    */
   publicHost?: string;
   /**
@@ -224,6 +226,90 @@ export function configuredPublicOrigin(cfg: ResolvedServerConfig): string | unde
   if (!cfg.publicHost) return undefined;
   const loopback = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(cfg.publicHost);
   return `${loopback ? 'http' : 'https'}://${cfg.publicHost}`;
+}
+
+/**
+ * A process that only listens on loopback is a sidecar, even if an individual
+ * request carries a public-looking Host header. Everything else is treated as
+ * public: failing closed here is preferable to guessing whether an unknown bind
+ * address is reachable through a load balancer, container network or proxy.
+ */
+export function isLoopbackBindHost(value: string | undefined): boolean {
+  const host = (value ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '::ffff:127.0.0.1';
+}
+
+function isLoopbackOrigin(origin: string): boolean {
+  try {
+    return isLoopbackBindHost(new URL(origin).hostname);
+  } catch {
+    return false;
+  }
+}
+
+function isLoopbackConfiguredHost(host: string | undefined): boolean {
+  if (!host) return false;
+  try {
+    return isLoopbackBindHost(new URL(`http://${host}`).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Startup error for a configuration that would expose a permissive sidecar. */
+export class PublicExposureConfigurationError extends Error {
+  readonly code = 'PUBLIC_EXPOSURE_CONFIG_INVALID';
+
+  constructor(message: string) {
+    super(`Public exposure configuration is unsafe: ${message}`);
+    this.name = 'PublicExposureConfigurationError';
+  }
+}
+
+/**
+ * Require the explicit controls that turn the loopback-first sidecar into a
+ * public service. This runs at `createServer()` time as well as through
+ * `startServer()`, so embedders cannot accidentally bypass the startup check by
+ * calling `server.listen()` themselves.
+ *
+ * The three controls deliberately map to the audit's production blockers:
+ * authenticated `/v1` routes, a non-wildcard same-origin browser policy, and
+ * private-address blocking before the service sends a webhook from its network.
+ */
+export function assertPublicExposureConfiguration(
+  options: ServerOptions,
+  cfg: ResolvedServerConfig,
+  webhookIpPolicy: WebhookIpPolicy,
+): void {
+  const bindHost = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
+  const origin = configuredPublicOrigin(cfg);
+  // Inspect both inputs, not just the effective origin. PUBLIC_ORIGIN wins for
+  // browser-policy rendering, but it must not let an external PUBLIC_HOST be
+  // hidden by a contradictory loopback origin.
+  const publicHostDeclared = Boolean(cfg.publicHost && !isLoopbackConfiguredHost(cfg.publicHost));
+  const publicOriginDeclared = Boolean(cfg.publicOrigin && !isLoopbackOrigin(cfg.publicOrigin));
+  const effectivePublicOrigin = Boolean(origin && !isLoopbackOrigin(origin));
+  const externallyBound = !isLoopbackBindHost(bindHost);
+  if (!publicHostDeclared && !publicOriginDeclared && !externallyBound) return;
+
+  if (!cfg.apiKey) {
+    throw new PublicExposureConfigurationError('SALESOS_GRANTS_API_KEY (or apiKey) is required.');
+  }
+  if (!origin || !effectivePublicOrigin || !origin.startsWith('https://')) {
+    throw new PublicExposureConfigurationError(
+      'an explicit HTTPS SALESOS_GRANTS_PUBLIC_ORIGIN or SALESOS_GRANTS_PUBLIC_HOST is required.',
+    );
+  }
+  if (cfg.corsOrigin === '*' || cfg.corsOrigin !== origin) {
+    throw new PublicExposureConfigurationError(
+      'SALESOS_GRANTS_CORS_ORIGIN (or corsOrigin) must exactly equal the public origin, never `*`.',
+    );
+  }
+  if (webhookIpPolicy !== 'block-private') {
+    throw new PublicExposureConfigurationError(
+      'SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private is required.',
+    );
+  }
 }
 
 function firstHeader(value: string | string[] | undefined): string | undefined {
@@ -481,6 +567,10 @@ export function resolveCatalogRefreshMs(raw: string | undefined): number {
 /** Create (but do not start) the standalone HTTP API + console server. */
 export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
+  // Read this before creating any server state: an external bind or declared
+  // public origin must never start with the old permissive defaults.
+  const webhookIpPolicy = resolveWebhookIpPolicy();
+  assertPublicExposureConfiguration(options, cfg, webhookIpPolicy);
   const cors = corsHeaders(cfg);
   const metrics = createMetrics();
   // Capability flags (T-051) are read once, like the rest of the server config.
@@ -488,9 +578,6 @@ export function createServer(options: ServerOptions = {}): http.Server {
   const capabilityReport = describeCapabilities();
   const capabilityProblems = invalidCapabilityValues();
   const hostMode = isHostMode(capabilities);
-  // Outbound-webhook IP policy (T-032b). Default `off` = the behaviour this
-  // service had before the policy existed; enabling it is an operator decision.
-  const webhookIpPolicy = resolveWebhookIpPolicy();
 
   /**
    * Target guard shared by subscription (`POST /v1/webhooks`) and dispatch: one
@@ -521,9 +608,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
     assertCapability('runtimeWrites', capabilities);
   }
 
-  /** Host-mode guard for real (non-preview) webhook dispatch. */
-  function guardHostLiveDispatch(): void {
-    if (!hostMode) return;
+  /**
+   * Real webhook dispatch is an external side effect in every mode. A preview
+   * stays available by default, but no standalone or embedded process may send
+   * until the one canonical capability is explicitly enabled.
+   */
+  function guardLiveDispatch(): void {
     assertCapability('liveDispatch', capabilities);
   }
 
@@ -1117,8 +1207,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 200, { dryRun: true, payloads });
           return;
         }
-        // Preview stays free; a real send in host mode needs the explicit flag.
-        guardHostLiveDispatch();
+        // Preview stays free; a real send in any mode needs the explicit flag.
+        guardLiveDispatch();
         // A closing date is announced to a hook once. `force` re-sends anyway,
         // for an operator who has decided the previous send was lost.
         const sent = await fireDispatch(payloads, {
@@ -1190,7 +1280,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
 export function startServer(options: ServerOptions = {}): Promise<http.Server> {
   const port = options.port ?? Number(process.env.PORT ?? 3000);
   const host = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
-  const server = createServer(options);
+  // Pass the resolved bind into creation so the public-exposure validation sees
+  // the same address that `listen()` will actually use.
+  const server = createServer({ ...options, host });
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve(server));

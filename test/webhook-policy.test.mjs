@@ -359,7 +359,7 @@ test('T-032b: dispatch refuses a stored private target when the policy is on', a
   process.env[POLICY_VAR] = 'block-private';
   try {
     await withServer(
-      { webhookResolver: async () => ['93.184.216.34'], capabilities: {} },
+      { webhookResolver: async () => ['93.184.216.34'], capabilities: { liveDispatch: true } },
       async (p) => {
         const preview = await request(p, 'GET', '/v1/reminders/dispatch');
         assert.equal(preview.status, 200);

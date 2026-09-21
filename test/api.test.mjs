@@ -635,7 +635,7 @@ test('T-044: a second dispatch does not resend the same deadlines', async () => 
 
   try {
     await withTempRuntime(async () => {
-      await withEphemeralServer({}, async (targetPort) => {
+      await withEphemeralServer({ capabilities: { liveDispatch: true } }, async (targetPort) => {
         const subscription = await post('/v1/webhooks', { url: targetUrl, thresholdDays: 365 }, {}, targetPort);
         assert.equal(subscription.status, 201, 'the test needs a real subscription');
 

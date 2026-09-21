@@ -90,7 +90,9 @@ engine/ + application/ + data/grants/*.json
   svarar den lokala demo-skrivytan (`/v1/companies*`, `/v1/applications*`,
   `/v1/webhooks*`) **403 `CAPABILITY_DISABLED`** om inte
   `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=1` satts — det är regeln som hindrar
-  sidotjänsten från att bli en tyst andra-CRM. Se `docs/design/salesos-host-adapter.v1.md`.
+  sidotjänsten från att bli en tyst andra-CRM. `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=1`
+  krävs dessutom för varje riktigt webhookutskick — även standalone — medan previews/läsningar
+  förblir tillgängliga. Se `docs/design/salesos-host-adapter.v1.md` och `docs/integration/T-056.md`.
 - Kontraktet är runtime-agnostiskt: ingen OpenClaw- eller provider-import får finnas
   i `src/host/**` eller `src/api/**`. OpenClaw är en runtime, inte arkitekturen.
 - Konsolen stylas uteslutande via `web/styles.css` (T-054): inga `style`-attribut, inget inline

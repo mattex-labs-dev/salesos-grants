@@ -38,6 +38,8 @@ const ENV_KEYS = [
   'SALESOS_GRANTS_FRAME_ANCESTORS',
   'SALESOS_GRANTS_HSTS',
   'SALESOS_GRANTS_API_KEY',
+  'SALESOS_GRANTS_CORS_ORIGIN',
+  'SALESOS_GRANTS_WEBHOOK_IP_POLICY',
   'SALESOS_GRANTS_RUNTIME_DIR',
 ];
 const ORIGINAL = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -152,9 +154,47 @@ test('T-052: with no configured host the origin is derived from the request', as
   });
 });
 
+test('T-056: a public bind or declared public origin fails closed until every required control is explicit', () => {
+  clearEnv();
+  assert.throws(
+    () => createServer({ host: '0.0.0.0' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /API_KEY/.test(error.message),
+  );
+
+  const options = { publicHost: 'grants.salesos.se', apiKey: 'public-test-key', corsOrigin: 'https://grants.salesos.se' };
+  assert.throws(
+    () => createServer(options),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /WEBHOOK_IP_POLICY/.test(error.message),
+  );
+
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
+  assert.doesNotThrow(() => createServer(options));
+  assert.throws(
+    () => createServer({
+      publicHost: 'grants.salesos.se',
+      publicOrigin: 'https://localhost',
+      apiKey: 'public-test-key',
+      corsOrigin: 'https://localhost',
+    }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /explicit HTTPS/.test(error.message),
+    'a contradictory loopback origin cannot hide a declared external host',
+  );
+
+  delete process.env.SALESOS_GRANTS_CORS_ORIGIN;
+  assert.throws(
+    () => createServer({ publicHost: 'grants.salesos.se', apiKey: 'public-test-key' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /CORS_ORIGIN/.test(error.message),
+  );
+});
+
 test('T-052: a configured public host fixes the origin and turns HSTS on', async () => {
   clearEnv();
-  await withServer({ publicHost: 'grants.salesos.se' }, async (port) => {
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
+  await withServer({
+    publicHost: 'grants.salesos.se',
+    apiKey: 'public-test-key',
+    corsOrigin: 'https://grants.salesos.se',
+  }, async (port) => {
     const res = await get(port, '/health', { host: '10.0.0.7:3111' });
     const csp = res.headers['content-security-policy'];
     assert.ok(csp.includes("connect-src 'self' https://grants.salesos.se"), csp);
@@ -168,6 +208,9 @@ test('T-052: an explicit origin wins, and env/config are read the same way', asy
   clearEnv();
   process.env.SALESOS_GRANTS_PUBLIC_HOST = 'grants.salesos.se';
   process.env.SALESOS_GRANTS_PUBLIC_ORIGIN = 'https://grants.example.org';
+  process.env.SALESOS_GRANTS_API_KEY = 'public-test-key';
+  process.env.SALESOS_GRANTS_CORS_ORIGIN = 'https://grants.example.org';
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   const cfg = resolveServerConfig();
   assert.equal(cfg.publicHost, 'grants.salesos.se');
   assert.equal(cfg.publicOrigin, 'https://grants.example.org');
@@ -273,13 +316,23 @@ test('T-052: a malformed Host header is answered, not fatal (the server used to 
 test('T-052: HSTS can be turned off, and follows the effective origin', async () => {
   clearEnv();
   process.env.SALESOS_GRANTS_HSTS = 'off';
-  await withServer({ publicHost: 'grants.salesos.se' }, async (port) => {
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
+  await withServer({
+    publicHost: 'grants.salesos.se',
+    apiKey: 'public-test-key',
+    corsOrigin: 'https://grants.salesos.se',
+  }, async (port) => {
     const res = await get(port, '/health', { 'x-forwarded-proto': 'https' });
     assert.equal(res.headers['strict-transport-security'], undefined);
   });
   clearEnv();
   process.env.SALESOS_GRANTS_HSTS = 'max-age=60';
-  await withServer({ publicHost: 'grants.salesos.se' }, async (port) => {
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
+  await withServer({
+    publicHost: 'grants.salesos.se',
+    apiKey: 'public-test-key',
+    corsOrigin: 'https://grants.salesos.se',
+  }, async (port) => {
     const res = await get(port, '/health');
     assert.equal(res.headers['strict-transport-security'], 'max-age=60', 'an operator value is used as given');
   });
@@ -310,6 +363,8 @@ test('T-052: frame-ancestors is configurable and the legacy header follows it', 
 test('T-052: the policy is also on the 401 and 404 paths, and the API key still rules /v1', async () => {
   clearEnv();
   process.env.SALESOS_GRANTS_API_KEY = 'test-secret-value';
+  process.env.SALESOS_GRANTS_CORS_ORIGIN = 'https://grants.salesos.se';
+  process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   await withServer({ publicHost: 'grants.salesos.se' }, async (port) => {
     const unauthorized = await get(port, '/v1/stats');
     assert.equal(unauthorized.status, 401);

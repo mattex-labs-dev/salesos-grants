@@ -1,9 +1,11 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-18 — **PR #17 merged** on Human instruction (`8378017`, merge commit; see BL-018 for why not squash); **T-051/T-032b/T-052/T-053/T-054/T-055 are DONE**. **T-055** answer sheet produced (everything awaiting a Human reply, with recommended defaults); **T-054** implemented (console style policy tightened, no `unsafe-inline`); **T-053** implemented (console access key for a key-protected deployment); **T-052** implemented (public host `grants.salesos.se`, HD-017); **T-051** implemented (HD-014 DECIDED ⇒ first executable step:
-> host adapter contract + capability flags, no live wiring); **T-032b** implemented (the code half of
-> the P1 outbound-webhook IP policy, default OFF); no other implementation task is READY.
+> **Reviewed:** 2026-09-21 — **T-056 is DONE** on the direct Human continuation request: public
+> exposure now fails closed unless API key + HTTPS same-origin CORS + private-address webhook
+> blocking are explicit, and live dispatch needs its existing explicit capability in every mode.
+> Earlier **T-051/T-032b/T-052/T-053/T-054/T-055** remain DONE; no other implementation task is
+> READY without a Human/infra dependency.
 
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
@@ -50,6 +52,7 @@ are closed.
 
 | Order | Task | Priority | State | Why now / dependency |
 |---:|---|---:|---|---|
+| 0 | **T-056** fail-closed public exposure + explicit live dispatch | **P0** | **DONE (2026-09-21)** | Direct Human continuation request after the audit; local implementation of the unblocked portion of Phase 0 P0-1/P0-3. No identity, tenant, DNS/TLS or infrastructure claim. Evidence: `docs/integration/T-056.md`. |
 | 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **MERGED (`8378017`) — awaiting Human answers** | Every open decision, operator action and admin item in one place with recommended defaults and a copy-paste template: `docs/status/answers-needed-2026-09-18.md`. The module-side backlog is empty; this is what unblocks the next slice. |
 | 0 | **T-054** drop `unsafe-inline` from the console's style policy | **P3** | **MERGED (`8378017`)** | The registered T-052/T-053 debt, now closed: styling moved to classes in `web/styles.css` (utilities + 21 width buckets for the two dynamic bars), `style-src 'self' https://fonts.googleapis.com`, and source invariants in `test/console-style-policy.test.mjs` so inline styling cannot creep back. Two documented rendering changes (`.boot` padding preserved; body font now the design font). Evidence: `docs/integration/T-054.md`. |
 | 0 | **T-053** console access key for a key-protected deployment | **P1** | **MERGED (`8378017`)** | The public deployment requires `SALESOS_GRANTS_API_KEY` (T-052 runbook §3), but the console sent no `x-api-key`: every `/v1/*` call 401ed, downloads were headerless anchors, and a 401 was presented as "create the first company profile". Now: unlock view (real form, key in `sessionStorage` by default, on disk only with consent, in-memory fallback), the key on every request and in no URL, downloads through `fetch`+blob, lock control, `apiKeyRequired` in `/health`. 10 tests + 6 mutation checks + a real end-to-end probe (`docs/integration/T-053.md`). |
@@ -82,6 +85,7 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 
 | ID | Title | State | Owner | Review | Depends on | Blocked by | PR / branch | Notes |
 |---|---|---|---|---|---|---|---|---|
+| T-056 | Fail-closed public exposure + explicit live dispatch | DONE | Arena | Human review | Audit baseline | — | `arena/01a0c162-salesos-grants` | **P0, 2026-09-21.** Public origin/non-loopback bind requires API key, explicit HTTPS same-origin CORS and `block-private` webhook policy at `createServer`/`startServer`; real dispatch requires the canonical `liveDispatch` flag in standalone and host mode. No deployment, identity/RBAC, schema or funding-fact change. Evidence: `docs/integration/T-056.md`; 282/282 full suite, CI-equivalent Node 20/22 × 3 TZ matrix 6/6. |
 | T-001 | Governance bootstrap | DONE | Arena | Human | — | — | PR #1 ancestry | Governance files created; HD-000 accepted. |
 | T-002 | Deterministic timezone-safe deadlines + tests | DONE | Arena | Human merge review | T-001 | — | PR #3 | Date math and test harness fixed. |
 | T-003 | Node policy + `prepare` for git installs | DONE | Arena | Human merge review | T-001 | — | PR #3 | Node `>=20.11`, `.nvmrc` 22, `prepare` builds `lib/`. |
