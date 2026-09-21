@@ -29,8 +29,10 @@ Human-owned. **Update 2026-09-18:** the Human named the target host — `grants.
 so the operator decision now has its missing input: a public hostname reached through TLS means the
 internal-target case is real, and `block-private` is the recommended setting for that deployment
 (`docs/deployment/public-host-grants-salesos-se.v1.md` §3). Whether it is switched on, and which
-internal hosts belong in the allowlist, stays Human/operator-owned. DNS pinning is not implemented; a rebinding window between check and connect remains
-and is recorded as a known limitation rather than silently mitigated.
+internal hosts belong in the allowlist, stays Human/operator-owned. **Update 2026-09-21:**
+T-057 closes the repository-side rebinding window for non-allowlisted guarded targets by pinning
+Node's connection to the checked address and refusing redirects; this does not decide egress policy,
+receiver ownership/signing or which internal hosts the operator intends to exempt.
 
 ## D-01 — HD-014: SalesOS host/CRM contract — **DECIDED 2026-09-16 (option B)**
 *(canonical: `HUMAN-DECISIONS.md` HD-014; reservations: `../HD-014-reservations-v1.md`)*
@@ -96,7 +98,8 @@ and is recorded as a known limitation rather than silently mitigated.
 - **Recommended:** (a) + (b) behind config, because a sidecar inside the host network is
   exactly where SSRF hurts.
 - **Risks:** (b) can break legitimate internal targets unless an allowlist exists first;
-  DNS rebinding is only partially mitigated without a pinned-IP fetch.
+  T-057 pins non-allowlisted guarded sends and refuses redirects, but an operator
+  allowlist is intentionally trusted and still needs an egress/receiver contract.
 - **Human choice (2026-09-11):** implement the **config allowlist**; leave IP-range blocking
   and idempotency until the deployment model is known.
 - **Can work continue?** Yes — dispatch is dry-run by default. **Status: allowlist shipped;

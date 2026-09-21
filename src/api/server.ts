@@ -585,13 +585,18 @@ export function createServer(options: ServerOptions = {}): http.Server {
    * the other. An explicitly allow-listed host (`SALESOS_GRANTS_WEBHOOK_HOSTS`)
    * is exempt — the operator named it on purpose.
    */
-  async function guardWebhookTarget(url: string): Promise<{ allowed: true } | { allowed: false; reason: string }> {
+  async function guardWebhookTarget(url: string): Promise<
+    | { allowed: true; addresses?: readonly string[] }
+    | { allowed: false; reason: string }
+  > {
     const check = await checkWebhookTarget(url, {
       policy: webhookIpPolicy,
       allowlist: cfg.webhookHosts,
       resolver: options.webhookResolver,
     });
-    return check.allowed ? { allowed: true } : { allowed: false, reason: check.reason };
+    // Forward the same checked addresses to dispatch so `http(s).request` can
+    // pin its lookup instead of resolving the hostname again (T-057).
+    return check.allowed ? { allowed: true, addresses: check.addresses } : { allowed: false, reason: check.reason };
   }
 
   /**

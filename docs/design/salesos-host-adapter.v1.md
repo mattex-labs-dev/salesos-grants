@@ -165,7 +165,9 @@ reports the adapter check as a **skip**, never a failure.
   (T-032b, `src/engine/webhook-policy.ts`) behind
   `SALESOS_GRANTS_WEBHOOK_IP_POLICY` — `off` by default, exactly as D-03 required.
   What remains with the host/deployment decision is whether to switch it on and
-  which hosts to allow-list. DNS pinning is not implemented (see T-032b notes).
+  which hosts to allow-list. T-057 pins non-allowlisted guarded connections to
+  the addresses just checked and refuses redirects; operator-allowlisted internal
+  hosts remain a deliberate exception (see `docs/integration/T-057.md`).
 - Data retention and residency: the host owns retention; the module stores nothing
   new in this lane.
 - Model/provider use: none. AI features remain blocked on their own decisions

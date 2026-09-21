@@ -1,3 +1,6 @@
+import * as http from 'http';
+import * as https from 'https';
+import { isIP } from 'net';
 import { DeadlineReminder, DispatchPreview, Grant, Lang, WebhookSubscription } from '../types';
 import { listDeadlines } from './reminders';
 
@@ -60,7 +63,10 @@ export interface DispatchOptions {
    * is the point — **no network call**. Wired from the server with the resolved
    * IP policy and allowlist; omitted in tests and library use.
    */
-  guard?: (url: string) => Promise<{ allowed: true } | { allowed: false; reason: string }>;
+  guard?: (url: string) => Promise<
+    | { allowed: true; /** Checked public addresses; when present, the connection is DNS-pinned. */ addresses?: readonly string[] }
+    | { allowed: false; reason: string }
+  >;
 }
 
 /**
@@ -74,19 +80,109 @@ const BACKOFF_MS = [0, 50, 150];
 /** Per-attempt timeout: a hung webhook target must never hold the API request. */
 export const DISPATCH_TIMEOUT_MS = 5_000;
 
+type PostResult = { ok: boolean; status: number };
+
+/**
+ * Make one request through the normal fetch path. This preserves the library's
+ * original behaviour for an unguarded/default-off dispatch, including injected
+ * fetch implementations in unit tests. A guarded but explicitly allowlisted
+ * target still uses fetch, but its redirects are deliberately not followed.
+ */
 async function postOnce(
   fetchImpl: typeof fetch,
   url: string,
   body: string,
   timeoutMs: number = DISPATCH_TIMEOUT_MS,
-): Promise<{ ok: boolean; status: number }> {
+  blockRedirects: boolean = false,
+): Promise<PostResult> {
   const res = await fetchImpl(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body,
     signal: AbortSignal.timeout(timeoutMs),
+    // A guarded target has had only its original URL approved. Allowing fetch
+    // to follow a 30x would turn that approval into an unchecked second SSRF.
+    redirect: blockRedirects ? 'manual' : 'follow',
   });
   return { ok: res.ok, status: res.status };
+}
+
+/** Strip URL's presentation brackets before passing an IPv6 hostname to Node. */
+function requestHostname(url: URL): string {
+  return url.hostname.replace(/^\[|\]$/g, '');
+}
+
+/**
+ * POST through a lookup function that always returns the address the target
+ * policy just checked. `fetch()` does not expose a per-request DNS lookup hook,
+ * so using it after a successful policy lookup left a DNS-rebinding window.
+ *
+ * Node's `http(s).request` keeps the original hostname for the Host header and
+ * TLS SNI/certificate validation, while its `lookup` hook pins only the network
+ * connection. It also deliberately does **not** auto-follow redirects: an
+ * approved public URL must not bounce the service to an unchecked internal URL.
+ */
+function postPinnedOnce(
+  rawUrl: string,
+  body: string,
+  address: string,
+  timeoutMs: number = DISPATCH_TIMEOUT_MS,
+): Promise<PostResult> {
+  const target = new URL(rawUrl);
+  const transport = target.protocol === 'https:' ? https : target.protocol === 'http:' ? http : undefined;
+  if (!transport) return Promise.reject(new Error(`unsupported webhook protocol: ${target.protocol}`));
+
+  const hostname = requestHostname(target);
+  const family = isIP(address);
+  if (!family) return Promise.reject(new Error(`policy returned a non-IP address: ${address}`));
+
+  return new Promise<PostResult>((resolve, reject) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const request = transport.request({
+      protocol: target.protocol,
+      hostname,
+      port: target.port ? Number(target.port) : undefined,
+      path: `${target.pathname}${target.search}`,
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+      },
+      // Keep the requested hostname for certificate validation; only the socket
+      // address is pinned by `lookup`.
+      ...(target.protocol === 'https:' ? { servername: hostname } : {}),
+      lookup: (_requestedHost, options, callback) => {
+        // Node 20+ may ask lookup for every address (`all: true`) when its
+        // automatic family selection is active. Honour that overload too;
+        // returning one checked address still keeps the connection pinned.
+        if (options.all) callback(null, [{ address, family }]);
+        else callback(null, address, family);
+      },
+    }, (response) => {
+      // No response data is part of the webhook contract. Draining it lets the
+      // socket close/reuse cleanly without buffering an untrusted body.
+      response.resume();
+      response.once('end', () => {
+        if (timer) clearTimeout(timer);
+        resolve({ ok: Boolean(response.statusCode && response.statusCode >= 200 && response.statusCode < 300), status: response.statusCode ?? 0 });
+      });
+      response.once('error', (err) => {
+        if (timer) clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    // This is an absolute wall-clock timeout, unlike a socket-idle timeout: a
+    // peer that slowly drips response bytes cannot hold an API request forever.
+    timer = setTimeout(() => {
+      request.destroy(new Error(`webhook request timed out after ${timeoutMs} ms`));
+    }, timeoutMs);
+    request.once('error', (err) => {
+      if (timer) clearTimeout(timer);
+      reject(err);
+    });
+    request.end(body);
+  });
 }
 
 function sleep(ms: number): Promise<void> {
@@ -107,7 +203,9 @@ export async function fireDispatch(
   for (const p of previews) {
     // IP/allowlist policy (T-032b) runs first: a refused target must never be
     // contacted, and the failure must be visible in the result instead of
-    // surfacing as a generic network error.
+    // surfacing as a generic network error. When it returns checked addresses,
+    // use them below instead of giving DNS a second chance to change its answer.
+    let checkedAddresses: readonly string[] | undefined;
     if (guard) {
       const check = await guard(p.url);
       if (!check.allowed) {
@@ -121,6 +219,7 @@ export async function fireDispatch(
         });
         continue;
       }
+      checkedAddresses = check.addresses;
     }
     const keys = p.dedupKeys ?? p.reminders.map((r) => reminderKey(p.hookId, r));
     // Idempotency: a closing date is announced to a hook once. Failed sends are
@@ -151,7 +250,14 @@ export async function fireDispatch(
       let last = { ok: false, status: 0 };
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
         if (BACKOFF_MS[attempt]) await sleep(BACKOFF_MS[attempt]);
-        last = await postOnce(fetchImpl, p.url, body);
+        // Rotate only among addresses the policy checked. A network fetch after
+        // the check would re-resolve the hostname and reopen DNS rebinding.
+        const pinnedAddress = checkedAddresses?.length
+          ? checkedAddresses[attempt % checkedAddresses.length]
+          : undefined;
+        last = pinnedAddress
+          ? await postPinnedOnce(p.url, body, pinnedAddress)
+          : await postOnce(fetchImpl, p.url, body, DISPATCH_TIMEOUT_MS, Boolean(guard));
         if (last.ok || !RETRYABLE.has(last.status)) break;
       }
       out.push({
