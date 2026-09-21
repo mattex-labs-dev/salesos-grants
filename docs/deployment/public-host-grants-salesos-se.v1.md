@@ -45,7 +45,8 @@ SALESOS_GRANTS_REQUEST_LOG=1
 # Webhook hardening, now that this process is reachable publicly:
 SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private
 SALESOS_GRANTS_WEBHOOK_HOSTS=<the internal receiver, if any>
-# Host-integration capabilities stay OFF until HD-014 is answered and reviewed:
+# Host integration remains OFF until it is reviewed; live dispatch stays OFF in EVERY mode
+# until an intended receiver/approval path is reviewed:
 # SALESOS_GRANTS_HOST_ADAPTER_ENABLED / _RUNTIME_WRITES_ENABLED / _LIVE_DISPATCH_ENABLED unset
 ```
 
@@ -53,6 +54,13 @@ SALESOS_GRANTS_WEBHOOK_HOSTS=<the internal receiver, if any>
 `/health` stay open, but every `/v1/*` route — including the write routes — is otherwise
 unauthenticated (unset ⇒ no check at all, HD-007). Without it, anyone who reaches
 `https://grants.salesos.se/v1/companies` can write to the runtime store.
+
+**T-056 enforces this configuration at process startup.** A declared public origin or
+non-loopback bind will not start unless the API key exists, the public origin is HTTPS,
+`SALESOS_GRANTS_CORS_ORIGIN` exactly equals it (not `*`), and
+`SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`. This is a deployment guard, not a replacement
+for identity/RBAC or a tenant boundary. A real reminder send also needs the separate explicit
+`SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=1` capability in every mode; previews remain available.
 
 Since T-053 the console works with that key: it asks for it on first use (a key in
 `sessionStorage` by default, on the device only if the user ticks "remember"), sends it as an

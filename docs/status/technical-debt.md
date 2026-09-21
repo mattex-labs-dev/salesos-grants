@@ -80,15 +80,19 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - Deterministic "agents" (no LLM runtime): deliberate; the brief warns against agents where a
   deterministic workflow is more reliable.
 
-## T-032b limitation — no DNS pinning (accepted, 2026-09-17)
+## ~~T-032b limitation — no DNS pinning~~ **RESOLVED in T-057 (2026-09-21)**
 
-The outbound-webhook IP policy (`src/engine/webhook-policy.ts`) resolves the host and then lets
-`fetch()` resolve it again when it connects. A DNS-rebinding target could therefore pass the check
-and connect to a different address; `fetch()` exposes no portable lookup hook, so pinning the
-resolved address is not implemented. The window is narrow (single short-lived send per hook, both
-checks seconds apart) and the policy is off by default; it is recorded here as a known limitation
-of T-032b rather than claimed as fully mitigated. Revisit if Node gains a stable per-request
-dispatcher/lookup option (Undici `dispatcher` with a pinned lookup is the likely route).
+For `block-private`, `checkWebhookTarget()` now returns the same allowed address set that dispatch
+uses. `src/engine/dispatch.ts` posts through Node's built-in `http(s).request` with a per-request
+`lookup` callback pinned to one checked address; the original hostname remains the HTTP Host and
+TLS certificate/SNI name. A DNS-rebinding answer therefore cannot replace the checked socket
+address. The guarded paths also refuse 30x redirects, closing the equivalent “approved URL redirects
+to unchecked URL” bypass. This needed no new runtime dependency.
+
+The explicit `SALESOS_GRANTS_WEBHOOK_HOSTS` exception remains deliberately unpinned: it exists for
+operator-named internal receivers that may be private, so there is no public-address classification
+to reuse. It still does not follow redirects. This is not a replacement for egress proxy policy,
+signed/owned subscriptions, RBAC or a scheduled delivery worker.
 
 ## ~~T-052 debt — `style-src 'unsafe-inline'` in the console~~ **RESOLVED in T-054 (2026-09-18)**
 

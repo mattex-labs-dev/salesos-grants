@@ -164,7 +164,7 @@ test('T-051: a mistyped flag is reported as invalid instead of silently ignored'
   });
 });
 
-test('T-051: standalone behaviour is unchanged (flags absent ⇒ nothing is guarded)', async () => {
+test('T-056: standalone keeps local writes but requires explicit capability for a real dispatch', async () => {
   await withServer({}, async (p) => {
     const created = await send('POST', p, '/v1/companies', exampleSme);
     assert.equal(created.status, 201, 'standalone profile writes stay available');
@@ -177,9 +177,19 @@ test('T-051: standalone behaviour is unchanged (flags absent ⇒ nothing is guar
     assert.deepEqual(report.invalidCapabilityValues, []);
     assert.equal(report.capabilityEnvVars.hostAdapter, 'SALESOS_GRANTS_HOST_ADAPTER_ENABLED');
 
-    // A real dispatch request with no webhook configured stays a 200, as before.
+    // Preview remains safe and available; only a real external send is guarded.
+    assert.equal((await send('POST', p, '/v1/reminders/dispatch', { dryRun: true })).status, 200);
     const dispatch = await send('POST', p, '/v1/reminders/dispatch', { dryRun: false });
-    assert.equal(dispatch.status, 200);
+    assert.equal(dispatch.status, 403);
+    const body = JSON.parse(dispatch.body);
+    assert.equal(body.code, 'CAPABILITY_DISABLED');
+    assert.equal(body.capability, 'liveDispatch');
+    assert.equal(body.envVar, 'SALESOS_GRANTS_LIVE_DISPATCH_ENABLED');
+  });
+
+  await withServer({ capabilities: { liveDispatch: true } }, async (p) => {
+    const dispatch = await send('POST', p, '/v1/reminders/dispatch', { dryRun: false });
+    assert.equal(dispatch.status, 200, 'the explicitly enabled standalone path can still dispatch');
   });
 });
 

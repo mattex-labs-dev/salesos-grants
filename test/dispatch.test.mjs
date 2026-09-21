@@ -1,6 +1,7 @@
 /** T-015 remaining local scope: retry 429/5xx, no retry on 4xx other than 429. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import * as http from 'node:http';
 import { fireDispatch, previewDispatch, reminderKey } from '../lib/engine/dispatch.js';
 import { loadGrants } from '../lib/catalog.js';
 
@@ -46,6 +47,56 @@ test('empty reminder list is 204 without fetch', async () => {
   const out = await fireDispatch([{ ...preview, reminders: [] }], fetchImpl);
   assert.equal(n, 0);
   assert.equal(out[0].status, 204);
+});
+
+test('T-057: a checked address pins the connection and never follows a redirect', async () => {
+  let receivedHost = '';
+  let privateRedirectHits = 0;
+  const receiver = http.createServer((req, res) => {
+    receivedHost = String(req.headers.host);
+    if (req.url === '/redirect') {
+      res.writeHead(302, { Location: '/private-after-redirect' });
+      res.end();
+      return;
+    }
+    if (req.url === '/private-after-redirect') privateRedirectHits++;
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end('{"ok":true}');
+  });
+  await new Promise((resolve) => receiver.listen(0, '127.0.0.1', resolve));
+
+  try {
+    const port = receiver.address().port;
+    const guard = async () => ({ allowed: true, addresses: ['127.0.0.1'] });
+    const fetchImpl = async () => assert.fail('a checked address must use the pinned Node transport, not fetch');
+
+    const sent = await fireDispatch([{
+      ...preview,
+      url: `http://rebinding.example.test:${port}/hook`,
+    }], { fetchImpl, guard });
+    assert.equal(sent[0].ok, true, JSON.stringify(sent));
+    assert.equal(sent[0].status, 200, JSON.stringify(sent));
+    assert.equal(receivedHost, `rebinding.example.test:${port}`, 'the socket is pinned while the HTTP host stays intact');
+
+    const redirected = await fireDispatch([{
+      ...preview,
+      url: `http://rebinding.example.test:${port}/redirect`,
+    }], { fetchImpl, guard });
+    assert.equal(redirected[0].ok, false);
+    assert.equal(redirected[0].status, 302);
+    assert.equal(privateRedirectHits, 0, 'an approved target cannot redirect the service to a second unchecked URL');
+
+    // An allowlisted/internal receiver has no policy-approved public address to
+    // pin, but its initial URL is still the only URL the operator approved.
+    const allowlistedRedirect = await fireDispatch([{
+      ...preview,
+      url: `http://127.0.0.1:${port}/redirect`,
+    }], { guard: async () => ({ allowed: true }) });
+    assert.equal(allowlistedRedirect[0].status, 302);
+    assert.equal(privateRedirectHits, 0, 'the non-pinned guarded fetch path also refuses redirects');
+  } finally {
+    await new Promise((resolve) => receiver.close(resolve));
+  }
 });
 
 /* --- T-044: dispatch idempotency --- */

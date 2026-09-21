@@ -18,16 +18,16 @@
  * What it does and does not do:
  *
  * - Classification is a pure function of an IP literal: no I/O, fully testable.
- * - Resolution happens through an injectable resolver, so the check uses the
- *   same DNS the send will use and tests need no network.
+ * - Resolution happens through an injectable resolver, so checks/tests need no
+ *   external network. On dispatch, the allowed addresses are passed to Node's
+ *   `http(s).request` lookup hook: the socket is pinned to the checked address
+ *   while the original hostname remains the HTTP Host/TLS validation name.
  * - A host that is explicitly listed in `SALESOS_GRANTS_WEBHOOK_HOSTS` is
  *   exempt: an operator who named an internal hook has said it is intended
- *   (D-03's "private targets are legitimate, but opt-in" reasoning).
+ *   (D-03's "private targets are legitimate, but opt-in" reasoning). That
+ *   exception has no classified address to pin, but redirects are still refused.
  * - Rejection fails closed: an unresolvable host is refused while the policy is
  *   on, instead of quietly allowing a send.
- * - DNS pinning (connecting to the resolved address) is **not** implemented:
- *   `fetch()` has no portable lookup hook, so a rebinding attack between check
- *   and connect is only partially mitigated — the same limitation D-03 recorded.
  */
 
 // The switch vocabulary lives in `src/capabilities.ts` (the repository's single

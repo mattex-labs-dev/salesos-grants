@@ -97,7 +97,7 @@ this is the only flag mechanism in the repository — do not add a second one.
 |---|---|---|---|
 | `hostAdapter` | `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` | **off** | `createHostAdapter()` works; the module declares itself embedded in a host; the host-mode guards below become active |
 | `runtimeWrites` | `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` | **off** | While in host mode, `POST/PUT /v1/companies`, `POST/PATCH/DELETE /v1/applications` and `POST/DELETE /v1/webhooks` stay available |
-| `liveDispatch` | `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | **off** | While in host mode, `POST /v1/reminders/dispatch { dryRun: false }` actually sends |
+| `liveDispatch` | `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` | **off** | In every runtime mode, `POST /v1/reminders/dispatch { dryRun: false }` actually sends; previews stay available |
 
 Parsing is strict: only `1`, `true` or `yes` (case-insensitive, trimmed) enable a
 flag. `0`/`false`/`no`, an empty value and an unrecognised value all leave it
@@ -165,7 +165,9 @@ reports the adapter check as a **skip**, never a failure.
   (T-032b, `src/engine/webhook-policy.ts`) behind
   `SALESOS_GRANTS_WEBHOOK_IP_POLICY` — `off` by default, exactly as D-03 required.
   What remains with the host/deployment decision is whether to switch it on and
-  which hosts to allow-list. DNS pinning is not implemented (see T-032b notes).
+  which hosts to allow-list. T-057 pins non-allowlisted guarded connections to
+  the addresses just checked and refuses redirects; operator-allowlisted internal
+  hosts remain a deliberate exception (see `docs/integration/T-057.md`).
 - Data retention and residency: the host owns retention; the module stores nothing
   new in this lane.
 - Model/provider use: none. AI features remain blocked on their own decisions

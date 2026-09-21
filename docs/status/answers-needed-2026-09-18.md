@@ -126,15 +126,13 @@ Innehåll: T-051, T-032b, T-052, T-053, T-054. Alla tester gröna (281 × fyra t
   har en anfader i `main` (och att `d4cb10a` finns i `main`).
 - **Obs:** merga **endast** grenar som är ättlingar till `main` (se C2).
 
-### C2. BL-018 — två squash-orphan-grenar
+### C2. ~~BL-018 — två squash-orphan-grenar~~ **LÖST 2026-09-21**
 
 `origin/arena/01a0a9fb-salesos-grants` (`845c94b`) och `origin/task/T-050-opencode-go-client`
-(`8521eb6`) har **ingen gemensam anfader** med `main` (squash-merges) och deras träd ligger *bakom*
-`main` — en merge skulle återställa redan mergat arbete.
-
-- **Frågan:** Radera eller frys de två grenarna?
-- **Rekommenderat:** **radera** när ingen granskning behöver dem längre (innehållet finns redan i
-  `main` via PR #15/#16). Kräver din GitHub-admin — jag gör det inte själv.
+(`8521eb6`) hade **ingen gemensam anfader** med `main` (squash-merges) och skulle ha återställt
+redan mergat arbete. `git ls-remote --heads origin` visar nu att båda refs är borta; innehållet finns
+redan i `main` via PR #15/#16. Ingen Human-åtgärd återstår för C2. Den fortsatta regeln är att endast
+merga grenar som är ättlingar till `main`.
 
 ### C3. BL-003 / BL-014 — GitHub Actions ger ingen signal
 

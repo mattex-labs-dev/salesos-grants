@@ -39,9 +39,9 @@ export interface Capabilities {
    */
   runtimeWrites: boolean;
   /**
-   * While in host mode, `POST /v1/reminders/dispatch` may send (not only
-   * preview). Off by default: the design document keeps dispatch dry-run until
-   * a target, idempotency policy and secret injection path are approved.
+   * `POST /v1/reminders/dispatch` may send (not only preview) in any runtime
+   * profile. Off by default: external side effects stay dry-run until a target,
+   * idempotency policy and secret-injection path are explicitly approved.
    */
   liveDispatch: boolean;
 }
