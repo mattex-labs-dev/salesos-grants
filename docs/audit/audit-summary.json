@@ -1,0 +1,46 @@
+{
+  "repository": "GuyverX2/salesos-grants",
+  "audit_date": "2026-09-21",
+  "commit": "558fb971667d6f7a9a3bb4e74fbe28b55a428440",
+  "branch": "arena/01a0c162-salesos-grants",
+  "status": "PRE_PRODUCTION_NOT_READY_FOR_PUBLIC_MULTI_TENANT_DEPLOYMENT",
+  "verification": {
+    "static": "completed",
+    "runtime": "local build, CI-equivalent matrix and HTTP smoke completed",
+    "not_verified": [
+      "public DNS/TLS/reverse proxy deployment",
+      "real SalesOS/CRM integration",
+      "external webhook receiver",
+      "OpenCode provider",
+      "full non-shallow git history"
+    ]
+  },
+  "findings": {
+    "critical": 0,
+    "high": 6,
+    "medium": 10,
+    "low": 6,
+    "info": 2
+  },
+  "tests": {
+    "passed": 281,
+    "failed": 0,
+    "skipped": 0,
+    "matrix_total_passed": 1686,
+    "matrix": "Node 20 and 22 x UTC, Europe/Stockholm, Pacific/Auckland; 281 passed in each of 6 jobs; identical TAP output"
+  },
+  "dependency_audit": {
+    "production_dependencies": 0,
+    "dev_dependencies": 3,
+    "npm_audit_vulnerabilities": 0,
+    "licenses": ["MIT", "Apache-2.0"]
+  },
+  "top_risks": [
+    "SEC-001: optional API authentication and permissive standalone defaults make public misconfiguration unsafe",
+    "AUTH-001: no per-user authentication, RBAC, tenant isolation or ownership authorization",
+    "SEC-002: webhook SSRF protection is disabled by default",
+    "CI-001: GitHub Actions matrix fails before executing any step",
+    "INFRA-001: no deployable infrastructure, production persistence or verified public-host rollout"
+  ],
+  "recommended_next_phase": "PHASE 0 — Blockers / security"
+}

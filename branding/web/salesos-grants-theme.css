@@ -1,0 +1,16 @@
+:root {
+  --brand-ink:#0B0F14;
+  --brand-graphite:#141A22;
+  --brand-slate:#27313D;
+  --brand-mist:#E8EEF5;
+  --brand-accent:#FFC857;
+  --brand-accent-2:#7C9CFF;
+  --brand-success:#63E6BE;
+  --brand-warning:#FFB86B;
+  --brand-danger:#FF6B6B;
+  --font-sans:Inter,ui-sans-serif,system-ui,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+.brand-shell{background:var(--brand-ink);color:var(--brand-mist);font-family:var(--font-sans)}
+.brand-panel{background:var(--brand-graphite);border:1px solid var(--brand-slate);border-radius:12px}
+.brand-accent{color:var(--brand-accent)}

@@ -1,0 +1,387 @@
+{
+  "grants": [
+{
+      "id": "vinnova-innovativa-startups-2026",
+      "provider": "Vinnova",
+      "name": { "sv": "Innovativa Startups 2026", "en": "Innovative Startups 2026" },
+      "summary": {
+        "sv": "Upp till 500 000 kr till kunskapsintensiva nystartade företag för att validera marknad och nå kundintäkter, investeringar och partnerskap. Projekttid max 9 månader. Vinnova har skjutit fram öppningen till 12 oktober 2026.",
+        "en": "Up to SEK 500,000 for knowledge-intensive young companies to validate the market and reach customer revenue, investment and partnerships. Project duration max 9 months. Vinnova has postponed the opening to 12 October 2026."
+      },
+      "type": "national",
+      "geography": ["SE"],
+      "amount": { "max": 500000, "currency": "SEK", "note": { "sv": "Omfattning per projekt fastställs i ansökan.", "en": "Scope per project is set in the application." } },
+      "durationMonths": { "min": 3, "max": 9 },
+      "applicationWindow": { "opens": "2026-10-12", "closes": "2027-01-12", "note": { "sv": "Utlysningen öppnar 12 okt 2026 (uppskjutet från 1 sep – Vinnova uppdaterar processen) och stänger 12 jan 2027 kl 14:00. Beslut 23 mar 2027; projektstart senast 1 apr 2027.", "en": "The call opens 12 Oct 2026 (postponed from 1 Sep – Vinnova is updating the process) and closes 12 Jan 2027 at 14:00. Decision 23 Mar 2027; project start latest 1 Apr 2027." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "is-employees", "field": "employees", "op": "lte", "value": 10, "severity": "hard", "label": { "sv": "Max 10 anställda", "en": "At most 10 employees" } },
+        { "id": "is-size", "field": "derived.revenueOrBalance", "op": "lte", "value": 10000000, "severity": "hard", "label": { "sv": "Nettoomsättning eller balansomslutning max 10 Mkr", "en": "Net revenue or balance sheet total max SEK 10M" } },
+        { "id": "is-no-profit", "field": "distributedProfits", "op": "eq", "value": false, "severity": "soft", "label": { "sv": "Företaget får ännu inte ha delat ut vinst", "en": "The company must not yet have distributed profits" } },
+        { "id": "is-company-age", "field": "foundedYear", "op": "gte", "value": 2016, "severity": "hard", "label": { "sv": "Aktiebolaget är högst 10 år gammalt (grundat 2016 eller senare)", "en": "The limited company is at most 10 years old (founded 2016 or later)" } }
+      ],
+      "bestFor": { "sv": "Bolag i MVP-fas som behöver validera marknad och testa med verkliga kunder.", "en": "Companies at MVP stage that need market validation and testing with real customers." },
+      "watchFor": { "sv": "Bolag äldre än 5 år kan söka med intyg om stöd av mindre betydelse. Kontrollera nyckeltal mot senaste årsbokslut. Åldersregeln ovan är kodad som grundat 2016 eller senare (utlysningsår 2026 minus 10 år) – derivera om vid nästa utlysning.", "en": "Companies older than 5 years may apply with a certificate of insignificant aid. Check key figures against the latest annual report. The age rule above is encoded as founded 2016 or later (call year 2026 minus 10) – derive afresh for the next call." },
+      "fitTags": ["mvp", "ai", "digitalisering", "startup", "marknadstest", "sme"],
+      "phase": 1,
+      "url": "https://www.vinnova.se/e/innovativa-startups/",
+      "sources": ["https://www.vinnova.se/e/innovativa-startups/", "https://www.innovation.lu.se/evenemang/infotraff-om-vinnovas-utlysning-innovativa-startups-2026"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "vinnova-test-demo-smf-2026",
+      "provider": "Vinnova",
+      "name": { "sv": "Test och demo för SMF 2026", "en": "Test and demo for SMEs 2026" },
+      "summary": {
+        "sv": "Upp till 1 Mkr och högst 70 % stöd för små och medelstora företag som köper externa test- och demotjänster för att verifiera en innovativ lösning i realistisk miljö inför marknadsintroduktion. Utlysningen stänger 8 sep 2026 kl 14:00.",
+        "en": "Up to SEK 1M and max 70 % support for SMEs buying external test and demonstration services to verify an innovative solution in a realistic environment before market introduction. The call closes 8 Sep 2026 at 14:00."
+      },
+      "type": "national",
+      "geography": ["SE"],
+      "amount": { "max": 1000000, "currency": "SEK", "note": { "sv": "Bidraget kan täcka högst 70 % av stödberättigande kostnader och får inte överstiga 220 000 euro innovationsstöd under tre år enligt GBER art. 28.4.", "en": "The grant can cover max 70 % of eligible costs and must not exceed €220,000 innovation support over three years under GBER Art. 28.4." } },
+      "fundingRate": 0.7,
+      "applicationWindow": { "opens": "2026-06-02", "closes": "2026-09-08", "note": { "sv": "Ansökan öppnade 2 jun 2026 och stänger 8 sep 2026 kl 14:00. Beslut meddelas 3 nov 2026; projekt får starta 10 nov och ska starta senast 24 nov 2026 samt avslutas senast 15 dec 2027.", "en": "Applications opened 2 Jun 2026 and close 8 Sep 2026 at 14:00. Decisions are announced 3 Nov 2026; projects may start 10 Nov and must start by 24 Nov 2026 and end by 15 Dec 2027." } },
+      "eligibility": [
+        { "id": "td-sme-employees", "field": "employees", "op": "lte", "value": 250, "severity": "hard", "label": { "sv": "Sökande är ett små eller medelstort företag (högst 250 anställda)", "en": "Applicant is a small or medium-sized enterprise (max 250 employees)" } },
+        { "id": "td-ready-to-test", "field": "hasPrototype", "op": "eq", "value": true, "severity": "soft", "label": { "sv": "Lösningen är redo att testas eller demonstreras i relevant miljö", "en": "The solution is ready to be tested or demonstrated in a relevant environment" } }
+      ],
+      "bestFor": { "sv": "Snabb riskreducering före marknadsintroduktion: labbtest, certifiering, demonstration eller verifiering hos extern testbädd/forskningsinstitut.", "en": "Fast risk reduction before market entry: lab testing, certification, demonstration or verification via an external testbed/research institute." },
+      "watchFor": { "sv": "Företaget ska vara ensam projektpart och köpa test-/demotjänster externt. Motorn prövar endast den uppenbara SMF-gränsen via anställda; omsättnings-/balansdel av EU:s SMF-definition, tidigare innovationsstöd och Art. 28-intyg måste kontrolleras manuellt. Egen medfinansiering ska avse samma typ av stödberättigande kostnader.", "en": "The company must be the sole project party and buy test/demo services externally. The engine checks only the obvious SME threshold via employees; the turnover/balance part of the EU SME definition, prior innovation support and the Art. 28 certificate must be checked manually. Own co-funding must concern the same type of eligible costs." },
+      "fitTags": ["test", "demo", "innovation", "digitalisering", "ai", "sme", "marknadsintroduktion", "produktutveckling"],
+      "phase": 1,
+      "url": "https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026",
+      "sources": ["https://www.vinnova.se/e/utlysning-2026-01600/test-och-demo-for-sma-och-medelstora-foretag-2026"],
+      "checkedOn": "2026-09-07"
+    },
+{
+      "id": "vinnova-avancerad-digitalisering",
+      "provider": "Vinnova / Avancerad digitalisering",
+      "name": { "sv": "Tillämpad AI för industrin (Avancerad digitalisering)", "en": "Applied AI for industry (Advanced Digitalisation)" },
+      "summary": {
+        "sv": "2–10 Mkr, max 50 % av stödberättigade kostnader, för forsknings- och innovationsprojekt inom t.ex. AI-baserat beslutsstöd. Kräver samverkan mellan minst två aktörer. Industridrivet program (ABB, Ericsson, Saab, Teknikföretagen, Vinnova).",
+        "en": "SEK 2–10M, max 50 % of eligible costs, for R&I projects in e.g. AI-based decision support. Requires collaboration between at least two actors. Industry-driven programme (ABB, Ericsson, Saab, Teknikföretagen, Vinnova)."
+      },
+      "type": "national",
+      "geography": ["SE"],
+      "amount": { "min": 2000000, "max": 10000000, "currency": "SEK" },
+      "fundingRate": 0.5,
+      "durationMonths": { "min": 12, "max": 24 },
+      "recurring": true,
+      "eligibility": [
+        { "id": "ad-consortium", "field": "consortiumSize", "op": "gte", "value": 2, "severity": "soft", "label": { "sv": "Projektet ska utföras i samverkan mellan minst två aktörer", "en": "The project must involve at least two collaborating actors" } },
+        { "id": "ad-trl", "field": "trlEstimate", "op": "gte", "value": 4, "severity": "soft", "label": { "sv": "Projekt bör ligga bortom ren idéfas (indikerat TRL ~4+)", "en": "Projects should be beyond pure ideation (indicated TRL ~4+)" } }
+      ],
+      "bestFor": { "sv": "AI-baserat beslutsstöd kopplat till industriell produktion – passar när MVP finns och produktionsdata från partners kan integreras.", "en": "AI-based decision support linked to industrial production – fits once an MVP exists and partner production data can be integrated." },
+      "watchFor": { "sv": "Utlysningar öppnar löpande (förra stängde jan 2026). Kräver 50 % medfinansiering.", "en": "Calls open on a rolling basis (last one closed Jan 2026). Requires 50 % co-funding." },
+      "fitTags": ["ai", "digitalisering", "industri", "produktion", "beslutsstod", "sme"],
+      "phase": 3,
+      "url": "https://www.vinnova.se/e/avancerad-digitalisering-industriell-2024-04161/tillampad-ai-for-industrin-genom-2025-03809",
+      "sources": ["https://www.vinnova.se/e/avancerad-digitalisering-industriell-2024-04161/tillampad-ai-for-industrin-genom-2025-03809", "https://www.avanceraddigitalisering.se/stora-satsningar-beslutade-for-2026/"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "vinnova-planning-grant",
+      "provider": "Vinnova",
+      "name": { "sv": "Förberedelseprojekt inför internationell EU-ansökan", "en": "Planning grant for international EU proposals" },
+      "summary": {
+        "sv": "Cirka 300 000 kr för att bygga konsortium och skriva en konkurrenskraftig ansökan till t.ex. Horisont Europa eller Eurostars.",
+        "en": "Approx. SEK 300,000 to build a consortium and write a competitive proposal for e.g. Horizon Europe or Eurostars."
+      },
+      "type": "national",
+      "geography": ["SE"],
+      "amount": { "max": 300000, "currency": "SEK" },
+      "recurring": true,
+      "eligibility": [
+        { "id": "pg-partners", "field": "partnersCountries", "op": "countIn", "values": ["ANY"], "min": 1, "excludeApplicantCountry": true, "severity": "soft", "label": { "sv": "Planerat internationellt konsortium (minst en partner i annat land)", "en": "Planned international consortium (at least one partner abroad)" } }
+      ],
+      "bestFor": { "sv": "Första steget mot Eurostars/Horisont: betalar konsortiebyggande och ansökningsskrivande.", "en": "The first step towards Eurostars/Horizon: pays for consortium building and proposal writing." },
+      "watchFor": { "sv": "Kopplas till en specifik utlysning; utlysningar öppnar löpande under året.", "en": "Tied to a specific call; calls open on a rolling basis during the year." },
+      "fitTags": ["internationalisering", "fou", "konsortium", "ai", "sme"],
+      "phase": 2,
+      "url": "https://www.vinnova.se/m/eu-samarbete",
+      "sources": ["https://www.vinnova.se/en/p/planning-project-horizon-cl5-2026-02-d3-12"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "energimyndigheten-cetpartnership-2026",
+      "provider": "Clean Energy Transition Partnership / Energimyndigheten",
+      "name": { "sv": "Clean Energy Transition Partnership 2026", "en": "Clean Energy Transition Partnership 2026" },
+      "summary": {
+        "sv": "Internationellt forsknings- och innovationssamarbete för energi- och klimatomställning. Svenska företag och andra aktörer söker tillsammans med partners i minst två andra länder; Energimyndigheten har avsatt 100 Mkr (10 M€) för svenska sökande. Föransökan stänger 8 okt 2026 kl 14:00.",
+        "en": "International research and innovation collaboration for the energy and climate transition. Swedish companies and other actors apply with partners in at least two other countries; the Swedish Energy Agency has set aside SEK 100M (€10M) for Swedish applicants. Pre-proposals close 8 Oct 2026 at 14:00."
+      },
+      "type": "eu",
+      "geography": ["SE"],
+      "applicationWindow": { "closes": "2026-10-08", "note": { "sv": "Steg 1/föransökan stänger 8 okt 2026 kl 14:00 CEST. Endast inbjudna lämnar fullständig ansökan i steg 2 senast 11 mar 2027 kl 14:00 CEST; nationell ansökan till Energimyndigheten lämnas därefter vid rekommenderad finansiering.", "en": "Step 1/pre-proposal closes 8 Oct 2026 at 14:00 CEST. Only invited applicants submit the full step-2 proposal by 11 Mar 2027 at 14:00 CEST; a national application to the Swedish Energy Agency follows for projects recommended for funding." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "cet-partner-countries", "field": "partnersCountries", "op": "countIn", "values": ["ANY"], "min": 2, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Samarbete med aktörer i minst två andra länder", "en": "Collaboration with actors in at least two other countries" } }
+      ],
+      "bestFor": { "sv": "Större energi-/klimatprojekt med tydliga internationella partners, exempelvis flexibilitet, batterier, vätgas, industriell energiomställning eller integrerade regionala energisystem.", "en": "Larger energy/climate projects with clear international partners, e.g. flexibility, batteries, hydrogen, industrial energy transition or integrated regional energy systems." },
+      "watchFor": { "sv": "Svenska ansökningar måste innehålla minst en svensk icke-forskningsorganisation, t.ex. företag/offentlig aktör/NGO. Energimyndigheten stödjer vissa moduler men inte CM2026-03A/03B (advanced renewable power) eller CM2026-04 (industrial carbon management). Ingen fördefinierad maxbudget per projekt; historiskt har svenska beviljade ansökningar ofta legat kring 3–9 Mkr i stöd. Ansökan skrivs i CETPartnerships internationella portal med partners från minst två andra länder.", "en": "Swedish applications must include at least one Swedish non-research organisation, e.g. a company/public actor/NGO. The Swedish Energy Agency supports selected modules but not CM2026-03A/03B (advanced renewable power) or CM2026-04 (industrial carbon management). No predefined maximum project budget; historically Swedish approved applications often received around SEK 3–9M. The proposal is written in the CETPartnership international portal with partners from at least two other countries." },
+      "fitTags": ["energi", "klimat", "fou", "internationalisering", "konsortium", "vätgas", "batterier", "industri", "flexibilitet", "sme"],
+      "phase": 3,
+      "url": "https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/",
+      "sources": ["https://www.energimyndigheten.se/utlysningar/clean-energy-transition-partnership-utlysning-2026/", "https://cetpartnership.eu/index.php/calls/joint-call-2026"],
+      "checkedOn": "2026-09-07"
+    },
+{
+      "id": "eurostars",
+      "provider": "EUREKA / EU / Vinnova (nationell medfinansiering)",
+      "name": { "sv": "Eurostars – internationella FoU-projekt för SMF", "en": "Eurostars – international R&D projects for SMEs" },
+      "summary": {
+        "sv": "Upp till 5 Mkr (högst 2 Mkr om inget svenskt SMF deltar) för marknadsnära utveckling i internationellt konsortium lett av innovativt SMF. Call 11 öppnade 9 jul 2026 och stänger 10 sep 2026 kl 14:00; beslut 17 dec 2026. Nästa call beräknas vår 2027.",
+        "en": "Up to SEK 5M (max SEK 2M if no Swedish SME participates) for near-market development in an international consortium led by an innovative SME. Call 11 opened 9 Jul 2026 and closes 10 Sep 2026 at 14:00; decision 17 Dec 2026. Next call expected spring 2027."
+      },
+      "type": "eu",
+      "geography": ["EU"],
+      "amount": { "max": 5000000, "currency": "SEK", "note": { "sv": "Företagets nettoomsättning eller egna kapital ska motsvara minst hälften av den sökta summan.", "en": "The company's net revenue or equity must correspond to at least half of the requested amount." } },
+      "applicationWindow": { "opens": "2026-07-09", "closes": "2026-09-10", "note": { "sv": "Call 11: öppnar 9 jul, stänger 10 sep 2026 kl 14:00 CET; beslut 17 dec 2026.", "en": "Call 11: opens 9 Jul, closes 10 Sep 2026 at 14:00 CET; decision 17 Dec 2026." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "es-smesize", "field": "employees", "op": "lte", "value": 250, "severity": "soft", "label": { "sv": "Konsortiet leds av ett innovativt små eller medelstort företag", "en": "The consortium is led by an innovative SME" } },
+        { "id": "es-consortium", "field": "partnersCountries", "op": "countIn", "values": ["EUROSTARS"], "min": 1, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Konsortium med minst två oberoende parter från minst två Eurostars-länder", "en": "Consortium of at least two independent entities from at least two Eurostars countries" } },
+        { "id": "es-smebudget", "field": "employees", "op": "exists", "severity": "soft", "label": { "sv": "SMF:s budget (exkl. underleverantörer) ≥ 50 % av projektkostnaden", "en": "SME budget (excl. subcontracting) ≥ 50 % of project cost" } }
+      ],
+      "bestFor": { "sv": "Passar projekt med tydlig EU-dimension – t.ex. svensk AI-försäljning kopplad till polsk/baltisk produktion.", "en": "Fits projects with a clear EU dimension – e.g. Swedish AI-driven sales linked to Polish/Baltic production." },
+      "watchFor": { "sv": "Ansök via Eureka-plattformen + nationell ansökan hos Vinnova. Lång handläggningstid (beslut ~5–7 mån efter deadline). Kravet på minst en part från EU-/Horizon-associerat land uppfylls av svensk huvudsökande; vid icke-EU-sökande måste det verifieras separat. Danska partner: Innovationsfonden Danmark (IFD) har nationella tak – högst 300 000 EUR per dansk partner (minst 50 000 EUR) och högst 500 000 EUR för samtliga danska partner i ett projekt, och projekt utan deltagande danskt SMF får ingen IFD-finansiering. Call 11 stängde 10 sep 2026, så taket ska planeras in inför nästa call (beräknas vår 2027) och verifieras mot då gällande danska riktlinjer.", "en": "Apply via the Eureka platform + national application to Vinnova. Long processing time (decision ~5–7 months after deadline). The requirement of at least one entity from an EU/Horizon-associated country is satisfied by a Swedish lead applicant; for non-EU applicants it must be verified separately. Danish partners: Innovation Fund Denmark (IFD) applies national caps – at most EUR 300,000 per Danish partner (minimum EUR 50,000) and at most EUR 500,000 for all Danish partners in one project, and projects without a participating Danish SME are not eligible for IFD funding. Call 11 closed on 10 Sep 2026, so the cap must be planned for the next call (expected spring 2027) and verified against the Danish guidelines then in force." },
+      "fitTags": ["fou", "internationalisering", "ai", "produktutveckling", "sme", "konsortium"],
+      "phase": 3,
+      "url": "https://www.vinnova.se/e/eurostars/",
+      "sources": ["https://www.vinnova.se/e/eurostars/eurostars-hosten-2026-call-11", "https://myeurekaproject.org/competition/26/overview", "https://innovationsfonden.dk/en/p/international-collaborations/preannouncement-eurostars-3"],
+      "checkedOn": "2026-09-08"
+    },
+{
+      "id": "eic-accelerator",
+      "provider": "European Innovation Council (Horisont Europa)",
+      "name": { "sv": "EIC Accelerator", "en": "EIC Accelerator" },
+      "summary": {
+        "sv": "Bidrag upp till 2,5 M€ plus option på egenkapital 1–10 M€ för deep tech-SMF som skalar genombrottsinnovationer. Kort ansökan lämnas löpande; full ansökan vid cutoff-datum (nästa: 4 nov 2026).",
+        "en": "Grant up to €2.5M plus optional equity of €1–10M for deep-tech SMEs scaling breakthrough innovations. Short proposal rolling; full proposal at cut-offs (next: 4 Nov 2026)."
+      },
+      "type": "eu",
+      "geography": ["EU"],
+      "amount": { "max": 2500000, "currency": "EUR", "note": { "sv": "Egenkapitalkomponent 1–10 M€ kan väljas till (upp till 15 M€ avser EIC STEP Scale-Up, ej standard Accelerator).", "en": "An equity component of €1–10M can be added (the €15M figure refers to EIC STEP Scale-Up, not the standard Accelerator)." } },
+      "applicationWindow": { "closes": "2026-11-04", "note": { "sv": "Kort ansökan lämnas löpande; full ansökan vid sex cut-offs 2026: 7 jan, 4 mar, 6 maj, 8 jul, 2 sep, 4 nov – nästa: 4 nov 2026.", "en": "Short proposals are submitted on a rolling basis; full proposals at six 2026 cut-offs: 7 Jan, 4 Mar, 6 May, 8 Jul, 2 Sep, 4 Nov – next: 4 Nov 2026." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "eic-trl", "field": "trlEstimate", "op": "gte", "value": 5, "severity": "hard", "label": { "sv": "Tekniknivå (TRL) minst 5–6 med fungerande prototyp", "en": "Technology readiness level (TRL) at least 5–6 with a working prototype" } },
+        { "id": "eic-sme", "field": "employees", "op": "lte", "value": 250, "severity": "soft", "label": { "sv": "SMF eller litet mid-cap", "en": "SME or small mid-cap" } }
+      ],
+      "bestFor": { "sv": "Om planner-plattformen i förlängningen ska säljas som produkt med internationell sprängkraft.", "en": "If the planner platform is later sold as a product with international breakthrough potential." },
+      "watchFor": { "sv": "Hög konkurrens (succeedrare ~5–7 %). Kräver stark kommersialiseringsplan. Arbetsprogrammet 2026 sätter TRL 6–8 för bidragsdelen – om regeln ovan (≥ 5) ska skärpas är ett Human-beslut i denna PR (HD-005 rad 5). Kostnadsfri rådgivning: eusme.se.", "en": "Highly competitive (~5–7 % success rate). Requires a strong commercialisation plan. The 2026 Work Programme sets TRL 6–8 for the grant component – whether to tighten the rule above (≥ 5) is a Human decision in this PR (HD-005 row 5). Free advice: eusme.se." },
+      "fitTags": ["ai", "deep-tech", "skalning", "sme", "produkt"],
+      "phase": 3,
+      "url": "https://eic.ec.europa.eu/eic-funding-opportunities/eic-accelerator_en",
+      "sources": ["https://www.usi.ch/en/feeds/33615", "https://www.catalyze-group.com/fund/eic-accelerator/"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "eu-digital-programme",
+      "provider": "EU (DIGITAL) / Digg + Vinnova (svensk medfinansiering)",
+      "name": { "sv": "DIGITAL – EU-programmet för ett digitalt Europa", "en": "DIGITAL – the EU programme for a digital Europe" },
+      "summary": {
+        "sv": "EU-projekt inom AI, cybersäkerhet och digital kompetens. Sverige stärker medfinansieringen med 100 Mkr/år 2026–. Intresseanmälan för medfinansiering lämnas till Digg/Vinnova.",
+        "en": "EU projects in AI, cybersecurity and digital skills. Sweden boosts co-funding with SEK 100M/year from 2026. Register interest for national co-funding with Digg/Vinnova."
+      },
+      "type": "eu",
+      "geography": ["EU"],
+      "recurring": true,
+      "eligibility": [
+        { "id": "dig-consortium", "field": "consortiumSize", "op": "gte", "value": 3, "severity": "soft", "label": { "sv": "Större europeiska konsortium, ofta med offentliga aktörer", "en": "Larger European consortia, often with public sector actors" } }
+      ],
+      "bestFor": { "sv": "Långsiktig bevakning inom AI-området; realistiskt via partnerskap eller senare konsortium.", "en": "Long-term AI-related monitoring; realistic via partnerships or later consortia." },
+      "watchFor": { "sv": "Kräver europeiska konsortium; nationell medfinansiering kräver intresseanmälan till Digg.", "en": "Requires European consortia; national co-funding requires an expression of interest to Digg." },
+      "fitTags": ["ai", "digitalisering", "konsortium"],
+      "phase": 3,
+      "url": "https://www.digg.se/eu-programmet-digital",
+      "sources": ["https://www.vinnova.se/nyheter/2026/01/sverige-vaxlar-upp-europeisk-satsning-pa-ai-cybersakerhet-och-digitalisering-med-600-miljoner2/"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "vgr-digitaliseringscheck",
+      "provider": "Västra Götalandsregionen (VGR)",
+      "name": { "sv": "Digitaliseringscheck (Västra Götaland)", "en": "Digitalisation voucher (Västra Götaland)" },
+      "summary": {
+        "sv": "Check på upp till 50 % för köp av extern experthjälp inom digitalisering, 50 000–250 000 kr, för etablerade företag i Västra Götaland. Löpande ansökan under året.",
+        "en": "Voucher covering up to 50 % of external expert help within digitalisation, SEK 50,000–250,000, for established companies in Västra Götaland. Rolling applications during the year."
+      },
+      "type": "regional",
+      "geography": ["SE"],
+      "amount": { "min": 50000, "max": 250000, "currency": "SEK", "note": { "sv": "Ansökningar om mindre än 50 000 kr behandlas inte.", "en": "Applications below SEK 50,000 are not processed." } },
+      "fundingRate": 0.5,
+      "recurring": true,
+      "eligibility": [
+        { "id": "vgdc-region", "field": "region", "op": "eq", "value": "Västra Götaland", "severity": "hard", "label": { "sv": "Arbetsställe i Västra Götaland", "en": "Place of business in Västra Götaland" } },
+        { "id": "vgdc-prio-size", "field": "employees", "op": "lte", "value": 49, "severity": "soft", "label": { "sv": "Prioriteras: färre än 50 anställda", "en": "Prioritised: fewer than 50 employees" } },
+        { "id": "vgdc-staff", "field": "employees", "op": "gte", "value": 1, "severity": "soft", "label": { "sv": "Minst en helårsanställd", "en": "At least one full-year employee" } },
+        { "id": "vgdc-revenue", "field": "revenue", "op": "gte", "value": 3000000, "severity": "soft", "label": { "sv": "Nettoomsättning minst 3 Mkr (tumregel)", "en": "Net revenue of at least SEK 3M (rule of thumb)" } }
+      ],
+      "bestFor": { "sv": "Att köpa in extern digitaliseringskompetens (analys, strategi, genomförande) i ett etablerat bolag i Västra Götaland.", "en": "Buying in external digitalisation expertise (analysis, strategy, implementation) for an established company in Västra Götaland." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas maskinellt. Notis (HD-005 Q6, 2026-09-07): äldre VGR-sidor nämnde att checken främst gick till företag utanför Göteborgsområdet (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). Det syns inte på 2026-sidan, så motorn exkluderar inte Göteborg — verifiera mot handläggaren vid ansökan. Bifoga årsredovisningar och revisionsberättelser för de två senaste åren samt offerter. Handläggningspaus 15 jun–15 aug och 15 dec–15 jan; ansökan via Tillväxtverkets portal Min ansökan.", "en": "A place of business in Västra Götaland is required and is checked by the engine. Notice (HD-005 Q6, 2026-09-07): older VGR pages said the voucher mainly targeted companies outside the Gothenburg area (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). That is not on the 2026 page, so the engine does not exclude Gothenburg — confirm with the case officer when applying. Attach annual reports and audit reports for the last two years plus quotations. No processing 15 Jun–15 Aug and 15 Dec–15 Jan; apply via Tillväxtverket's portal Min ansökan." },
+      "fitTags": ["digitalisering", "ai", "externkompetens", "sme", "vgr"],
+      "phase": 1,
+      "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/digitaliseringscheck/",
+      "sources": ["https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/digitaliseringscheck/"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "vgr-internationaliseringscheck",
+      "provider": "Västra Götalandsregionen (VGR)",
+      "name": { "sv": "Internationaliseringscheck (Västra Götaland)", "en": "Internationalisation voucher (Västra Götaland)" },
+      "summary": {
+        "sv": "Check för extern konsulthjälp i internationalisering (t.ex. marknadsundersökning, strategi, produktanpassning), 25 000–250 000 kr med ca 50 % egen medfinansiering. För etablerade SME i Västra Götaland; löpande ansökan.",
+        "en": "Voucher for external consultancy in internationalisation (e.g. market studies, strategy, product adaptation), SEK 25,000–250,000 with ~50 % own co-funding. For established SMEs in Västra Götaland; rolling applications."
+      },
+      "type": "regional",
+      "geography": ["SE"],
+      "amount": { "min": 25000, "max": 250000, "currency": "SEK", "note": { "sv": "Stödet ska matchas med egna likvida medel.", "en": "The grant must be matched by own liquid funds." } },
+      "fundingRate": 0.5,
+      "recurring": true,
+      "eligibility": [
+        { "id": "vgic-region", "field": "region", "op": "eq", "value": "Västra Götaland", "severity": "hard", "label": { "sv": "Arbetsställe i Västra Götaland", "en": "Place of business in Västra Götaland" } },
+        { "id": "vgic-prio-size", "field": "employees", "op": "lte", "value": 49, "severity": "soft", "label": { "sv": "Prioriteras: färre än 50 anställda", "en": "Prioritised: fewer than 50 employees" } },
+        { "id": "vgic-staff", "field": "employees", "op": "gte", "value": 1, "severity": "soft", "label": { "sv": "Minst en helårsanställd", "en": "At least one full-year employee" } }
+      ],
+      "bestFor": { "sv": "Marknadsundersökningar och strategiarbete inför etablering på nya exportmarknader (t.ex. Danmark/Norge).", "en": "Market studies and strategy work ahead of entry into new export markets (e.g. Denmark/Norway)." },
+      "watchFor": { "sv": "Arbetsställe i Västra Götaland krävs och prövas maskinellt. Notis (HD-005 Q6, 2026-09-07): äldre VGR-sidor nämnde att checken främst gick till företag utanför Göteborgsområdet (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). Det syns inte på 2026-sidan, så motorn exkluderar inte Göteborg — verifiera mot handläggaren vid ansökan. Bifoga årsredovisningar för de två senaste åren samt offert från konsulten. Helhetsbedömning görs; hållbarhetsnytta prioriteras. Löpande ansökan via portalen Min ansökan.", "en": "A place of business in Västra Götaland is required and is checked by the engine. Notice (HD-005 Q6, 2026-09-07): older VGR pages said the voucher mainly targeted companies outside the Gothenburg area (Göteborg, Partille, Mölndal, Kungälv, Lerum, Härryda, Stenungsund, Öckerö). That is not on the 2026 page, so the engine does not exclude Gothenburg — confirm with the case officer when applying. Attach the last two annual reports plus the consultant's quotation. Applications are judged as a whole; sustainability benefits are prioritised. Rolling applications via the Min ansökan portal." },
+      "fitTags": ["internationalisering", "export", "externkompetens", "sme", "vgr"],
+      "phase": 1,
+      "url": "https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/internationaliseringscheck/",
+      "sources": ["https://www.vgregion.se/regional-utveckling/omraden/naringsliv/foretagsfinansiering/internationaliseringscheck/", "https://www.vastsvenskahandelskammaren.se/exportcentervast/artiklar/sa-fungerar-exportfinansiering-fran-vastra-gotalandsregionen/"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "interreg-oks",
+      "provider": "Interreg Öresund-Kattegat-Skagerrak",
+      "name": { "sv": "Interreg ÖKS – Innovation och entreprenörskap", "en": "Interreg ÖKS – Innovation and entrepreneurship" },
+      "summary": {
+        "sv": "Gränsöverskridande huvudprojekt (upp till 2,5 år) med företag som målgrupp; insatsområdet Innovation och entreprenörskap stödjer marknadsnära utveckling i företag. Omgång 2026:2: 10 aug–11 sep 2026; omgångar återkommer.",
+        "en": "Cross-border main projects (up to 2.5 years) targeting companies; the Innovation and entrepreneurship priority supports near-market development. Round 2026:2: 10 Aug–11 Sep 2026; rounds recur."
+      },
+      "type": "regional",
+      "geography": ["SE", "DK", "NO"],
+      "fundingRate": 0.6,
+      "durationMonths": { "max": 30 },
+      "applicationWindow": { "opens": "2026-08-10", "closes": "2026-09-11", "note": { "sv": "Omgång 2026:2 stänger 11 sep 2026; nya omgångar öppnar normalt våren och hösten.", "en": "Round 2026:2 closes 11 Sep 2026; new rounds normally open in spring and autumn." } },
+      "recurring": true,
+      "eligibility": [
+        { "id": "oks-partners", "field": "partnersCountries", "op": "countIn", "values": ["INTERREG_OKS"], "min": 1, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Partner i minst två programländer (SE/DK/NO)", "en": "Partner in at least two programme countries (SE/DK/NO)" } },
+        { "id": "oks-org", "field": "employees", "op": "exists", "severity": "soft", "label": { "sv": "Offentliga och privata organisationer söker; privatpersoner/enskilda firma ej", "en": "Public and private organisations apply; private individuals/sole traders not eligible" } }
+      ],
+      "bestFor": { "sv": "Passar generalagenturmodellen i Danmark/Norge tillsammans med dansk eller norsk partner.", "en": "Fits the general agency model in Denmark/Norway together with a Danish or Norwegian partner." },
+      "watchFor": { "sv": "Utkast till ansökan bör vara programkontoret tillhanda senast 2 veckor före deadline. Finland ingår ej i programområdet. Finansieringsgrad 60 % för svenska/danska partners, 50 % för norska. I innovationspotten återstår ca 1 M€ i omgång 2026:2 – mycket hård konkurrens.", "en": "Draft applications should reach the programme office no later than 2 weeks before deadline. Finland is not part of the programme area. Funding rate 60 % for Swedish/Danish partners, 50 % for Norwegian partners. About €1M remains in the Innovation envelope for round 2026:2 – very strong competition." },
+      "fitTags": ["internationalisering", "innovation", "digitalisering", "konsortium"],
+      "phase": 2,
+      "url": "https://interreg-oks.eu/",
+      "sources": ["https://interreg-oks.eu/larkannaoss/kalender/evenemang/ansokningsomgang20262.3889.html"],
+      "checkedOn": "2026-09-05"
+    },
+{
+      "id": "eruf-regionala-projekt",
+      "provider": "Tillväxtverket (ERUF)",
+      "name": { "sv": "ERUF-projekt för digitalisering (regionalt)", "en": "ERDF digitalisation projects (regional)" },
+      "summary": {
+        "sv": "Regionala utlysningar (t.ex. 40 % stöd, övriga 60 % medfinansiering) som stärker SMF:s digitala konkurrenskraft. Ofta krävs att en företagsfrämjande aktör är sökande.",
+        "en": "Regional calls (e.g. 40 % support, the remaining 60 % co-funded) strengthening SME digital competitiveness. Often requires a business support organisation as applicant."
+      },
+      "type": "regional",
+      "geography": ["SE"],
+      "fundingRate": 0.4,
+      "recurring": true,
+      "eligibility": [
+        { "id": "er-region", "field": "region", "op": "exists", "severity": "soft", "label": { "sv": "Projektet ska ge tydlig regional nytta i utlysningsregionen", "en": "The project must deliver clear regional benefit in the call region" } }
+      ],
+      "bestFor": { "sv": "Större digitaliseringssatsningar tillsammans med t.ex. kluster, science park eller region.", "en": "Larger digitalisation initiatives together with e.g. a cluster, science park or region." },
+      "watchFor": { "sv": "Regionsspecifika utlysningar med olika fokus och tidsfönster – bevaka tillvaxtverket.se/verksamt.se.", "en": "Region-specific calls with different focus and time windows – monitor tillvaxtverket.se/verksamt.se." },
+      "fitTags": ["digitalisering", "sme", "regional-utveckling"],
+      "phase": 3,
+      "url": "https://tillvaxtverket.se/tillvaxtverket/sokfinansiering/utlysningar.html",
+      "sources": ["https://tillvaxtverket.se/tillvaxtverket/sokfinansiering/utlysningar/utlysningar/okadigitaliseringeniforetagochoffentligsektorismalandochoarna.11968.html"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "fou-avdrag",
+      "provider": "Skatteverket",
+      "name": { "sv": "Forskningavdraget (FoU-avdrag)", "en": "R&D tax relief" },
+      "summary": {
+        "sv": "Minskar arbetsgivaravgifterna med 20 % av löneunderlaget för personal som i väsentlig utsträckning (minst 50 % av tiden) arbetar med forskning/utveckling. Max 3 Mkr underlag per månad och koncern. Löpande – ingen ansökan.",
+        "en": "Reduces employer social contributions by 20 % of pay for staff working substantially (≥50 % of time) with R&D. Max SEK 3M base per month per group. Ongoing – no application needed."
+      },
+      "type": "tax",
+      "geography": ["SE"],
+      "eligibility": [
+        { "id": "fou-employees", "field": "employees", "op": "exists", "severity": "soft", "label": { "sv": "Anställda som arbetar minst 50 % med systematiskt FoU-arbete (måste dokumenteras)", "en": "Employees working ≥50 % with systematic R&D (must be documented)" } }
+      ],
+      "bestFor": { "sv": "All utveckling av AI-planner: direkt kassaeffekt på arbetsgivaravgifter.", "en": "All AI planner development: direct cash effect on employer contributions." },
+      "watchFor": { "sv": "Kan inte kombineras med att samma kostnader är bidragsfinansierade. Dokumentera FoU-arbetet. Samordna med revisorn.", "en": "Cannot be combined with the same costs being grant-funded. Document the R&D work. Coordinate with the auditor." },
+      "fitTags": ["fou", "ai", "digitalisering"],
+      "phase": 1,
+      "url": "https://www.skatteverket.se/foretag/arbetsgivare/arbetsgivaravgifterochskatteavdrag/forskningsavdrag.4.8dcbbe4142d38302d7cb4.html",
+      "sources": ["https://www.skatteverket.se/foretag/arbetsgivare/arbetsgivaravgifterochskatteavdrag/forskningsavdrag.4.8dcbbe4142d38302d7cb4.html"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "almi-finansiering",
+      "provider": "Almi Företagspartner",
+      "name": { "sv": "Almi – förstudiemedel, lån och riskkapital", "en": "Almi – feasibility grants, loans and venture capital" },
+      "summary": {
+        "sv": "Förstudiemedel 25 000–50 000 kr, företagslån, innovationslån och mikrolån; Almi Invest tar även riskkapital. Snabbare än bidrag – bra brygga medan bidrag väntas.",
+        "en": "Feasibility grants SEK 25,000–50,000, business loans, innovation loans and microloans; Almi Invest also provides venture capital. Faster than grants – a good bridge while awaiting grants."
+      },
+      "type": "advisory",
+      "geography": ["SE"],
+      "amount": { "min": 25000, "max": 50000, "currency": "SEK", "note": { "sv": "Förstudiemedel; lån kan vara väsentligt större.", "en": "Feasibility grants; loans can be considerably larger." } },
+      "eligibility": [],
+      "bestFor": { "sv": "Likviditet nu samt förstudier inför större bidragsansökningar.", "en": "Liquidity now and feasibility work ahead of larger grant applications." },
+      "watchFor": { "sv": "Lån kräver sedvanlig kreditprövning och ofta borgensåtagande.", "en": "Loans require standard credit assessment and often personal guarantees." },
+      "fitTags": ["likviditet", "forstudie", "sme", "startup"],
+      "phase": 1,
+      "url": "https://almi.se",
+      "sources": ["https://www.stipendielistan.se/stipendier-smaforetagare-entreprenorer/"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "edih-sverige",
+      "provider": "EU (DIGITAL) / svenska EDIH-hubbar",
+      "name": { "sv": "EDIH – europeiska digitala innovationshubbar (kostnadsfritt)", "en": "EDIH – European Digital Innovation Hubs (free of charge)" },
+      "summary": {
+        "sv": "Kostnadsfri digital mognadsbedömning, AI-rådgivning och testmiljöer för SMF. Relevanta hubbar: DigIT Hub Sweden, AM-EDIH (Göteborg/Chalmers), MIGHTY EDIH (tillverkning).",
+        "en": "Free digital maturity assessment, AI advice and test environments for SMEs. Relevant hubs: DigIT Hub Sweden, AM-EDIH (Gothenburg/Chalmers), MIGHTY EDIH (manufacturing)."
+      },
+      "type": "advisory",
+      "geography": ["SE", "EU"],
+      "eligibility": [],
+      "bestFor": { "sv": "Börja här: gratis AI-diagnos och vägledning innan större ansökningar sätts.", "en": "Start here: free AI diagnosis and guidance before larger applications." },
+      "watchFor": { "sv": "Kräver ofta undertecknande av intyg om försumbart stöd (de minimis 300 k€/3 år).", "en": "Often requires signing a de minimis certificate (€300k/3 years)." },
+      "fitTags": ["ai", "digitalisering", "sme", "radgivning"],
+      "phase": 1,
+      "url": "https://european-digital-innovation-hubs.ec.europa.eu/edih-catalogue/countries/sweden",
+      "sources": ["https://european-digital-innovation-hubs.ec.europa.eu/edih-catalogue/countries/sweden", "https://www.healthdatasweden.eu/"],
+      "checkedOn": "2026-09-04"
+    },
+{
+      "id": "horizon-europe",
+      "provider": "EU (Horisont Europa)",
+      "name": { "sv": "Horisont Europa – kluster 4 (digital industri)", "en": "Horizon Europe – Cluster 4 (digital industry)" },
+      "summary": {
+        "sv": "Stora europeiska konsortieprojekt (miljonbelopp i euro) inom digital industri och AI. Kräver starkt konsortium, ofta med akademi – ingång via Vinnovas förberedelsebidrag.",
+        "en": "Large European consortium projects (multi-million euro) in digital industry and AI. Requires a strong consortium, often with academia – entry via Vinnova's planning grant."
+      },
+      "type": "eu",
+      "geography": ["EU"],
+      "recurring": true,
+      "eligibility": [
+        { "id": "he-consortium", "field": "consortiumSize", "op": "gte", "value": 3, "severity": "hard", "label": { "sv": "Konsortium med flera partners från flera länder", "en": "Consortium with several partners from several countries" } },
+        { "id": "he-consortium-countries", "field": "partnersCountries", "op": "countIn", "values": ["EU", "HE_ASSOCIATED"], "min": 2, "excludeApplicantCountry": true, "severity": "hard", "label": { "sv": "Minst två partners i olika EU- eller Horizon-associerade länder (utöver sökandens land)", "en": "At least two partners in different EU or Horizon Europe associated countries (beyond the applicant country)" } }
+      ],
+      "bestFor": { "sv": "Långsiktig uppskalning med europeiska partners inom AI och digital tillverkning.", "en": "Long-term scaling with European partners in AI and digital manufacturing." },
+      "watchFor": { "sv": "Lång ansökningsprocess; kontakta EU SME Support (eusme.se) för rådgivning.", "en": "Long application process; contact EU SME Support (eusme.se) for advice." },
+      "fitTags": ["ai", "fou", "konsortium", "internationell", "digitalisering"],
+      "phase": 3,
+      "url": "https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/programmes/horizon",
+      "sources": ["https://www.vinnova.se/kalenderhandelser/2026/02/informationsmote-introduktion-till-eu-projekt-inom-kluster-6/"],
+      "checkedOn": "2026-09-05"
+    }
+  ]
+}

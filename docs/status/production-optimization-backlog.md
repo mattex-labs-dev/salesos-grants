@@ -1,0 +1,153 @@
+# Production optimization backlog — `salesos-grants`
+
+> **Documentation status:** UP TO DATE
+> **Reviewed:** 2026-09-17
+
+Every item below was **discovered by comparing documentation against the running code**,
+not invented. Priority uses the value model in the review brief: P0 security/data-loss,
+P1 broken customer workflow or lost business, P2 high value, P3 medium, P4 polish.
+Within a level, high value × confidence ÷ (effort × risk) wins.
+
+Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → TESTING → DONE`
+(also `BLOCKED`, `SUPERSEDED`).
+
+## Shipped this cycle (2026-09-11)
+
+| ID | Title | Area | Priority | Benefit |
+|---|---|---|---|---|
+| T-038 | Closed windows must not be presented as actionable | PRODUCT / UX | **P1** | A call that closed on 2026-09-08 no longer ranks 3rd of 22 with “Sök – kraven är uppfyllda”, and next-actions never propose drafting or tracking it. Closed calls move below every submittable one; wording becomes “window is closed” / “prepare — opens later”. |
+| T-039 | Catalog freshness report | AUTOMATION / PRODUCT | **P2** | Replaces a manual, point-in-time audit document with a deterministic report (CLI + `/v1/freshness` + console banner). 15 lines of shell output now answer “which rows are dead, closed or stale?” |
+| T-040 | Profile validation + 5xx logging + CRM test coverage | RELIABILITY / DATABASE / TESTING | **P2** | Bad figures are rejected at the boundary instead of silently degrading every match to `needs-review`; server-side failures are diagnosable; the company/application surface is covered by tests. |
+| T-040b | Webhook input validation + 5 s timeout | RELIABILITY / SECURITY | **P3** | `file:`-style URLs and nonsense thresholds are rejected; a hung webhook target can no longer hold an API request open indefinitely. |
+| T-040c | Query-parameter validation (`days`) | API | **P3** | `?days=abc` returned an empty **200** list (indistinguishable from “no deadlines”); it is now a 400. |
+| T-040d | Constant-time API key comparison | SECURITY | **P3** | Removes a timing side channel on `x-api-key` (SHA-256 + `timingSafeEqual`). |
+| T-040e | Console default company id | UX / PRIVACY | **P4** | Removed the stale `formkok` default (a real customer identifier) from `web/app.js`. |
+| T-041 | Correlation id + webhook host allowlist | OBSERVABILITY / SECURITY | **P2** | Every response carries `x-request-id` and the id appears in the 5xx log line; `SALESOS_GRANTS_WEBHOOK_HOSTS` can lock outbound webhooks to named hosts without breaking existing setups. |
+| T-042 | Console empty state | UX | **P2** | A packaged install (no `data/companies`) no longer shows a bare error: the console offers a create-profile form and continues into the normal flow. Verified against a packaged-layout data dir. |
+
+## Shipped 2026-09-12
+
+| ID | Title | Area | Priority | Benefit |
+|---|---|---|---|---|
+| T-047 | Count-noun agreement in copy | UX / COPY | **P4** | "om 1 dagar", "1 dagar kvar", "1 stängda engångsutlysningar", "1 frågor", "1 days" and "1 questions" are gone: `countNoun()` in `src/i18n.ts` now drives deadline notes, the briefing, next-actions, the freshness summary and the console banner (sv + en), guarded by `test/plural.test.mjs`. |
+| T-048 | CLI help completeness, `--days` contract and subcommand smoke tests | CLI / TESTING | **P3** | `strategy` and `calendar` were implemented but missing from `--help`; `reminders`/`calendar` accepted `--days abc` and silently reported "no deadlines" (the same defect T-040c fixed on the API). Both fixed; `test/cli.test.mjs` now smoke-tests all ten subcommands incl. the live `server` boot and the failure paths. |
+| T-049 | Dead-export cleanup | DEVELOPER EXPERIENCE | **P3** | Removed `matchGrantAll` (`server.ts`) and the unused `EMPTY` exports (`persist.ts`, `outcomes.ts`); the documented `lib/index.js` surface is unchanged. |
+
+## Shipped 2026-09-17
+
+| ID | Title | Area | Priority | Benefit |
+|---|---|---|---|---|
+| T-051 | Host adapter boundary + capability flags | INTEGRATION / CONTRACT | **P2** | HD-014's reservations asked for a reserved flag mechanism and a narrow adapter contract; both shipped OFF by default (`SALESOS_GRANTS_HOST_ADAPTER_ENABLED`, `…RUNTIME_WRITES_ENABLED`, `…LIVE_DISPATCH_ENABLED`). `SalesOSGrantEnginePort` (match/draft/reminders/completeness/aid/strategy) is stateless and returns the **same answer** as `POST /v1/match`, so a host can integrate in-process or via the sidecar without a behavioural surprise. `GET /v1/contract` + `cli host-contract --verify` give the host a pinnable SHA-256 digest and a post-install assertion. Host mode refuses the local write surface unless explicitly enabled — the anti-"second CRM" rule. No live wiring, no migration, no secrets. |
+
+## Open backlog
+
+### P1 — Expired catalog rows (HD-016) — **decision taken 2026-09-11**
+- **Area:** PRODUCT / DATA · **Status:** POLICY DECIDED (per-row fact review still Human-only)
+- **Problem:** 2 of 22 rows have closed windows (`vinnova-test-demo-smf-2026` is non-recurring
+  and therefore dead; `eurostars` is closed until the next call).
+- **Evidence:** `node lib/cli.js freshness` (2026-09-11).
+- **Value:** catalog accuracy is the product's core promise; a dead row wastes consultant time.
+- **Risk of acting without the decision:** `AGENTS.md` §3.4 forbids agents from changing grant
+  facts — inventing a new window is worse than leaving the row closed.
+- **Decision:** keep the row with honest closed wording; update recurring rows when the next
+  round is published and source-dated; the Human verifies each change against the primary source.
+  No agent edits `data/grants/**` (AGENTS.md §3.4).
+- **Customer impact now:** low — T-038 already prevents the row from being recommended.
+
+### P2 — Host adapter contract: the remaining host-side questions (after T-051)
+- **Area:** INTEGRATION · **Status:** CONTRACT SHIPPED (T-051) / host verification pending
+- **Problem:** the contract now exists, and the *host* half is named (`grants.salesos.se`, HD-017,
+  2026-09-18 — implemented code-side in T-052), but *which* CRM or database it will talk to is still
+  undefined, and `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) still has to confirm DNS/TLS/proxy/runners
+  for that host.
+- **Shipped (T-051, 2026-09-17):** flags (default OFF), typed contract v1 with digest and
+  compatibility rule, stateless port, `GET /v1/contract`, host-mode guards, CLI verification.
+- **Remaining (not this repository's lane):** the infra-side host verification, then T-014
+  (persistence/channel) and the *deployment* half of T-032 — switching on the already-shipped IP
+  policy and naming internal hosts, see `docs/deployment/public-host-grants-salesos-se.v1.md` §3.
+  Do not invent a vendor or a schema before that.
+
+### P1 — GitHub Actions produces no signal (BL-014 / BL-003)
+- **Area:** INFRASTRUCTURE · **Status:** BLOCKED (external, GitHub-admin capable Human/agent)
+- **Problem:** every `build-test` job fails in 2–5 s with zero steps executed (verified again
+  today on `main` run `34484262931` and on PR branches).
+- **Evidence:** `gh run list` (2026-09-11); all runs `completed/failure`, 3–8 s.
+- **Value:** merge-time signal and required checks are the governance contract in `AGENTS.md` §5.
+- **Recommended action:** local matrix (`npm run ci:local`, PR #12) as interim evidence; the
+  runner/billing/quota check remains with a GitHub admin. **Not a code defect** — do not "fix"
+  the workflow content again.
+
+### P2 — Outbound webhook idempotency and IP policy (T-032 remainder)
+- **Area:** SECURITY / RELIABILITY · **Status:** PARTIALLY DONE (allowlist shipped) / BLOCKED on D-01
+- **Problem:** repeated dispatches send duplicate payloads — no idempotency key, no
+  "already sent" record; and DNS-resolved IP/metadata ranges are not blocked.
+- **Evidence:** `fireDispatch` posts on every call; `webhookHostAllowed()` only compares hostnames.
+- **Resolved (T-044, 2026-09-11):** idempotency shipped — a `dispatchLog` in runtime state records
+  every delivered (`hookId`, `grantId`, `closesOn`) key (newest 2000), failed sends are **not**
+  recorded so they retry, `force: true` re-sends explicitly, and the preview reports
+  `alreadyDelivered`. 11 tests, plus a mutation check that the API test fails without the dedup set.
+- **Remaining:** DNS-resolved IP/metadata-range blocking — **gated by HD-014**, which the Human
+  asked to keep blocked (`keep_waiting`). No host-contract assumption is made here.
+
+### P3 — Metrics and dependency health beyond the correlation id
+- **Area:** OBSERVABILITY · **Status:** PARTIALLY RESOLVED (T-043, 2026-09-11) · **Effort:** low-medium
+- **Problem:** the correlation id (T-041) ties a report to a log line, but there are no latency
+  metrics and `/health` did not report whether the runtime state is readable.
+- **Resolved:** `/health` reports `runtimeState: ok|error` and answers **503** when the state file
+  is unreadable, without leaking contents (6 tests in `test/api.test.mjs`).
+- **Resolved (T-046, 2026-09-11):** `GET /v1/metrics` reports per-route count, 5xx count and
+  latency (`avgMs`, `maxMs`, `p50Ms`, `p95Ms`) from a bounded in-memory reservoir (200 samples per
+  route, at most 100 route labels). Route labels are coarse (`/v1/<resource>` or `/v1/<resource>/*`)
+  so no identifier can leak, and the endpoint follows the same `x-api-key` rule as the rest of
+  `/v1`. Nothing is persisted and no dependency was added.
+- **Deliberately not done:** persistence and histograms across restarts, and an external
+  metrics/OTLP exporter. Neither earns its keep until something consumes the numbers.
+
+### P3 — Catalog is loaded once per server instance
+- **Area:** PERFORMANCE / INFRASTRUCTURE · **Status:** RESOLVED (T-045, 2026-09-11)
+- **Problem:** `createServer` called `loadGrants()` once; catalog corrections required a restart.
+- **Evidence:** `src/api/server.ts` `const grants = loadGrants();`.
+- **Resolved:** `catalogSignature()` (name + mtime + size, no reads) is checked on request behind a
+  `SALESOS_GRANTS_CATALOG_REFRESH_MS` throttle (default 2000 ms, `0` pins to boot). A reload that
+  fails validation keeps the last good catalog and only degrades `catalogState` in `/health`, so an
+  edit can never take the service down. No admin endpoint, no restart, no new dependency.
+
+### P3 — Brand/UI drift between `branding/` and `web/`
+- **Area:** UX · **Status:** BLOCKED on D-04
+- **Problem:** the shipped console uses its own pine/gold palette; the brand guide and
+  `UI_IMPLEMENTATION.md` describe a different shell and platform components that do not exist here.
+- **Recommended action:** decide after the host-shell question (HD-014) — see `decisions-required.md` D-04.
+
+### P3 — Dead/undocumented exports — **resolved 2026-09-12 (T-049)**
+- **Area:** DEVELOPER EXPERIENCE · **Status:** DONE (T-049, 2026-09-12)
+- `matchGrantAll` re-export in `src/api/server.ts`, `EMPTY` in `src/persist.ts` and `EMPTY` in
+  `src/engine/outcomes.ts` — none referenced anywhere — are removed. The documented
+  `lib/index.js` surface (which never exported them) is unchanged; the internal `EMPTY` that
+  `persist.ts` actually uses stays.
+
+### P3 — Test coverage gaps outside the CRM surface — **resolved 2026-09-12 (T-048)**
+- **Area:** TESTING · **Status:** RESOLVED (T-043 + T-048)
+- **Resolved:** `/v1/briefing`, `/v1/aid`, `/v1/compare`, `/v1/orchestrate` and the dispatch
+  dry-run preview are covered at the HTTP level (T-043); every CLI subcommand is now smoke-tested
+  as a spawned process (`test/cli.test.mjs`, T-048), including the live `server` boot and the
+  failure paths. (`recoverRuntime()` was already unit-tested in `test/persist.test.mjs` T-031 —
+  an earlier version of this register claimed otherwise.)
+
+### P4 — Copy polish — **resolved 2026-09-12 (T-047)**
+- **Area:** UX · **Status:** DONE (T-047, 2026-09-12)
+- Swedish countdown read "1 dagar" (should be "1 dag"); briefing used "om 1 dagar"; the
+  freshness summary read "1 stängda engångsutlysningar"; the English side read "1 days",
+  "1 questions" and "1 closed one-off calls".
+- **Fix:** `countNoun(n, singular, plural)` in `src/i18n.ts` applied to deadline notes
+  (`deadlines.ts`), the briefing (`briefing.ts`), next-actions (`agents.ts`), the freshness
+  summary (`freshness.ts`) and the console banner (`web/app.js`). Guarded by
+  `test/plural.test.mjs` (5 cases, mutation-checked).
+
+## Dependency-aware execution sequence
+
+```text
+BL-014 / required checks (external)   ─┐
+HD-014 host contract (Human)          ─┼─► T-032 (DNS-resolved IP policy only; idempotency shipped in T-044)
+                                       ─┘
+catalog accuracy ─► freshness report (T-039, informational per D-05) ─► per-row re-verification (Human fact gate, HD-016)
+```

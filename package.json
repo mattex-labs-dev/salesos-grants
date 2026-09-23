@@ -1,0 +1,42 @@
+{
+  "name": "@salesos/grants",
+  "version": "0.3.0",
+  "description": "SalesOS Grants module – grant catalog, eligibility matching and application drafting for companies (SV/EN). Bidragskatalog, matchning och ansökningsunderlag.",
+  "license": "MIT",
+  "type": "commonjs",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "bin": {
+    "salesos-grants": "lib/cli.js"
+  },
+  "files": [
+    "lib",
+    "data/grants",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepare": "npm run build",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "ci:local": "bash scripts/ci-local.sh",
+    "start": "node lib/cli.js server",
+    "cli": "node lib/cli.js"
+  },
+  "keywords": [
+    "salesos",
+    "grants",
+    "bidrag",
+    "eu-funding",
+    "vinnova",
+    "eligibility",
+    "crm-module"
+  ],
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">= 20.11"
+  }
+}
