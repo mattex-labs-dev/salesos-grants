@@ -184,7 +184,7 @@ for major in ${NODE_MAJORS}; do
       fi
     }
 
-    # Steps mirror ci.yml: Install dependencies -> Build -> Test -> CLI smoke.
+    # Steps mirror ci.yml: Install -> lint -> typecheck -> build -> test -> CLI smoke.
     # PATH is prepended with the matrix Node, the same effect as actions/setup-node.
     export PATH="${NODE_BIN_DIR}:${PATH}"
     export TZ="${tz}"
@@ -195,6 +195,18 @@ for major in ${NODE_MAJORS}; do
       fi
     else
       install="SKIP"
+    fi
+
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "lint" npm run lint; then
+        result="FAIL"
+      fi
+    fi
+
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "typecheck" npm run typecheck; then
+        result="FAIL"
+      fi
     fi
 
     if [ "${result}" = "PASS" ]; then

@@ -336,12 +336,34 @@ function main(): void {
       const port = flags.port ? Number(flags.port) : undefined;
       const host = flags.host ?? undefined;
       startServer({ port, host }).then((server) => {
+        let shuttingDown = false;
+        const shutdown = (signal: string): void => {
+          if (shuttingDown) return;
+          shuttingDown = true;
+          console.log(`Received ${signal}; draining HTTP connections.`);
+          const force = setTimeout(() => {
+            console.error('Graceful shutdown timed out; forcing exit.');
+            process.exitCode = 1;
+            process.exit();
+          }, 10_000);
+          force.unref();
+          server.close((error) => {
+            clearTimeout(force);
+            if (error) {
+              console.error('Graceful shutdown failed:', error.message);
+              process.exitCode = 1;
+            }
+          });
+        };
+        process.once('SIGTERM', () => shutdown('SIGTERM'));
+        process.once('SIGINT', () => shutdown('SIGINT'));
+
         const addr = server.address();
         const p = typeof addr === 'object' && addr ? addr.port : port;
         const h = typeof addr === 'object' && addr ? addr.address : host;
         console.log(`SalesOS Grants console listening on http://${h}:${p}`);
         console.log(`UI:  http://${h}:${p}/`);
-        console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders · /v1/contract');
+        console.log('API: GET /health · /health/live · /health/ready · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders · /v1/contract');
       }).catch((err) => {
         console.error('Failed to start server:', err.message);
         process.exitCode = 1;

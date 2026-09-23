@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ApplicationRecord, CompanyProfile, DispatchRecord, WebhookSubscription } from './types';
 import { loadDataDir } from './catalog';
+import { requireProfileIdentity } from './profile';
 
 export const RUNTIME_STATE_VERSION = 1 as const;
 
@@ -97,6 +98,11 @@ function validateCompany(value: unknown, index: number): void {
   if (!isRecord(value)) validationError(`companies[${index}] must be an object`);
   for (const field of ['id', 'name', 'country']) {
     if (!isNonEmptyString(value[field])) validationError(`companies[${index}].${field} must be a non-empty string`);
+  }
+  try {
+    requireProfileIdentity(value);
+  } catch (error) {
+    validationError(`companies[${index}] is invalid: ${(error as Error).message}`);
   }
 }
 
@@ -589,7 +595,17 @@ export function loadSeedCompanies(dataDir?: string): CompanyProfile[] {
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as CompanyProfile);
+    .map((f) => {
+      const value = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      try {
+        return requireProfileIdentity(value);
+      } catch (error) {
+        throw new RuntimeStateError(
+          'RUNTIME_STATE_CORRUPT',
+          `invalid seed company ${f}: ${(error as Error).message}`,
+        );
+      }
+    });
 }
 
 /** Seed companies overlaid by runtime edits (runtime wins on id). */
@@ -616,6 +632,7 @@ export function updateCompany(
       : loadSeedCompanies().find((candidate) => candidate.id === id);
     const company = updater(current);
     if (company.id !== id) throw new Error('company updater must preserve id');
+    requireProfileIdentity(company);
     if (index >= 0) state.companies[index] = company;
     else state.companies.push(company);
     return { value: company, changed: true };
@@ -623,9 +640,7 @@ export function updateCompany(
 }
 
 export function upsertCompany(company: CompanyProfile): CompanyProfile {
-  if (!company.id || !company.name || !company.country) {
-    throw new Error('company must have id, name and country');
-  }
+  requireProfileIdentity(company);
   return mutateRuntime((state) => {
     const index = state.companies.findIndex((candidate) => candidate.id === company.id);
     if (index >= 0) state.companies[index] = company;

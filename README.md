@@ -30,8 +30,11 @@ Node 20 × 22.
 
 ```bash
 npm install        # endast devDependency: typescript (kör också prepare → build)
+npm run lint       # dependency-free source/CSP/catalog checks
+npm run typecheck  # strict TypeScript, utan emit
 npm run build      # kompilerar src/ -> lib/
 npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
+npm run verify     # lint + typecheck + full test suite
 npm start          # startar API:et på port 3000
 ```
 
@@ -50,6 +53,44 @@ Vid git-beroende (`npm i github:GuyverX2/salesos-grants`) bygger `prepare`-stege
 Arbetar du med både detta repo och SalesOS-monorepot: lägg till båda mapparna i
 en flermapps-workspace ("File → Add Folder to Workspace…") och spara som
 `salesos.code-workspace`.
+
+### Environment och drift
+
+Alla driftvariabler finns i [`.env.example`](.env.example). Kopiera aldrig riktiga
+nycklar till repositoryt. Lokalt används loopback och wildcard-CORS som demo-default;
+för en publik bindning eller ett publikt origin kräver servern vid uppstart:
+
+```bash
+export SALESOS_GRANTS_API_KEY="..."                         # från secret manager
+export SALESOS_GRANTS_PUBLIC_ORIGIN="https://grants.example.com"
+export SALESOS_GRANTS_CORS_ORIGIN="https://grants.example.com"
+export SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private
+node lib/cli.js server --host 0.0.0.0 --port 3000
+```
+
+Detta fail-closed-beteende är avsiktligt: API-nyckel, exakt same-origin-CORS och
+privat-address-blockering får inte glömmas vid exponering. `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED`
+är av som standard; slå endast på den efter att webhookmål och driftansvar är verifierade.
+`/health/live` används för liveness och `/health/ready` för readiness. Strukturerade
+5xx-loggar går till `stderr`; `SALESOS_GRANTS_REQUEST_LOG=1` ger även frivillig request-logg.
+
+### Docker
+
+Bygg och kör med secrets/configuration injicerade vid runtime (inte i image-lager):
+
+```bash
+docker build -t salesos-grants .
+docker run --rm -p 3000:3000 \
+  -e SALESOS_GRANTS_API_KEY="$SALESOS_GRANTS_API_KEY" \
+  -e SALESOS_GRANTS_PUBLIC_ORIGIN=https://grants.example.com \
+  -e SALESOS_GRANTS_CORS_ORIGIN=https://grants.example.com \
+  -e SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private \
+  salesos-grants
+```
+
+Image-builden kör lint, typecheck och TypeScript-build; containern kör som `node` (icke-root),
+serverar endast katalog + webbkonsol och har en liveness healthcheck. Montera
+`/app/data/runtime` som persistent volym om pipeline/profiler ska överleva omstart.
 
 ### CLI-exempel
 
@@ -88,7 +129,9 @@ matchning, behörighetsregler eller lagrad bidragsdata.
 
 OpenCode Go används utan ny SDK genom `OpenCodeGoClient` från bibliotekets publika API.
 Ange `apiKey`, `model` och vid behov `baseUrl` vid runtime; lägg aldrig nyckeln i repo eller
-fixtures. Standardendpointen är `https://opencode.ai/zen/go/v1`.
+fixtures. Standardendpointen är `https://opencode.ai/zen/go/v1`. Transporten validerar
+provider-svaret, har 15 sekunders per-försök-timeout och begränsad retry för 429/5xx och
+nätverksfel; `timeoutMs` kan ställas mellan 1 ms och 120 sekunder.
 
 Byt språk med SV/EN i sidomenyn. Redigera nyckeltal under **Företag** – okända värden ger aldrig tyst godkänt.
 
@@ -102,7 +145,9 @@ generiskt fel (T-042).
 |---|---|---|
 | GET | `/` | Agentkonsol (SPA) |
 | GET | `/v1/metrics` | Latens och volym per rutt (`count`, `avgMs`, `maxMs`, `p50Ms`, `p95Ms`) — i minnet, inga id:n i etiketterna |
-| GET | `/health` | Status + antal bidrag, företag, agenter + `runtimeState: ok\|error` och `catalogState: ok\|error` (`503` om någon av dem inte går att läsa) |
+| GET | `/health` | Readiness: status + antal bidrag, företag, agenter + `runtimeState`/`catalogState` (`503` om någon dependency inte går att läsa) |
+| GET | `/health/live` | Liveness-probe som bara visar att processen svarar (`200`) |
+| GET | `/health/ready` | Explicit alias för readiness-profilen (`/health`) |
 | GET | `/v1/grants?lang=sv&type=eu&q=` | Lista (typ + fritext) |
 | GET | `/v1/grants/:id?lang=en` | Ett bidrag i fullständig form + urgency |
 | GET/POST | `/v1/match` | `company` eller `companyId` → matchningar + följdfrågor |
@@ -127,8 +172,9 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 
 ### API-säkerhet (T-010 / HD-007: intern sidecar)
 
-- Felkoder: felaktig JSON → `400`, icke-objekt-body eller ofullständig `company`-profil (`id`/`name`/`country`) → `400`, okänt `lang` → `400` på `/v1/*` (konsolens `/` behåller sv-fallback), saknad/fel `x-api-key` → `401`, okänt bidrag/företag → `404`, för stor body → `413`.
-- Body-gräns: 1 MiB som standard, via `SALESOS_GRANTS_MAX_BODY_BYTES` (byte).
+- Felkoder: felaktig JSON → `400`, icke-objekt-body eller ofullständig `company`-profil (`id`/`name`/`country`) → `400`, ogiltig `now`/`days` → `400`, saknad/fel `x-api-key` → `401`, okänt bidrag/företag → `404`, för stor body → `413`, överskriden requestbudget → `429` med `Retry-After`.
+- Body-gräns: 1 MiB som standard, via `SALESOS_GRANTS_MAX_BODY_BYTES` (byte; ogiltiga eller större än 50 MiB faller tillbaka till standard).
+- Rate limiting: `/v1/*` har en in-processgräns på 600 requests per källadress och rullande minut (`SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE`), med `429`/`Retry-After`. Det ersätter inte en reverse-proxy/WAF-gräns och gäller inte health/static.
 - Profilvalidering (T-040): `company`-profiler och `PUT/POST /v1/companies` valideras till formen — fel typ på nyckeltal (t.ex. `"8"` i stället för `8`) ger `400` i stället för att lagras och tyst försämra varje regel till `unknown`. Okända fält släpps igenom.
 - Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
 - Korrelations-id (T-041): varje svar bär `x-request-id`. Skickar klienten med ett eget (enkelt token, 1–64 tecken) återanvänds det; annars genereras ett. Samma id står i loggrader → ett kundärende kan matchas mot en loggrad.

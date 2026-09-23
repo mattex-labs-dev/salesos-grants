@@ -81,6 +81,9 @@ That is intentional and bounded by the T-051 host-mode guards; it is not custome
   are correct for the public origin once `SALESOS_GRANTS_PUBLIC_HOST` is set.
 - Do not expose the sidecar port directly; firewall it to the proxy (or use the loopback bind).
 - Body limit is 1 MiB in-process; keep the proxy limit at or above it.
+- The process also limits `/v1/*` to 600 requests per source address per minute by default;
+  tune `SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE` only with an equivalent or stricter proxy/WAF
+  policy. Health probes and static assets are not counted.
 
 ## 5. Verification (run after the proxy is up)
 

@@ -60,8 +60,17 @@ export function loadGrants(dataDir?: string): Grant[] {
   const grants: Grant[] = [];
   const seenIds = new Map<string, string>();
   for (const file of files) {
-    const raw = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-    const entries: unknown[] = Array.isArray(raw) ? raw : raw.grants ?? [];
+    let raw: unknown;
+    try {
+      raw = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
+    } catch (error) {
+      throw new Error(`Invalid catalog file ${file}: ${(error as Error).message}`);
+    }
+    const entries: unknown[] = Array.isArray(raw)
+      ? raw
+      : isRecord(raw) && Array.isArray(raw.grants)
+        ? raw.grants
+        : (() => { throw new Error(`Invalid catalog file ${file}: root must be an array or an object with a grants array`); })();
     for (const entry of entries) {
       const grant = validateGrant(entry, file);
       const firstSeenIn = seenIds.get(grant.id);
