@@ -14,7 +14,7 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | Console | Hydration responses are generation-guarded so navigation/company changes cannot be overwritten by stale requests; asset cache-busting is `v=5`. |
 | Verification | `npm run verify`: **290 tests pass / 0 fail / 0 skipped**; CI-equivalent local matrix: Node 20/22 × UTC/Europe-Stockholm/Pacific-Auckland, **6/6 PASS**, identical TAP results; `git diff --check` clean. Docker smoke/build was not run because Docker is unavailable in the environment. |
 | Remaining production boundary | The repository still has no external identity provider, per-user RBAC, tenant/ownership model, production database/backup, scheduler/worker/queue, proxy/TLS/DNS/IaC, durable centralized observability, or real CRM/host wiring. The shared API key remains deployment authentication, not tenant isolation; live dispatch stays capability-gated and public startup requires explicit egress controls. These require host/infra/Human decisions and are not invented here. |
-| Tree / delivery | Commit `6666c52` contains this hardening slice on the session branch; the working tree is clean before push. No PR was opened at the time of this snapshot. |
+| Tree / delivery | Commit `6f8f002` contains this hardening slice on the session branch; pushed to `origin/arena/01a0d02d-salesos-grants`. PR #20 is open against `main`; the working tree is clean after the status update. |
 
 ## 2026-09-17 — T-051 host adapter boundary + capability flags (HD-014 DECIDED)
 
