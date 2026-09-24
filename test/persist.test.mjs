@@ -230,6 +230,20 @@ test('T-031: a rejected write leaves both primary and recovery copy byte-identic
   });
 });
 
+test('T-031: runtime state directories and documents are private to the service user', async () => {
+  await withRuntimeDir((dir) => {
+    // Existing volume permissions must be tightened too; mkdir mode only applies
+    // when the directory is created for the first time.
+    fs.chmodSync(dir, 0o755);
+    saveRuntime(state());
+
+    assert.equal(fs.statSync(dir).mode & 0o777, 0o700);
+    assert.equal(fs.statSync(path.join(dir, 'state.json')).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(path.join(dir, 'state.json.bak')).mode & 0o777, 0o600);
+    assertNoWriteDebris(dir);
+  });
+});
+
 test('T-031: a corrupt primary advertises and restores its validated backup explicitly', async () => {
   await withRuntimeDir((dir) => {
     const first = { id: 'first-good', name: 'First Good', country: 'SE' };

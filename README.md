@@ -231,7 +231,9 @@ Profiler, pipeline och webhooks som ändras via API lagras fortsatt i
 `data/runtime/state.json` (eller `SALESOS_GRANTS_RUNTIME_DIR`). Format v1 valideras
 före läsning/skrivning; äldre versionslösa envelope läses och uppgraderas
 vid nästa mutation. Skrivningar låses, fsyncas och ersätter filen atomiskt via unik
-tempfil. `state.json.bak` innehåller en validerad återställningspunkt.
+tempfil. Runtime-katalogen hålls privat (`0700`) och state/backup-filerna skrivs
+med `0600`; ett befintligt persistent volume stramas åt vid varje skrivning.
+`state.json.bak` innehåller en validerad återställningspunkt.
 
 Korrupt, ofullständig eller okänd-version state ger ett uttryckligt 500-fel — den
 behandlas aldrig som en legitim tom pipeline. När felet anger att backup finns kan

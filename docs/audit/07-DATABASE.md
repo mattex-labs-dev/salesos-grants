@@ -12,14 +12,14 @@
 | Seed companies | `data/companies/*.json` | inga migrations; överlagras av runtime ID | IMPLEMENTED för fixtures |
 | Runtime companies | `state.json.companies[]` | non-empty ids, `id/name/country` vid state validation | PARTIAL |
 | Applications | `state.json.applications[]` | unique id + unique `companyId + grantId`; status/lang/checklist validation | IMPLEMENTED |
-| Webhooks | `state.json.webhooks[]` | id/url/threshold type validation | PARTIAL — URL semantic validation sker främst API-ingång |
+| Webhooks | `state.json.webhooks[]` | id/url/threshold type and absolute http(s) URL validation | IMPLEMENTED at API and persistence boundaries |
 | Dispatch log | `state.json.dispatchLog[]` | bounded 2,000 entries, dedup keys | IMPLEMENTED som dedupcache, inte audit trail |
 
 ## Hållbarhet och race conditions
 
 **Styrkor**
 
-- `atomicWrite()` använder unik tempfil, `0600`, fsync och rename (`src/persist.ts:306-326`).
+- `atomicWrite()` använder unik tempfil, `0600`, fsync och rename (`src/persist.ts:306-326`); runtime-katalogen säkras till `0700` före varje skrivning.
 - Föregående validerade primärversion skrivs till `.bak` före ny primär (`500-525`).
 - Runtime-lås skyddar lokal read-modify-write och hanterar död process (`415-497`).
 - Tester verifierar corrupt-state, recovery, samtidiga child-process upserts och överlappande API-patchar; de passerade i auditmatrisen.

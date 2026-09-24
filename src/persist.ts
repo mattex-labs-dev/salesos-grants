@@ -232,6 +232,21 @@ export function runtimeDir(): string {
   return path.join(loadDataDir(), 'runtime');
 }
 
+/**
+ * Runtime state can contain customer profile, pipeline and webhook data. Keep
+ * the directory private as well as the files: a 0600 state file is not enough
+ * if another local user can replace/read the containing path.
+ */
+function ensureRuntimeDir(): string {
+  const dir = runtimeDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // mkdir's mode is ignored when the directory already exists. Tighten an
+  // existing directory on every write so a permissive umask or pre-created
+  // volume cannot silently widen the local data boundary.
+  fs.chmodSync(dir, 0o700);
+  return dir;
+}
+
 function runtimeFile(): string {
   return path.join(runtimeDir(), 'state.json');
 }
@@ -451,8 +466,7 @@ function releaseLockIfStillOwned(lock: string): void {
  * and an unlink, which no portable file operation can close.
  */
 function withRuntimeLock<T>(operation: () => T): T {
-  const dir = runtimeDir();
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureRuntimeDir();
   const lock = `${runtimeFile()}.lock`;
   const deadline = Date.now() + LOCK_TIMEOUT_MS;
   let fd: number | undefined;
@@ -522,8 +536,7 @@ function withRuntimeLock<T>(operation: () => T): T {
 
 function saveRuntimeUnlocked(input: RuntimeState): RuntimeState {
   const state = normalizeRuntimeState(input);
-  const dir = runtimeDir();
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureRuntimeDir();
   const file = runtimeFile();
   const backup = backupFile();
   const serialized = `${JSON.stringify(state, null, 2)}\n`;

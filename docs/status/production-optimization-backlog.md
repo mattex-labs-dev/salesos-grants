@@ -50,6 +50,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | AI transport | **DONE / optional** | OpenCode requests now have bounded messages, provider URL validation, timeout, retry policy, and response-shape validation; no provider is enabled by default. |
 | Supply-chain gate | **DONE locally / hosted blocked** | `npm audit --audit-level=high` is now in CI and the local matrix; current production and full trees report zero vulnerabilities. Hosted jobs remain blocked by GitHub account billing before any step executes. |
 | Deployment artifact | **DONE / not runtime-verified here** | Multi-stage non-root Dockerfile, runtime env example, liveness healthcheck, and persistent runtime volume guidance added; Docker is unavailable in this environment. |
+| Runtime file confidentiality | **DONE** | The runtime directory is created/tightened to `0700` and state/backup documents are written with `0600`, including existing persistent volumes; regression coverage verifies the mode boundary. |
 
 ## Open backlog
 
