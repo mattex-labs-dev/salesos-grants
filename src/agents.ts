@@ -15,7 +15,7 @@ import { closingSoonCount, listDeadlines } from './engine/reminders';
 import { generateBriefing } from './engine/briefing';
 import { computeUrgency, isWindowClosed } from './engine/deadlines';
 import { aidHeadroom } from './engine/aid';
-import { learnWeights } from './engine/outcomes';
+import { learnWeightsForCompany } from './engine/outcomes';
 import { buildStrategy } from './engine/strategy';
 import { listApplications, listCompanies } from './persist';
 
@@ -193,8 +193,8 @@ export function orchestrate(
   // awarded/rejected applications into this view lets one company's history
   // change another company's ranking, which is a cross-company data leak even
   // in the local single-process store.
-  const apps = listApplications().filter((application) => application.companyId === company.id);
-  const weights = learnWeights(apps, grants);
+  const apps = listApplications();
+  const weights = learnWeightsForCompany(apps, company.id, grants);
   const match = matchGrants(company, grants, lang, now, weights);
   const completeness = profileCompleteness(company);
   const reminders = listDeadlines(grants, lang, { maxDays: 45, now });

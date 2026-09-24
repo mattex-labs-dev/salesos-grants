@@ -39,6 +39,7 @@ import { profileCompleteness } from './engine/completeness';
 import { aidHeadroom } from './engine/aid';
 import { buildStrategy } from './engine/strategy';
 import { toIcs } from './engine/ics';
+import { learnWeightsForCompany } from './engine/outcomes';
 import { listApplications } from './persist';
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
@@ -144,9 +145,10 @@ function main(): void {
     }
 
     case 'match': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const result = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const result = matchGrants(company, grants, lang, new Date(), weights);
       console.log(`\n=== ${result.companyName} – ${result.matches.length} grants evaluated (lang: ${lang}) ===\n`);
       const icon: Record<string, string> = {
         eligible: '✅', conditional: '🟡', 'needs-review': '🔵', ineligible: '❌',
@@ -182,9 +184,10 @@ function main(): void {
     }
 
     case 'briefing': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const match = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const match = matchGrants(company, grants, lang, new Date(), weights);
       const briefing = generateBriefing(match, profileCompleteness(company), listDeadlines(grants, lang), lang);
       console.log(briefing.headline[lang]);
       console.log('');
@@ -193,9 +196,10 @@ function main(): void {
     }
 
     case 'strategy': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const match = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const match = matchGrants(company, grants, lang, new Date(), weights);
       const plan = buildStrategy(match, profileCompleteness(company), aidHeadroom(company, listApplications()), lang);
       if (flags.out) {
         fs.writeFileSync(flags.out, plan.reportMarkdown, 'utf8');

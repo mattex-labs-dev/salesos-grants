@@ -16,7 +16,7 @@ import { profileCompleteness } from '../engine/completeness';
 import { listDeadlines } from '../engine/reminders';
 import { generateBriefing } from '../engine/briefing';
 import { aidHeadroom } from '../engine/aid';
-import { learnWeights } from '../engine/outcomes';
+import { learnWeightsForCompany } from '../engine/outcomes';
 import { toIcs } from '../engine/ics';
 import { defaultChecklist } from '../engine/checklist';
 import { previewDispatch, fireDispatch } from '../engine/dispatch';
@@ -1027,10 +1027,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/match') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        const weights = learnWeights(
-          listApplications().filter((application) => application.companyId === company.id),
-          grants,
-        );
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         json(res, 200, matchGrants(company, grants, lang, now, weights));
         return;
       }
@@ -1042,10 +1039,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'body must contain a company profile or companyId' });
           return;
         }
-        const weights = learnWeights(
-          listApplications().filter((application) => application.companyId === company.id),
-          grants,
-        );
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         json(res, 200, matchGrants(company, grants, l, now, weights));
         return;
       }
@@ -1093,7 +1087,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/briefing') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        const match = matchGrants(company, grants, lang, now);
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+        const match = matchGrants(company, grants, lang, now, weights);
         const completeness = profileCompleteness(company);
         const reminders = listDeadlines(grants, lang, { maxDays: 45, now });
         json(res, 200, generateBriefing(match, completeness, reminders, lang));
@@ -1290,10 +1285,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'GET' && p === '/v1/compare') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
         const ids = (url.searchParams.get('ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-        const weights = learnWeights(
-          listApplications().filter((application) => application.companyId === company.id),
-          grants,
-        );
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         const selected = matchGrants(company, grants, lang, now, weights).matches.filter((m) => ids.includes(m.grantId));
         json(res, 200, { companyId: company.id, lang, matches: selected });
         return;
