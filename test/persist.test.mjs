@@ -18,6 +18,7 @@ import {
   saveRuntime,
   upsertApplication,
   upsertCompany,
+  upsertWebhook,
 } from '../lib/persist.js';
 import { createServer } from '../lib/api/server.js';
 
@@ -153,6 +154,25 @@ test('T-031: malformed or structurally invalid state never becomes an empty pipe
     }), 'utf8');
     assert.throws(() => loadRuntime(), /duplicates companyId \+ grantId/);
     assertNoWriteDebris(dir);
+  });
+});
+
+test('T-031: direct persistence mutators validate records outside the HTTP boundary', async () => {
+  await withRuntimeDir(() => {
+    assert.throws(
+      () => upsertApplication(application({ status: 'not-a-status' })),
+      /applications\[0\]\.status is unsupported/,
+    );
+    assert.throws(
+      () => upsertApplication(application({ requestedSEK: -1 })),
+      /requestedSEK must be a finite non-negative number/,
+    );
+    assert.throws(
+      () => upsertWebhook({ id: 'bad-hook', url: 'file:///tmp/hook', thresholdDays: 14, createdAt: new Date().toISOString() }),
+      /absolute http\(s\) URL/,
+    );
+    assert.deepEqual(loadRuntime().applications, []);
+    assert.deepEqual(loadRuntime().webhooks, []);
   });
 });
 

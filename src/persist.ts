@@ -115,8 +115,8 @@ function validateApplication(value: unknown, index: number): void {
     validationError(`applications[${index}].status is unsupported`);
   }
   if (!LANGS.has(String(value.lang))) validationError(`applications[${index}].lang must be sv or en`);
-  if (value.requestedSEK !== undefined && (typeof value.requestedSEK !== 'number' || !Number.isFinite(value.requestedSEK))) {
-    validationError(`applications[${index}].requestedSEK must be a finite number`);
+  if (value.requestedSEK !== undefined && (typeof value.requestedSEK !== 'number' || !Number.isFinite(value.requestedSEK) || value.requestedSEK < 0)) {
+    validationError(`applications[${index}].requestedSEK must be a finite non-negative number`);
   }
   if (value.checklist !== undefined) {
     if (!Array.isArray(value.checklist)) validationError(`applications[${index}].checklist must be an array`);
@@ -136,8 +136,25 @@ function validateWebhook(value: unknown, index: number): void {
   for (const field of ['id', 'url', 'createdAt']) {
     if (!isNonEmptyString(value[field])) validationError(`webhooks[${index}].${field} must be a non-empty string`);
   }
-  if (typeof value.thresholdDays !== 'number' || !Number.isFinite(value.thresholdDays)) {
-    validationError(`webhooks[${index}].thresholdDays must be a finite number`);
+  const rawUrl = value.url;
+  if (!isNonEmptyString(rawUrl)) validationError(`webhooks[${index}].url must be a non-empty string`);
+  if (rawUrl.length > 2_048) validationError(`webhooks[${index}].url exceeds 2048 characters`);
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    validationError(`webhooks[${index}].url must be an absolute http(s) URL`);
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    !parsed.hostname ||
+    parsed.username ||
+    parsed.password
+  ) {
+    validationError(`webhooks[${index}].url must be an absolute http(s) URL without credentials`);
+  }
+  if (typeof value.thresholdDays !== 'number' || !Number.isInteger(value.thresholdDays) || value.thresholdDays < 1 || value.thresholdDays > 365) {
+    validationError(`webhooks[${index}].thresholdDays must be an integer between 1 and 365`);
   }
 }
 
@@ -658,6 +675,9 @@ export function getApplication(id: string): ApplicationRecord | undefined {
 }
 
 export function upsertApplication(app: ApplicationRecord): ApplicationRecord {
+  // Public library callers bypass the HTTP transport, so persistence repeats the
+  // same invariant before a malformed record can reach the runtime document.
+  validateApplication(app, 0);
   return mutateRuntime((state) => {
     const index = state.applications.findIndex((candidate) => candidate.id === app.id);
     if (index >= 0) state.applications[index] = app;
@@ -686,6 +706,7 @@ export function upsertApplicationForGrant(
     if (application.companyId !== companyId || application.grantId !== grantId) {
       throw new Error('application updater must preserve companyId and grantId');
     }
+    validateApplication(application, 0);
     if (index >= 0) state.applications[index] = application;
     else state.applications.push(application);
     return { value: { application, created: index < 0 }, changed: true };
@@ -702,6 +723,7 @@ export function updateApplication(
     if (index < 0) return { value: undefined, changed: false };
     const updated = updater(state.applications[index]);
     if (updated.id !== id) throw new Error('application updater must preserve id');
+    validateApplication(updated, 0);
     state.applications[index] = updated;
     return { value: updated, changed: true };
   });
@@ -721,6 +743,7 @@ export function listWebhooks(): WebhookSubscription[] {
 }
 
 export function upsertWebhook(hook: WebhookSubscription): WebhookSubscription {
+  validateWebhook(hook, 0);
   return mutateRuntime((state) => {
     const index = state.webhooks.findIndex((candidate) => candidate.id === hook.id);
     if (index >= 0) state.webhooks[index] = hook;
