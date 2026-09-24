@@ -16,7 +16,7 @@ import { profileCompleteness } from '../engine/completeness';
 import { listDeadlines } from '../engine/reminders';
 import { generateBriefing } from '../engine/briefing';
 import { aidHeadroom } from '../engine/aid';
-import { learnWeights } from '../engine/outcomes';
+import { learnWeightsForCompany } from '../engine/outcomes';
 import { toIcs } from '../engine/ics';
 import { defaultChecklist } from '../engine/checklist';
 import { previewDispatch, fireDispatch } from '../engine/dispatch';
@@ -55,6 +55,7 @@ import {
 } from '../capabilities';
 import { buildHostContractDescriptor, contractDigest } from '../host/contract';
 import { WebhookResolver, checkWebhookTarget } from '../engine/webhook-policy';
+import { validateApplicationPayload, validateWebhookUrl } from './validation';
 
 export interface ServerOptions {
   port?: number;
@@ -65,6 +66,8 @@ export interface ServerOptions {
   apiKey?: string;
   /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
   maxBodyBytes?: number;
+  /** Maximum `/v1/*` requests per source address per rolling minute. Env: `SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE`. */
+  rateLimitPerMinute?: number;
   /**
    * Capability flags for the host-integration guards (T-051). Defaults to the
    * environment, where every flag is OFF; an explicit field wins. Read once at
@@ -106,6 +109,8 @@ export interface ServerOptions {
 
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+/** Default application-level request budget; an edge proxy remains recommended. */
+export const DEFAULT_RATE_LIMIT_PER_MINUTE = 600;
 
 /**
  * Minimal structured logging (T-040).
@@ -145,6 +150,7 @@ export interface ResolvedServerConfig {
   corsOrigin: string;
   apiKey?: string;
   maxBodyBytes: number;
+  rateLimitPerMinute: number;
   /**
    * Optional outbound-webhook host allowlist (`SALESOS_GRANTS_WEBHOOK_HOSTS`,
    * comma-separated hostnames). Unset keeps today's behaviour (scheme-checked
@@ -177,7 +183,10 @@ export function normalisePublicHost(value: string | undefined): string | undefin
   const raw = (value ?? '').trim();
   if (!raw) return undefined;
   const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
-  return /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?$/.test(host) ? host : undefined;
+  const match = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/.exec(host);
+  if (!match) return undefined;
+  if (match[2] !== undefined && Number(match[2]) > 65535) return undefined;
+  return host;
 }
 
 /** Normalise an operator-supplied origin to `<scheme>://<host>` (T-052). */
@@ -190,9 +199,37 @@ export function normalisePublicOrigin(value: string | undefined): string | undef
   return host ? `${match[1].toLowerCase()}://${host}` : undefined;
 }
 
+function safeFrameAncestors(value: string | undefined): string {
+  const raw = (value ?? '').trim();
+  if (!raw) return "'none'";
+  const tokens = raw.split(/\s+/);
+  if (tokens.includes("'none'") && tokens.length !== 1) return "'none'";
+  if (tokens.every((token) => token === "'none'" || token === "'self'" || Boolean(normalisePublicOrigin(token)))) {
+    return tokens.join(' ');
+  }
+  return "'none'";
+}
+
+function safeHsts(value: string | undefined): string | undefined {
+  const raw = (value ?? '').trim();
+  if (raw.toLowerCase() === 'off') return undefined;
+  // Only emit a syntactically constrained policy; an operator typo must not
+  // become arbitrary response-header text.
+  return /^max-age=\d{1,10}(?:;\s*includeSubDomains)?(?:;\s*preload)?$/i.test(raw)
+    ? raw
+    : DEFAULT_HSTS;
+}
+
+function safeCorsOrigin(value: string | undefined): string {
+  const raw = (value ?? '*').trim();
+  if (raw === '*') return raw;
+  return normalisePublicOrigin(raw) ?? '*';
+}
+
 /** Resolve effective server config: explicit options win, then env, then safe defaults. */
 export function resolveServerConfig(options: ServerOptions = {}): ResolvedServerConfig {
   const maxRaw = options.maxBodyBytes ?? Number(process.env.SALESOS_GRANTS_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES);
+  const rateRaw = options.rateLimitPerMinute ?? Number(process.env.SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE ?? DEFAULT_RATE_LIMIT_PER_MINUTE);
   const apiKeyRaw = options.apiKey ?? process.env.SALESOS_GRANTS_API_KEY;
   const hostsRaw = process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
   const hosts = hostsRaw
@@ -200,17 +237,18 @@ export function resolveServerConfig(options: ServerOptions = {}): ResolvedServer
     : undefined;
   const publicHost = normalisePublicHost(options.publicHost ?? process.env.SALESOS_GRANTS_PUBLIC_HOST);
   const publicOrigin = normalisePublicOrigin(options.publicOrigin ?? process.env.SALESOS_GRANTS_PUBLIC_ORIGIN);
-  const frameAncestorsRaw = (options.frameAncestors ?? process.env.SALESOS_GRANTS_FRAME_ANCESTORS ?? '').trim();
-  const hstsRaw = (options.hsts ?? process.env.SALESOS_GRANTS_HSTS ?? DEFAULT_HSTS).trim();
+  const frameAncestorsRaw = options.frameAncestors ?? process.env.SALESOS_GRANTS_FRAME_ANCESTORS;
+  const hstsRaw = options.hsts ?? process.env.SALESOS_GRANTS_HSTS ?? DEFAULT_HSTS;
   return {
-    corsOrigin: options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN ?? '*',
-    apiKey: apiKeyRaw ? apiKeyRaw : undefined,
-    maxBodyBytes: Number.isFinite(maxRaw) && maxRaw > 0 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
+    corsOrigin: safeCorsOrigin(options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN),
+    apiKey: typeof apiKeyRaw === 'string' && apiKeyRaw.trim() ? apiKeyRaw : undefined,
+    maxBodyBytes: Number.isInteger(maxRaw) && maxRaw > 0 && maxRaw <= 50 * 1024 * 1024 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
+    rateLimitPerMinute: Number.isInteger(rateRaw) && rateRaw > 0 && rateRaw <= 100_000 ? rateRaw : DEFAULT_RATE_LIMIT_PER_MINUTE,
     webhookHosts: hosts && hosts.length ? hosts : undefined,
     publicHost,
     publicOrigin,
-    frameAncestors: frameAncestorsRaw || "'none'",
-    hsts: hstsRaw.toLowerCase() === 'off' ? undefined : hstsRaw,
+    frameAncestors: safeFrameAncestors(frameAncestorsRaw),
+    hsts: safeHsts(hstsRaw),
   };
 }
 
@@ -502,11 +540,10 @@ function bodyLang(input: unknown, fallback: Lang): Lang {
 
 function parseNow(url: URL): Date {
   const q = url.searchParams.get('now');
-  if (q) {
-    const d = new Date(q);
-    if (!Number.isNaN(d.getTime())) return d;
-  }
-  return new Date();
+  if (q === null || q === '') return new Date();
+  const d = new Date(q);
+  if (!Number.isNaN(d.getTime())) return d;
+  throw Object.assign(new Error(`now must be a valid ISO timestamp (got '${q}')`), { status: 400 });
 }
 
 /**
@@ -558,9 +595,9 @@ const PIPELINE_SET = new Set<string>(PIPELINE_STATUSES);
 export const DEFAULT_CATALOG_REFRESH_MS = 2_000;
 
 export function resolveCatalogRefreshMs(raw: string | undefined): number {
-  if (raw === undefined) return DEFAULT_CATALOG_REFRESH_MS;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_CATALOG_REFRESH_MS;
+  if (raw === undefined || !/^\d+$/.test(raw.trim())) return DEFAULT_CATALOG_REFRESH_MS;
+  const parsed = Number(raw);
+  if (!Number.isSafeInteger(parsed)) return DEFAULT_CATALOG_REFRESH_MS;
   return Math.min(parsed, 60_000);
 }
 
@@ -573,6 +610,29 @@ export function createServer(options: ServerOptions = {}): http.Server {
   assertPublicExposureConfiguration(options, cfg, webhookIpPolicy);
   const cors = corsHeaders(cfg);
   const metrics = createMetrics();
+  // Small in-process guardrail for accidental loops and basic abuse. It is not
+  // a substitute for an edge/WAF limiter, but it keeps a single instance from
+  // accepting an unbounded request stream when no edge policy is present.
+  const rateBuckets = new Map<string, { windowStartedAt: number; count: number }>();
+  function rateLimit(req: http.IncomingMessage): { allowed: boolean; retryAfterSeconds: number } {
+    const now = Date.now();
+    const source = req.socket.remoteAddress ?? 'unknown';
+    let bucket = rateBuckets.get(source);
+    if (!bucket || now - bucket.windowStartedAt >= 60_000) {
+      if (rateBuckets.size >= 10_000) {
+        const oldest = rateBuckets.keys().next().value;
+        if (typeof oldest === 'string') rateBuckets.delete(oldest);
+      }
+      bucket = { windowStartedAt: now, count: 0 };
+      rateBuckets.set(source, bucket);
+    }
+    bucket.count += 1;
+    const remainingMs = Math.max(0, 60_000 - (now - bucket.windowStartedAt));
+    return {
+      allowed: bucket.count <= cfg.rateLimitPerMinute,
+      retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1_000)),
+    };
+  }
   // Capability flags (T-051) are read once, like the rest of the server config.
   const capabilities: Capabilities = { ...resolveCapabilities(), ...(options.capabilities ?? {}) };
   const capabilityReport = describeCapabilities();
@@ -620,6 +680,18 @@ export function createServer(options: ServerOptions = {}): http.Server {
    */
   function guardLiveDispatch(): void {
     assertCapability('liveDispatch', capabilities);
+  }
+
+  // Keep the read-preview-send-record sequence atomic within one server
+  // process. Without this small queue, two cron requests arriving together could
+  // both observe an empty dispatch log and deliver the same webhook before either
+  // request recorded its success. The durable state lock still protects the
+  // record itself across processes; this queue closes the common in-process gap.
+  let dispatchQueue: Promise<void> = Promise.resolve();
+  function enqueueDispatch<T>(work: () => Promise<T>): Promise<T> {
+    const run = dispatchQueue.then(work, work);
+    dispatchQueue = run.then(() => undefined, () => undefined);
+    return run;
   }
 
   const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
@@ -732,9 +804,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
       return;
     }
     const p = url.pathname;
-    const now = parseNow(url);
 
     try {
+      const now = parseNow(url);
       // Unknown `lang` is a 400 on the versioned API; the console root keeps the sv fallback (page behavior).
       // (Parsed inside try: a strict-lang throw must become a 400 response, never a hung socket.)
       const lang = p.startsWith('/v1') ? parseLangStrict(url) : parseLang(url);
@@ -752,6 +824,19 @@ export function createServer(options: ServerOptions = {}): http.Server {
       res.on('finish', () => {
         metrics.record(routeLabel(p), Date.now() - startedAt, res.statusCode);
       });
+
+      if (p.startsWith('/v1')) {
+        const budget = rateLimit(req);
+        if (!budget.allowed) {
+          res.writeHead(429, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Retry-After': String(budget.retryAfterSeconds),
+            ...cors,
+          });
+          res.end(JSON.stringify({ error: 'rate limit exceeded', retryAfterSeconds: budget.retryAfterSeconds }));
+          return;
+        }
+      }
 
       // Optional shared secret (HD-007): enforced on /v1/* when configured; / and /health stay open.
       if (cfg.apiKey && p.startsWith('/v1')) {
@@ -784,7 +869,14 @@ export function createServer(options: ServerOptions = {}): http.Server {
         });
         return;
       }
-      if (method === 'GET' && p === '/health') {
+      if (method === 'GET' && p === '/health/live') {
+        // Liveness deliberately does not inspect dependencies. Orchestrators
+        // should restart only a process that cannot answer, not one waiting for
+        // an operator to repair runtime state or catalog data.
+        json(res, 200, { ok: true, service: 'salesos-grants', probe: 'liveness' });
+        return;
+      }
+      if (method === 'GET' && (p === '/health' || p === '/health/ready')) {
         // Report the dependency the service actually has: the local runtime
         // state file. A corrupt file must show up here — and as a 503 for any
         // probe — instead of only surfacing on the next write.
@@ -800,6 +892,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         json(res, runtimeState === 'ok' && catalogState === 'ok' ? 200 : 503, {
           ok: runtimeState === 'ok' && catalogState === 'ok',
           service: 'salesos-grants',
+          probe: 'readiness',
           runtimeState,
           catalogState,
           grants: grants.length,
@@ -934,7 +1027,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/match') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         json(res, 200, matchGrants(company, grants, lang, now, weights));
         return;
       }
@@ -946,7 +1039,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'body must contain a company profile or companyId' });
           return;
         }
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         json(res, 200, matchGrants(company, grants, l, now, weights));
         return;
       }
@@ -994,7 +1087,8 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/briefing') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        const match = matchGrants(company, grants, lang, now);
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+        const match = matchGrants(company, grants, lang, now, weights);
         const completeness = profileCompleteness(company);
         const reminders = listDeadlines(grants, lang, { maxDays: 45, now });
         json(res, 200, generateBriefing(match, completeness, reminders, lang));
@@ -1025,6 +1119,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'POST' && p === '/v1/applications') {
         guardHostRuntimeWrites();
         const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
+        validateApplicationPayload(body);
         if (!body.companyId || !body.grantId) {
           json(res, 400, { error: 'companyId and grantId are required' });
           return;
@@ -1081,6 +1176,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           return;
         }
         const body = asObjectBody<Partial<ApplicationRecord>>(await readJson(req));
+        validateApplicationPayload(body);
         const stamp = new Date().toISOString();
         const updated = updateApplication(id, (current) => {
           const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : current.status) as PipelineStatus;
@@ -1112,19 +1208,15 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'POST' && p === '/v1/webhooks') {
         guardHostRuntimeWrites();
         const body = asObjectBody<{ url?: string; thresholdDays?: number }>(await readJson(req));
-        // Scheme check only: a webhook is an HTTP callback, so anything else
-        // (file:, ftp:, data:) can never be a legitimate target. Host/IP policy
-        // (SSRF) stays with T-032/HD-014 — it needs a deployment decision.
-        if (!body.url || !/^https?:\/\//i.test(body.url)) {
-          json(res, 400, { error: 'url must be an absolute http(s) URL' });
-          return;
-        }
+        // Validate the complete URL, not only its prefix: `https://`, credentials,
+        // whitespace and excessively large targets must never reach persistence.
+        const webhookUrl = validateWebhookUrl(body.url);
         const thresholdDays = body.thresholdDays ?? 14;
         if (!Number.isInteger(thresholdDays) || thresholdDays < 1 || thresholdDays > 365) {
           json(res, 400, { error: 'thresholdDays must be an integer between 1 and 365' });
           return;
         }
-        if (!webhookHostAllowed(body.url, cfg)) {
+        if (!webhookHostAllowed(webhookUrl, cfg)) {
           json(res, 400, {
             error: `webhook host is not allowed; set SALESOS_GRANTS_WEBHOOK_HOSTS to include it (allowed: ${(cfg.webhookHosts ?? []).join(', ')})`,
           });
@@ -1133,14 +1225,14 @@ export function createServer(options: ServerOptions = {}): http.Server {
         // T-032b: refuse a target that resolves into a blocked range before it is
         // ever stored, instead of discovering it at dispatch time. With the policy
         // off this is a no-op and no DNS query is made.
-        const target = await guardWebhookTarget(body.url);
+        const target = await guardWebhookTarget(webhookUrl);
         if (!target.allowed) {
           json(res, 400, { error: `webhook target refused: ${target.reason}`, policy: webhookIpPolicy });
           return;
         }
         json(res, 201, upsertWebhook({
           id: newId('hook'),
-          url: body.url,
+          url: webhookUrl,
           thresholdDays,
           createdAt: new Date().toISOString(),
         }));
@@ -1193,7 +1285,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'GET' && p === '/v1/compare') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
         const ids = (url.searchParams.get('ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeightsForCompany(listApplications(), company.id, grants);
         const selected = matchGrants(company, grants, lang, now, weights).matches.filter((m) => ids.includes(m.grantId));
         json(res, 200, { companyId: company.id, lang, matches: selected });
         return;
@@ -1214,17 +1306,26 @@ export function createServer(options: ServerOptions = {}): http.Server {
         }
         // Preview stays free; a real send in any mode needs the explicit flag.
         guardLiveDispatch();
-        // A closing date is announced to a hook once. `force` re-sends anyway,
-        // for an operator who has decided the previous send was lost.
-        const sent = await fireDispatch(payloads, {
-          delivered,
-          force: body.force === true,
-          guard: guardWebhookTarget,
+        const result = await enqueueDispatch(async () => {
+          // Re-read the durable log inside the queue. A previous request may
+          // have completed between the initial preview and this send.
+          const currentDelivered = new Set(listDispatchLog().map((entry) => entry.key));
+          const currentPayloads = previewDispatch(grants, listWebhooks(), lang, now, currentDelivered);
+          // A closing date is announced to a hook once. `force` re-sends anyway,
+          // for an operator who has decided the previous send was lost.
+          const sent = await fireDispatch(currentPayloads, {
+            delivered: currentDelivered,
+            force: body.force === true,
+            guard: guardWebhookTarget,
+          });
+          for (const sentResult of sent) {
+            if (sentResult.ok && sentResult.delivered?.length) {
+              recordDispatch(sentResult.delivered, sentResult.hookId);
+            }
+          }
+          return { payloads: currentPayloads, sent };
         });
-        for (const result of sent) {
-          if (result.ok && result.delivered?.length) recordDispatch(result.delivered, result.hookId);
-        }
-        json(res, 200, { dryRun: false, force: body.force === true, payloads, sent });
+        json(res, 200, { dryRun: false, force: body.force === true, ...result });
         return;
       }
 
@@ -1272,6 +1373,14 @@ export function createServer(options: ServerOptions = {}): http.Server {
       });
     }
   });
+
+  // Bound the connection lifecycle as well as JSON bodies. These defaults keep
+  // an abandoned/slow client from holding a request open indefinitely while
+  // still leaving the application-level webhook timeout independent.
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 15_000;
+  server.keepAliveTimeout = 1_000;
+  server.maxRequestsPerSocket = 1_000;
 
   return server;
 }

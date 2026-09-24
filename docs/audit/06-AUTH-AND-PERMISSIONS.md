@@ -40,13 +40,11 @@
 - **Risk / effort:** HIGH / HIGH (kräver produktbeslut och host identity integration).
 - **Confidence:** HIGH.
 
-## AUTH-002 — MEDIUM — Cross-company scorecalibration saknar scope
+## AUTH-002 — MEDIUM — Cross-company scorecalibration saknade scope — RESOLVED 2026-09-24
 
-- **File/functions:** `src/api/server.ts:842,854,1101`; `src/agents.ts:192-199`; `src/engine/outcomes.ts:10-35`.
-- **Observed behavior:** awarded/rejected rows från samtliga companies används för boosts i en specifik matchning.
-- **Impact:** indirekt cross-company influence och fel rankning i flerklientdrift.
-- **Risk / effort:** MEDIUM / MEDIUM.
-- **Confidence:** HIGH.
+- **Fix:** `/v1/match`, `/v1/compare`, orchestration och `src/agents.ts` filtrerar applications på den begärda `company.id` innan `learnWeights()` körs.
+- **Evidence:** `AUTH-002` regressions i `test/api.test.mjs` och `test/strategy.test.mjs` visar att ett annat företags `awarded`-rad inte påverkar matchningen.
+- **Remaining:** shared API-key auth, tenant ownership, per-user permissions och actor audit trail är fortfarande saknade enligt AUTH-001 och ska inte lösas genom ytterligare lokal heuristik.
 
 ## Godkänd nuvarande användning
 

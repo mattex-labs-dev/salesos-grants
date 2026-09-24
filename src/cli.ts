@@ -17,7 +17,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CompanyProfile, Lang, pick } from './types';
-import { loadDataDir, loadGrants, getGrant } from './catalog';
+import { loadGrants, getGrant } from './catalog';
 import { CAPABILITY_ENV_VARS, describeCapabilities } from './capabilities';
 import {
   HOST_CONTRACT_ID,
@@ -39,7 +39,8 @@ import { profileCompleteness } from './engine/completeness';
 import { aidHeadroom } from './engine/aid';
 import { buildStrategy } from './engine/strategy';
 import { toIcs } from './engine/ics';
-import { listApplications } from './persist';
+import { learnWeightsForCompany } from './engine/outcomes';
+import { listApplications, loadSeedCompanies } from './persist';
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
   const cmd = argv[0] ?? 'help';
@@ -103,16 +104,8 @@ Usage:
  * `data/companies` (HD-002), so absence is a reported skip, never a failure.
  */
 function firstCompanyProfile(): CompanyProfile | null {
-  const dir = path.join(loadDataDir(), 'companies');
-  if (!fs.existsSync(dir)) return null;
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
-  const chosen = files.find((f) => f === 'example-sme.json') ?? files[0];
-  if (!chosen) return null;
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dir, chosen), 'utf8')) as CompanyProfile;
-  } catch {
-    return null;
-  }
+  const companies = loadSeedCompanies();
+  return companies.find((company) => company.id === 'example-sme') ?? companies[0] ?? null;
 }
 
 function main(): void {
@@ -144,9 +137,10 @@ function main(): void {
     }
 
     case 'match': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const result = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const result = matchGrants(company, grants, lang, new Date(), weights);
       console.log(`\n=== ${result.companyName} – ${result.matches.length} grants evaluated (lang: ${lang}) ===\n`);
       const icon: Record<string, string> = {
         eligible: '✅', conditional: '🟡', 'needs-review': '🔵', ineligible: '❌',
@@ -182,9 +176,10 @@ function main(): void {
     }
 
     case 'briefing': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const match = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const match = matchGrants(company, grants, lang, new Date(), weights);
       const briefing = generateBriefing(match, profileCompleteness(company), listDeadlines(grants, lang), lang);
       console.log(briefing.headline[lang]);
       console.log('');
@@ -193,9 +188,10 @@ function main(): void {
     }
 
     case 'strategy': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
       const grants = loadGrants();
-      const match = matchGrants(company, grants, lang);
+      const weights = learnWeightsForCompany(listApplications(), company.id, grants);
+      const match = matchGrants(company, grants, lang, new Date(), weights);
       const plan = buildStrategy(match, profileCompleteness(company), aidHeadroom(company, listApplications()), lang);
       if (flags.out) {
         fs.writeFileSync(flags.out, plan.reportMarkdown, 'utf8');
@@ -336,12 +332,34 @@ function main(): void {
       const port = flags.port ? Number(flags.port) : undefined;
       const host = flags.host ?? undefined;
       startServer({ port, host }).then((server) => {
+        let shuttingDown = false;
+        const shutdown = (signal: string): void => {
+          if (shuttingDown) return;
+          shuttingDown = true;
+          console.log(`Received ${signal}; draining HTTP connections.`);
+          const force = setTimeout(() => {
+            console.error('Graceful shutdown timed out; forcing exit.');
+            process.exitCode = 1;
+            process.exit();
+          }, 10_000);
+          force.unref();
+          server.close((error) => {
+            clearTimeout(force);
+            if (error) {
+              console.error('Graceful shutdown failed:', error.message);
+              process.exitCode = 1;
+            }
+          });
+        };
+        process.once('SIGTERM', () => shutdown('SIGTERM'));
+        process.once('SIGINT', () => shutdown('SIGINT'));
+
         const addr = server.address();
         const p = typeof addr === 'object' && addr ? addr.port : port;
         const h = typeof addr === 'object' && addr ? addr.address : host;
         console.log(`SalesOS Grants console listening on http://${h}:${p}`);
         console.log(`UI:  http://${h}:${p}/`);
-        console.log('API: GET /health · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders · /v1/contract');
+        console.log('API: GET /health · /health/live · /health/ready · /v1/grants · /v1/match · /v1/draft · /v1/orchestrate · /v1/applications · /v1/reminders · /v1/contract');
       }).catch((err) => {
         console.error('Failed to start server:', err.message);
         process.exitCode = 1;

@@ -63,6 +63,6 @@ CLI / HTTP API / static SPA / host adapter
 ## Arkitekturella findings
 
 - **AUTH-001 (HIGH):** Det finns ingen server-side tenant/ownership/RBAC-gräns mellan ID-baserade resurser. `GET /v1/companies/:id`, applications och webhooks förlitar sig endast på en valfri global nyckel (`src/api/server.ts:661-669`, `788-830`, `916-1010`).
-- **AUTH-002 (MEDIUM):** `learnWeights(listApplications(), grants)` använder samtliga application rows för ett företags matchning (`src/api/server.ts:840-855`; `src/agents.ts:192-199`). Multi-company outcome bleed är möjlig i standalone-state.
+- **AUTH-002 (MEDIUM, RESOLVED 2026-09-24):** match/orchestration filtrerar nu `listApplications()` på begärt `company.id` före outcome calibration (`src/api/server.ts`, `src/agents.ts`). Ett företags awarded/rejected-historik påverkar inte längre ett annat företags ranking; riktig tenant/RBAC-isolering är fortsatt en separat AUTH-001-gräns.
 - **DATA-001 (MEDIUM):** Lokalt fil-state är robust för en process men saknar tenantmodell, retention, restoreprocedur, off-host backup och flerinstanskontrakt.
 - **PROD-001 (MEDIUM):** Ingen asynkron schemaläggning/queue finns; deadlines bevakas endast på efterfrågan.

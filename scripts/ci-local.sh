@@ -9,7 +9,7 @@
 #
 # Design rules:
 #   * Zero dependencies beyond bash + node/npm + coreutils.
-#   * No secrets, no network calls except `npx` when a non-current Node major is requested.
+#   * No secrets; `npm ci`/`npm audit` use the configured npm registry, and `npx` may resolve a non-current Node major.
 #   * The matrix is READ FROM ci.yml, not duplicated, so the two cannot drift silently.
 #   * The steps run in the same order and with the same env as the workflow
 #     (`PATH` is prepended with the matrix Node's bin dir, exactly like actions/setup-node).
@@ -184,7 +184,7 @@ for major in ${NODE_MAJORS}; do
       fi
     }
 
-    # Steps mirror ci.yml: Install dependencies -> Build -> Test -> CLI smoke.
+    # Steps mirror ci.yml: Install -> audit -> lint -> typecheck -> build -> test -> CLI smoke.
     # PATH is prepended with the matrix Node, the same effect as actions/setup-node.
     export PATH="${NODE_BIN_DIR}:${PATH}"
     export TZ="${tz}"
@@ -195,6 +195,24 @@ for major in ${NODE_MAJORS}; do
       fi
     else
       install="SKIP"
+    fi
+
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "audit" npm run audit; then
+        result="FAIL"
+      fi
+    fi
+
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "lint" npm run lint; then
+        result="FAIL"
+      fi
+    fi
+
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "typecheck" npm run typecheck; then
+        result="FAIL"
+      fi
     fi
 
     if [ "${result}" = "PASS" ]; then

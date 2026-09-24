@@ -33,13 +33,12 @@ Sökning omfattade `src`, `web`, `test`, scripts och aktuella docs efter `TODO|F
 
 ## Konkreta kvalitet-/integritetsfindingar
 
-### AUTH-002 — MEDIUM — Globala scorevikter blandar företagsutfall
+### AUTH-002 — MEDIUM — Globala scorevikter blandar företagsutfall — RESOLVED 2026-09-24
 
-- **File/function:** `src/api/server.ts:840-855`, `887-897`, `1098-1103`; `src/agents.ts:192-199`; `src/engine/outcomes.ts:10-35`.
-- **Observed behavior:** varje match/orchestration skickar hela `listApplications()` till `learnWeights()`. Funktionen tar inte `companyId` och lägger awarded/rejected boosts på grant/tagg för alla företag.
-- **Impact:** ett företags pipelineutfall kan ändra ett annat företags ranking. Detta är både semantiskt fel för individanpassning och en indirekt cross-tenant-signal om JSON-state används för flera kunder.
-- **Confidence:** HIGH.
-- **Åtgärd:** låt hosten ge explicit, tenant-/company-scoped calibration eller ta bort adaptiv viktning ur shared local state tills governance finns.
+- **Original finding:** varje match/orchestration skickade hela `listApplications()` till `learnWeights()`, så awarded/rejected boosts från alla företag kunde påverka en annan kunds ranking.
+- **Fix:** `src/api/server.ts` och `src/agents.ts` filtrerar applications på den efterfrågade `company.id` innan `learnWeights()`; stateless host adapter påverkas inte och fortsätter kräva host-owned input.
+- **Regression tests:** `AUTH-002`-fallen i `test/api.test.mjs` och `test/strategy.test.mjs` bevisar att ett annat företags `awarded`-rad inte ger boost, medan företagets egen rad gör det.
+- **Remaining boundary:** per-user/tenant authorization och audit trail saknas fortfarande enligt AUTH-001; denna fix blandar inte längre utfall mellan company IDs inom den lokala state-modellen.
 
 ### PERF-001 — MEDIUM — Synkron fil-I/O och sekventiell utgående dispatch
 

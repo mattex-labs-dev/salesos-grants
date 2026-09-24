@@ -202,6 +202,8 @@
     return key ? { ...(extra || {}), 'x-api-key': key } : { ...(extra || {}) };
   }
 
+  let hydrateGeneration = 0;
+
   const state = {
     lang: store('grants.lang', 'sv') === 'en' ? 'en' : 'sv',
     view: 'home',
@@ -245,11 +247,12 @@
   const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
   async function api(path, opts) {
+    const options = opts || {};
     const sep = path.includes('?') ? '&' : '?';
     const res = await fetch(path + sep + 'lang=' + state.lang, {
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      ...opts,
-      body: opts && opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : (opts && opts.body),
+      ...options,
+      headers: authHeaders({ ...(options.headers || {}), 'Content-Type': 'application/json' }),
+      body: options.body && typeof options.body !== 'string' ? JSON.stringify(options.body) : options.body,
     });
     const text = await res.text();
     let data;
@@ -757,69 +760,78 @@
     document.title = 'SalesOS Grants · ' + T('nav.' + (state.view === 'grant' ? 'catalog' : state.view === 'home' ? 'home' : state.view));
   }
 
-  async function loadCore() {
+  async function loadCore(generation) {
     const [companies, grants, stats] = await Promise.all([
       api('/v1/companies'),
       api('/v1/grants'),
       api('/v1/stats'),
     ]);
+    if (generation !== hydrateGeneration) return false;
     state.companies = companies;
     state.grants = grants;
     state.stats = stats;
     if (!companies.some((c) => c.id === state.companyId) && companies[0]) state.companyId = companies[0].id;
+    return true;
   }
 
-  async function loadOrch() {
-    state.orch = await api('/v1/orchestrate?companyId=' + encodeURIComponent(state.companyId));
+  async function loadOrch(generation) {
+    const result = await api('/v1/orchestrate?companyId=' + encodeURIComponent(state.companyId));
+    if (generation === hydrateGeneration) state.orch = result;
   }
 
-  async function loadMatch() {
-    state.match = await api('/v1/match?companyId=' + encodeURIComponent(state.companyId));
+  async function loadMatch(generation) {
+    const result = await api('/v1/match?companyId=' + encodeURIComponent(state.companyId));
+    if (generation === hydrateGeneration) state.match = result;
   }
 
-  async function loadGrant() {
+  async function loadGrant(generation) {
     if (!state.id) return;
-    state.selectedGrant = await api('/v1/grants/' + encodeURIComponent(state.id));
+    const result = await api('/v1/grants/' + encodeURIComponent(state.id));
+    if (generation === hydrateGeneration) state.selectedGrant = result;
   }
 
-  async function loadReminders() {
+  async function loadReminders(generation) {
     const [reminders, freshness] = await Promise.all([
       api('/v1/reminders?days=' + state.days),
       api('/v1/freshness').catch(() => null),
     ]);
+    if (generation !== hydrateGeneration) return;
     state.reminders = reminders;
     state.freshness = freshness;
   }
 
-  async function loadApps() {
-    state.applications = await api('/v1/applications?companyId=' + encodeURIComponent(state.companyId));
+  async function loadApps(generation) {
+    const result = await api('/v1/applications?companyId=' + encodeURIComponent(state.companyId));
+    if (generation === hydrateGeneration) state.applications = result;
   }
 
-  async function loadDraft() {
+  async function loadDraft(generation) {
     if (!state.id) {
       state.draftMd = '';
       return;
     }
     const d = await api('/v1/draft?companyId=' + encodeURIComponent(state.companyId) + '&grantId=' + encodeURIComponent(state.id));
-    state.draftMd = d.markdown;
+    if (generation === hydrateGeneration) state.draftMd = d.markdown;
   }
 
   async function hydrate() {
+    const generation = ++hydrateGeneration;
     parseHash();
     if (state.needsKey) { render(); return; } // nothing to load without access
     try {
-      if (!state.companies.length) await loadCore();
+      if (!state.companies.length) await loadCore(generation);
+      if (generation !== hydrateGeneration) return;
       if (!state.companies.length) { render(); return; }
-      if (state.view === 'home' || state.view === 'company' || state.view === 'strategy' || state.view === 'pipeline') await loadOrch();
-      if (state.view === 'match' || state.view === 'draft') await loadMatch();
-      if (state.view === 'grant') await loadGrant();
-      if (state.view === 'watch') await loadReminders();
-      if (state.view === 'pipeline') await loadApps();
-      if (state.view === 'draft' && state.id) await loadDraft();
+      if (state.view === 'home' || state.view === 'company' || state.view === 'strategy' || state.view === 'pipeline') await loadOrch(generation);
+      if (state.view === 'match' || state.view === 'draft') await loadMatch(generation);
+      if (state.view === 'grant') await loadGrant(generation);
+      if (state.view === 'watch') await loadReminders(generation);
+      if (state.view === 'pipeline') await loadApps(generation);
+      if (state.view === 'draft' && state.id) await loadDraft(generation);
     } catch (err) {
-      state.toast = err.message || T('err');
+      if (generation === hydrateGeneration) state.toast = err.message || T('err');
     }
-    render();
+    if (generation === hydrateGeneration) render();
   }
 
   async function track(grantId) {
@@ -865,13 +877,13 @@
     const daysBtn = e.target.closest('[data-days]');
     if (daysBtn) {
       state.days = Number(daysBtn.getAttribute('data-days'));
-      await loadReminders();
+      await loadReminders(hydrateGeneration);
       render();
       return;
     }
     const trackBtn = e.target.closest('[data-track]');
     if (trackBtn) { e.preventDefault(); e.stopPropagation(); await track(trackBtn.getAttribute('data-track')); return; }
-    if (e.target.closest('[data-gen]')) { await loadDraft(); render(); return; }
+    if (e.target.closest('[data-gen]')) { await loadDraft(hydrateGeneration); render(); return; }
     if (e.target.closest('[data-copy]') && state.draftMd) {
       await navigator.clipboard.writeText(state.draftMd);
       toast(T('copied'));
@@ -882,7 +894,7 @@
       e.preventDefault();
       await api('/v1/applications/' + delBtn.getAttribute('data-del'), { method: 'DELETE' });
       toast(T('deleted'));
-      await loadApps();
+      await loadApps(hydrateGeneration);
       render();
       return;
     }
@@ -917,7 +929,7 @@
     }
     if (e.target.matches('[data-app]')) {
       await api('/v1/applications/' + e.target.getAttribute('data-app'), { method: 'PATCH', body: { status: e.target.value } });
-      await loadApps();
+      await loadApps(hydrateGeneration);
       render();
       return;
     }
@@ -928,7 +940,7 @@
       if (!app) return;
       const checklist = (app.checklist || []).map((it) => it.id === itemId ? { ...it, done: e.target.checked } : it);
       await api('/v1/applications/' + id, { method: 'PATCH', body: { checklist } });
-      await loadApps();
+      await loadApps(hydrateGeneration);
       render();
     }
   });
@@ -938,8 +950,8 @@
     const id = e.target.getAttribute('data-req');
     const n = e.target.value === '' ? undefined : Number(e.target.value);
     await api('/v1/applications/' + id, { method: 'PATCH', body: { requestedSEK: n } });
-    await loadOrch();
-    await loadApps();
+    await loadOrch(hydrateGeneration);
+    await loadApps(hydrateGeneration);
     render();
   }, true);
 
@@ -1036,7 +1048,7 @@
     next.budget = { ...(current.budget || {}), requestedSEK: num('requestedSEK') ?? (current.budget && current.budget.requestedSEK) };
     await api('/v1/companies/' + encodeURIComponent(state.companyId), { method: 'PUT', body: next });
     toast(T('saved'));
-    await loadOrch();
+    await loadOrch(hydrateGeneration);
     render();
   });
 

@@ -52,14 +52,19 @@ export function resolveStatic(urlPath: string): string | null {
 }
 
 export function sendFile(res: http.ServerResponse, file: string, extra: Record<string, string> = {}): void {
-  const body = fs.readFileSync(file);
+  // Static assets are same-origin and do not need wildcard CORS. More
+  // importantly, emitting `*` here would override the server's exact-origin
+  // policy on a public deployment. Stream the file so the console's audio/image
+  // assets do not block the event loop or require a full in-memory copy.
+  const stat = fs.statSync(file);
   const headers: Record<string, string> = {
     'Content-Type': contentType(file),
-    'Content-Length': String(body.length),
-    'Access-Control-Allow-Origin': '*',
+    'Content-Length': String(stat.size),
     'Cache-Control': 'no-cache',
     ...extra,
   };
   res.writeHead(200, headers);
-  res.end(body);
+  const stream = fs.createReadStream(file);
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
 }

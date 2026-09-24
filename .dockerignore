@@ -1,0 +1,16 @@
+.git
+.github
+.vscode
+node_modules
+lib
+.ci-local
+coverage
+.env
+.env.*
+!.env.example
+test
+docs
+branding
+BLOCKERS.md
+HUMAN-DECISIONS.md
+TASKS.md

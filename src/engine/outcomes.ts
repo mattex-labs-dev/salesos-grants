@@ -36,6 +36,15 @@ export function learnWeights(apps: ApplicationRecord[], grants: Grant[]): ScoreW
   return { grantBoost, tagBoost };
 }
 
+/** Learn only from outcomes owned by one company in the local runtime. */
+export function learnWeightsForCompany(
+  apps: ApplicationRecord[],
+  companyId: string,
+  grants: Grant[],
+): ScoreWeights {
+  return learnWeights(apps.filter((application) => application.companyId === companyId), grants);
+}
+
 export function emptyWeights(): ScoreWeights {
   return { grantBoost: {}, tagBoost: {} };
 }

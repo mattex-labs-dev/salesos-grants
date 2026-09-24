@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ApplicationRecord, CompanyProfile, DispatchRecord, WebhookSubscription } from './types';
 import { loadDataDir } from './catalog';
+import { requireProfileIdentity } from './profile';
 
 export const RUNTIME_STATE_VERSION = 1 as const;
 
@@ -98,6 +99,11 @@ function validateCompany(value: unknown, index: number): void {
   for (const field of ['id', 'name', 'country']) {
     if (!isNonEmptyString(value[field])) validationError(`companies[${index}].${field} must be a non-empty string`);
   }
+  try {
+    requireProfileIdentity(value);
+  } catch (error) {
+    validationError(`companies[${index}] is invalid: ${(error as Error).message}`);
+  }
 }
 
 function validateApplication(value: unknown, index: number): void {
@@ -109,8 +115,8 @@ function validateApplication(value: unknown, index: number): void {
     validationError(`applications[${index}].status is unsupported`);
   }
   if (!LANGS.has(String(value.lang))) validationError(`applications[${index}].lang must be sv or en`);
-  if (value.requestedSEK !== undefined && (typeof value.requestedSEK !== 'number' || !Number.isFinite(value.requestedSEK))) {
-    validationError(`applications[${index}].requestedSEK must be a finite number`);
+  if (value.requestedSEK !== undefined && (typeof value.requestedSEK !== 'number' || !Number.isFinite(value.requestedSEK) || value.requestedSEK < 0)) {
+    validationError(`applications[${index}].requestedSEK must be a finite non-negative number`);
   }
   if (value.checklist !== undefined) {
     if (!Array.isArray(value.checklist)) validationError(`applications[${index}].checklist must be an array`);
@@ -130,8 +136,25 @@ function validateWebhook(value: unknown, index: number): void {
   for (const field of ['id', 'url', 'createdAt']) {
     if (!isNonEmptyString(value[field])) validationError(`webhooks[${index}].${field} must be a non-empty string`);
   }
-  if (typeof value.thresholdDays !== 'number' || !Number.isFinite(value.thresholdDays)) {
-    validationError(`webhooks[${index}].thresholdDays must be a finite number`);
+  const rawUrl = value.url;
+  if (!isNonEmptyString(rawUrl)) validationError(`webhooks[${index}].url must be a non-empty string`);
+  if (rawUrl.length > 2_048) validationError(`webhooks[${index}].url exceeds 2048 characters`);
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    validationError(`webhooks[${index}].url must be an absolute http(s) URL`);
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    !parsed.hostname ||
+    parsed.username ||
+    parsed.password
+  ) {
+    validationError(`webhooks[${index}].url must be an absolute http(s) URL without credentials`);
+  }
+  if (typeof value.thresholdDays !== 'number' || !Number.isInteger(value.thresholdDays) || value.thresholdDays < 1 || value.thresholdDays > 365) {
+    validationError(`webhooks[${index}].thresholdDays must be an integer between 1 and 365`);
   }
 }
 
@@ -207,6 +230,21 @@ export function runtimeDir(): string {
   const override = process.env.SALESOS_GRANTS_RUNTIME_DIR;
   if (override) return override;
   return path.join(loadDataDir(), 'runtime');
+}
+
+/**
+ * Runtime state can contain customer profile, pipeline and webhook data. Keep
+ * the directory private as well as the files: a 0600 state file is not enough
+ * if another local user can replace/read the containing path.
+ */
+function ensureRuntimeDir(): string {
+  const dir = runtimeDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  // mkdir's mode is ignored when the directory already exists. Tighten an
+  // existing directory on every write so a permissive umask or pre-created
+  // volume cannot silently widen the local data boundary.
+  fs.chmodSync(dir, 0o700);
+  return dir;
 }
 
 function runtimeFile(): string {
@@ -428,8 +466,7 @@ function releaseLockIfStillOwned(lock: string): void {
  * and an unlink, which no portable file operation can close.
  */
 function withRuntimeLock<T>(operation: () => T): T {
-  const dir = runtimeDir();
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureRuntimeDir();
   const lock = `${runtimeFile()}.lock`;
   const deadline = Date.now() + LOCK_TIMEOUT_MS;
   let fd: number | undefined;
@@ -499,8 +536,7 @@ function withRuntimeLock<T>(operation: () => T): T {
 
 function saveRuntimeUnlocked(input: RuntimeState): RuntimeState {
   const state = normalizeRuntimeState(input);
-  const dir = runtimeDir();
-  fs.mkdirSync(dir, { recursive: true });
+  const dir = ensureRuntimeDir();
   const file = runtimeFile();
   const backup = backupFile();
   const serialized = `${JSON.stringify(state, null, 2)}\n`;
@@ -585,11 +621,37 @@ function mutateRuntime<T>(mutator: (state: RuntimeState) => Mutation<T>): T {
 export function loadSeedCompanies(dataDir?: string): CompanyProfile[] {
   const dir = path.join(dataDir ?? loadDataDir(), 'companies');
   if (!fs.existsSync(dir)) return [];
+  const seen = new Map<string, string>();
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
-    .map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as CompanyProfile);
+    .map((f) => {
+      const file = path.join(dir, f);
+      let value: unknown;
+      try {
+        value = JSON.parse(fs.readFileSync(file, 'utf8'));
+      } catch (error) {
+        throw new RuntimeStateError(
+          'RUNTIME_STATE_CORRUPT',
+          `invalid seed company ${f}: malformed JSON (${(error as Error).message})`,
+        );
+      }
+      try {
+        const company = requireProfileIdentity(value);
+        const previous = seen.get(company.id);
+        if (previous) {
+          throw new Error(`duplicate company id '${company.id}' also defined in ${previous}`);
+        }
+        seen.set(company.id, f);
+        return company;
+      } catch (error) {
+        throw new RuntimeStateError(
+          'RUNTIME_STATE_CORRUPT',
+          `invalid seed company ${f}: ${(error as Error).message}`,
+        );
+      }
+    });
 }
 
 /** Seed companies overlaid by runtime edits (runtime wins on id). */
@@ -616,6 +678,7 @@ export function updateCompany(
       : loadSeedCompanies().find((candidate) => candidate.id === id);
     const company = updater(current);
     if (company.id !== id) throw new Error('company updater must preserve id');
+    requireProfileIdentity(company);
     if (index >= 0) state.companies[index] = company;
     else state.companies.push(company);
     return { value: company, changed: true };
@@ -623,9 +686,7 @@ export function updateCompany(
 }
 
 export function upsertCompany(company: CompanyProfile): CompanyProfile {
-  if (!company.id || !company.name || !company.country) {
-    throw new Error('company must have id, name and country');
-  }
+  requireProfileIdentity(company);
   return mutateRuntime((state) => {
     const index = state.companies.findIndex((candidate) => candidate.id === company.id);
     if (index >= 0) state.companies[index] = company;
@@ -643,6 +704,9 @@ export function getApplication(id: string): ApplicationRecord | undefined {
 }
 
 export function upsertApplication(app: ApplicationRecord): ApplicationRecord {
+  // Public library callers bypass the HTTP transport, so persistence repeats the
+  // same invariant before a malformed record can reach the runtime document.
+  validateApplication(app, 0);
   return mutateRuntime((state) => {
     const index = state.applications.findIndex((candidate) => candidate.id === app.id);
     if (index >= 0) state.applications[index] = app;
@@ -671,6 +735,7 @@ export function upsertApplicationForGrant(
     if (application.companyId !== companyId || application.grantId !== grantId) {
       throw new Error('application updater must preserve companyId and grantId');
     }
+    validateApplication(application, 0);
     if (index >= 0) state.applications[index] = application;
     else state.applications.push(application);
     return { value: { application, created: index < 0 }, changed: true };
@@ -687,6 +752,7 @@ export function updateApplication(
     if (index < 0) return { value: undefined, changed: false };
     const updated = updater(state.applications[index]);
     if (updated.id !== id) throw new Error('application updater must preserve id');
+    validateApplication(updated, 0);
     state.applications[index] = updated;
     return { value: updated, changed: true };
   });
@@ -706,6 +772,7 @@ export function listWebhooks(): WebhookSubscription[] {
 }
 
 export function upsertWebhook(hook: WebhookSubscription): WebhookSubscription {
+  validateWebhook(hook, 0);
   return mutateRuntime((state) => {
     const index = state.webhooks.findIndex((candidate) => candidate.id === hook.id);
     if (index >= 0) state.webhooks[index] = hook;

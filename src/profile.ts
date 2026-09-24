@@ -32,6 +32,7 @@ const BOOLEAN_FIELDS = ['distributedProfits', 'hasPrototype'] as const;
 const STRING_ARRAY_FIELDS = ['markets', 'partnersCountries', 'projectTags'] as const;
 
 const LOCALIZED_FIELDS = ['projectSummary', 'problemStatement', 'innovation', 'euBenefit'] as const;
+const LOCALIZED_ARRAY_FIELDS = ['proofPoints', 'kpis'] as const;
 
 const BUDGET_NUMBER_FIELDS = ['totalSEK', 'requestedSEK', 'ownContributionSEK'] as const;
 
@@ -46,6 +47,16 @@ function checkNumber(value: unknown, path: string): void {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
     fail(`${path} must be a finite number`);
   }
+}
+
+function checkNonNegativeNumber(value: unknown, path: string): void {
+  checkNumber(value, path);
+  if ((value as number) < 0) fail(`${path} must be non-negative`);
+}
+
+function checkInteger(value: unknown, path: string): void {
+  checkNumber(value, path);
+  if (!Number.isInteger(value)) fail(`${path} must be an integer`);
 }
 
 function checkBoolean(value: unknown, path: string): void {
@@ -67,10 +78,15 @@ function checkLocalized(value: unknown, path: string): void {
   }
 }
 
+function checkLocalizedArray(value: unknown, path: string): void {
+  if (!Array.isArray(value)) fail(`${path} must be an array of localized text`);
+  value.forEach((item, index) => checkLocalized(item, `${path}[${index}]`));
+}
+
 function checkBudget(value: unknown, path: string, fields: readonly string[]): void {
   if (!isPlainObject(value)) fail(`${path} must be an object`);
   for (const field of fields) {
-    if (value[field] !== undefined) checkNumber(value[field], `${path}.${field}`);
+    if (value[field] !== undefined) checkNonNegativeNumber(value[field], `${path}.${field}`);
   }
 }
 
@@ -90,7 +106,7 @@ function checkLocalFinancials(value: unknown): void {
     fail(`localFinancials.currency must be one of ${CURRENCIES.join('|')}`);
   }
   for (const field of LOCAL_FINANCIAL_NUMBER_FIELDS) {
-    if (value[field] !== undefined) checkNumber(value[field], `localFinancials.${field}`);
+    if (value[field] !== undefined) checkNonNegativeNumber(value[field], `localFinancials.${field}`);
   }
   if (value.budget !== undefined) checkBudget(value.budget, 'localFinancials.budget', LOCAL_BUDGET_NUMBER_FIELDS);
 }
@@ -114,12 +130,18 @@ export function requireProfileIdentity(input: unknown): CompanyProfile {
   }
   const c = input as unknown as CompanyProfile;
   if (
-    typeof c.id !== 'string' || c.id === '' ||
-    typeof c.name !== 'string' || c.name === '' ||
-    typeof c.country !== 'string' || c.country === ''
+    typeof c.id !== 'string' || c.id.trim() === '' ||
+    typeof c.name !== 'string' || c.name.trim() === '' ||
+    typeof c.country !== 'string' || c.country.trim() === ''
   ) {
     throw Object.assign(
       new Error('company profile requires non-empty string id, name and country'),
+      { status: 400 },
+    );
+  }
+  if (!/^[A-Z]{2}$/.test(c.country)) {
+    throw Object.assign(
+      new Error('company profile country must be an uppercase ISO alpha-2 code'),
       { status: 400 },
     );
   }
@@ -133,13 +155,21 @@ export function requireProfileIdentity(input: unknown): CompanyProfile {
  */
 export function validateProfileShape(input: CompanyProfile): void {
   for (const field of NUMBER_FIELDS) {
-    if (input[field] !== undefined && input[field] !== null) checkNumber(input[field], field);
+    if (input[field] === undefined || input[field] === null) continue;
+    if (['employees', 'foundedYear', 'consortiumSize'].includes(field)) checkInteger(input[field], field);
+    else checkNonNegativeNumber(input[field], field);
+    if (field === 'trlEstimate' && ((input[field] as number) < 1 || (input[field] as number) > 9)) {
+      fail('trlEstimate must be between 1 and 9');
+    }
   }
   for (const field of BOOLEAN_FIELDS) {
     if (input[field] !== undefined && input[field] !== null) checkBoolean(input[field], field);
   }
   for (const field of STRING_ARRAY_FIELDS) {
     if (input[field] !== undefined && input[field] !== null) checkStringArray(input[field], field);
+  }
+  for (const field of LOCALIZED_ARRAY_FIELDS) {
+    if (input[field] !== undefined && input[field] !== null) checkLocalizedArray(input[field], field);
   }
   for (const field of LOCALIZED_FIELDS) {
     if (input[field] !== undefined && input[field] !== null) checkLocalized(input[field], field);

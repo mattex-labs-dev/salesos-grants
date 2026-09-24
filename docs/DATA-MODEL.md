@@ -251,7 +251,9 @@ till v1 vid nästa mutation. Rot, arrayer, obligatoriska postfält, id-unikhet o
 
 Skrivprotokollet låser hela read-modify-write-transaktionen, skriver unik tempfil med
 `fsync`, kopierar den validerade primärversionen atomiskt till `state.json.bak` och gör
-atomisk rename.
+atomisk rename. Runtime-katalogen skapas/tightas till `0700`; state- och backup-filer
+skrivs med `0600`, så ett persistent volume med för vida initiala rättigheter inte
+lämnar lokala profiler läsbara för andra användare.
 Misslyckad validering/skrivning före rename lämnar primärfilen intakt. `recoverRuntime()`
 återställer explicit en validerad backup endast när primärfilen saknas eller är ogiltig.
 Vanlig läsning skapar varken runtime-katalog eller fil.

@@ -12,12 +12,14 @@ import {
   RuntimeStateError,
   getApplication,
   loadRuntime,
+  loadSeedCompanies,
   listDispatchLog,
   recordDispatch,
   recoverRuntime,
   saveRuntime,
   upsertApplication,
   upsertCompany,
+  upsertWebhook,
 } from '../lib/persist.js';
 import { createServer } from '../lib/api/server.js';
 
@@ -100,6 +102,26 @@ function requestJson(port, method, route, body) {
   });
 }
 
+test('T-031: seed companies reject malformed JSON and duplicate identities', async () => {
+  await withRuntimeDir((runtimeDir) => {
+    const dataDir = path.join(runtimeDir, 'seed-data');
+    const companyDir = path.join(dataDir, 'companies');
+    fs.mkdirSync(companyDir, { recursive: true });
+    fs.writeFileSync(path.join(companyDir, 'a.json'), JSON.stringify({ id: 'duplicate-seed', name: 'Seed A', country: 'SE' }), 'utf8');
+    fs.writeFileSync(path.join(companyDir, 'b.json'), JSON.stringify({ id: 'duplicate-seed', name: 'Seed B', country: 'SE' }), 'utf8');
+    assert.throws(
+      () => loadSeedCompanies(dataDir),
+      (error) => error instanceof RuntimeStateError && /duplicate company id/.test(error.message),
+    );
+
+    fs.writeFileSync(path.join(companyDir, 'b.json'), '{ malformed', 'utf8');
+    assert.throws(
+      () => loadSeedCompanies(dataDir),
+      (error) => error instanceof RuntimeStateError && /malformed JSON/.test(error.message),
+    );
+  });
+});
+
 test('T-031: a missing state starts as an explicit empty v1 envelope', async () => {
   await withRuntimeDir((dir) => {
     fs.rmSync(dir, { recursive: true });
@@ -156,6 +178,25 @@ test('T-031: malformed or structurally invalid state never becomes an empty pipe
   });
 });
 
+test('T-031: direct persistence mutators validate records outside the HTTP boundary', async () => {
+  await withRuntimeDir(() => {
+    assert.throws(
+      () => upsertApplication(application({ status: 'not-a-status' })),
+      /applications\[0\]\.status is unsupported/,
+    );
+    assert.throws(
+      () => upsertApplication(application({ requestedSEK: -1 })),
+      /requestedSEK must be a finite non-negative number/,
+    );
+    assert.throws(
+      () => upsertWebhook({ id: 'bad-hook', url: 'file:///tmp/hook', thresholdDays: 14, createdAt: new Date().toISOString() }),
+      /absolute http\(s\) URL/,
+    );
+    assert.deepEqual(loadRuntime().applications, []);
+    assert.deepEqual(loadRuntime().webhooks, []);
+  });
+});
+
 test('T-031: the API surfaces corrupt state as 500 without overwriting evidence', async () => {
   await withRuntimeDir(async (dir) => {
     const file = path.join(dir, 'state.json');
@@ -206,6 +247,20 @@ test('T-031: a rejected write leaves both primary and recovery copy byte-identic
     }), /companies\[0\]\.name/);
     assert.equal(fs.readFileSync(file, 'utf8'), before);
     assert.equal(fs.readFileSync(backup, 'utf8'), backupBefore);
+    assertNoWriteDebris(dir);
+  });
+});
+
+test('T-031: runtime state directories and documents are private to the service user', async () => {
+  await withRuntimeDir((dir) => {
+    // Existing volume permissions must be tightened too; mkdir mode only applies
+    // when the directory is created for the first time.
+    fs.chmodSync(dir, 0o755);
+    saveRuntime(state());
+
+    assert.equal(fs.statSync(dir).mode & 0o777, 0o700);
+    assert.equal(fs.statSync(path.join(dir, 'state.json')).mode & 0o777, 0o600);
+    assert.equal(fs.statSync(path.join(dir, 'state.json.bak')).mode & 0o777, 0o600);
     assertNoWriteDebris(dir);
   });
 });

@@ -1,7 +1,7 @@
 # BLOCKERS.md — active blockers for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-21 — only BL-003/BL-014 remain open (external). **BL-018 is closed:**
+> **Reviewed:** 2026-09-24 — only BL-003/BL-014 remain open (external). PR #20 reproduced the billing blocker; **BL-018 is closed:**
 > `git ls-remote --heads origin` now shows neither historical squash-orphan branch
 > (`arena/01a0a9fb-salesos-grants`, `task/T-050-opencode-go-client`).
 
@@ -18,7 +18,7 @@ and are referenced here, not duplicated.
 | ID | Blocks | Description | Unblocked by | Status |
 |---|---|---|---|---|
 | BL-003 | safe autonomous merges / required checks on `main` | T-004's CI workflow has landed on `main` and is locally verified, but GitHub Actions is still broken at runner/job-launch level (BL-014) and the integration cannot inspect or set branch protection (`/branches/main/protection` → 403). Required checks cannot be safely finalized until a green `main` run exists. | BL-014 resolved + Human/admin/other-AI marks the six `build-test (node, tz)` contexts required under HD-004 | **OPEN — awaiting GitHub admin/Actions fix after BL-014** |
-| BL-014 | green CI signal on `main`; HD-004 required checks | **GitHub Actions fails at job-launch level since ~00:35 UTC 2026-09-06: all six `build-test` jobs die after ~2–4 s with zero steps, on `main` and on PR branches with byte-identical YAML**. Local content is verified green. The Arena integration gets 403 on Actions/protection settings, so this is delegated to a GitHub-admin-capable Human/agent rather than treated as a code blocker for local development. The post-merge `main` run at `a84cd6e` reproduces it: run `34081862007`, six jobs, each `steps: []`. PR #8 head `bb0bd7b` reproduces it again in run `34147304576`: all six jobs failed in 1–2 seconds with zero steps; no repository command ran. GitGuardian passed on the earlier merged PR. | Human/admin-capable AI checks run pages + repo/org Actions settings/billing/quota/runner policy, then reruns from GitHub web UI/API and configures required checks once green | **OPEN — delegated, not a local-code stop signal** |
+| BL-014 | green CI signal on `main`; HD-004 required checks | **GitHub Actions still fails before job start: PR #20 run `35924682399` created all six matrix jobs, each completed in ~2 seconds with `steps: []`; GitHub annotations explicitly say recent account payments failed or the spending limit must be increased. Local content and the dependency audit are verified green.** | Human/admin-capable AI resolves account billing/spending limit or runner policy, then reruns the workflow and configures required checks once green | **OPEN — external billing/runner blocker, not a local-code stop signal** |
 
 ## Closed
 
