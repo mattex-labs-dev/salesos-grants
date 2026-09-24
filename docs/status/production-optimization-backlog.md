@@ -39,6 +39,18 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 |---|---|---|---|---|
 | T-051 | Host adapter boundary + capability flags | INTEGRATION / CONTRACT | **P2** | HD-014's reservations asked for a reserved flag mechanism and a narrow adapter contract; both shipped OFF by default (`SALESOS_GRANTS_HOST_ADAPTER_ENABLED`, `…RUNTIME_WRITES_ENABLED`, `…LIVE_DISPATCH_ENABLED`). `SalesOSGrantEnginePort` (match/draft/reminders/completeness/aid/strategy) is stateless and returns the **same answer** as `POST /v1/match`, so a host can integrate in-process or via the sidecar without a behavioural surprise. `GET /v1/contract` + `cli host-contract --verify` give the host a pinnable SHA-256 digest and a post-install assertion. Host mode refuses the local write surface unless explicitly enabled — the anti-"second CRM" rule. No live wiring, no migration, no secrets. |
 
+## Shipped 2026-09-24 — production hardening continuation
+
+| Area | State | Evidence |
+|---|---|---|
+| Public startup safety | **DONE** | Non-loopback binds and declared public origins now require API key, HTTPS origin, exact same-origin CORS, and `block-private` webhook policy. |
+| Request abuse controls | **DONE / bounded** | `/v1/*` has an in-process source-address budget with `429`/`Retry-After`; edge/WAF enforcement remains required for public scale. |
+| Webhook egress | **DONE / capability-gated** | Full URL validation, private/metadata-range policy, checked-address pinning, redirect refusal, dispatch serialization, durable idempotency rereads, and live-dispatch capability guard. |
+| Runtime resilience | **DONE** | Liveness/readiness split, strict catalog parse diagnostics, request/body/keep-alive limits, graceful shutdown, static streaming, and stale-console hydration guards. |
+| AI transport | **DONE / optional** | OpenCode requests now have bounded messages, provider URL validation, timeout, retry policy, and response-shape validation; no provider is enabled by default. |
+| Supply-chain gate | **DONE locally / hosted blocked** | `npm audit --audit-level=high` is now in CI and the local matrix; current production and full trees report zero vulnerabilities. Hosted jobs remain blocked by GitHub account billing before any step executes. |
+| Deployment artifact | **DONE / not runtime-verified here** | Multi-stage non-root Dockerfile, runtime env example, liveness healthcheck, and persistent runtime volume guidance added; Docker is unavailable in this environment. |
+
 ## Open backlog
 
 ### P1 — Expired catalog rows (HD-016) — **decision taken 2026-09-11**
@@ -78,21 +90,14 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   the workflow content again.
 
 ### P2 — Outbound webhook idempotency and IP policy (T-032 remainder)
-- **Area:** SECURITY / RELIABILITY · **Status:** PARTIALLY DONE (allowlist shipped) / BLOCKED on D-01
-- **Problem:** repeated dispatches send duplicate payloads — no idempotency key, no
-  "already sent" record; and DNS-resolved IP/metadata ranges are not blocked.
-- **Evidence:** `fireDispatch` posts on every call; `webhookHostAllowed()` only compares hostnames.
-- **Resolved (T-044, 2026-09-11):** idempotency shipped — a `dispatchLog` in runtime state records
-  every delivered (`hookId`, `grantId`, `closesOn`) key (newest 2000), failed sends are **not**
-  recorded so they retry, `force: true` re-sends explicitly, and the preview reports
-  `alreadyDelivered`. 11 tests, plus a mutation check that the API test fails without the dedup set.
-- **Remaining:** DNS-resolved IP/metadata-range blocking — **gated by HD-014**, which the Human
-  asked to keep blocked (`keep_waiting`). No host-contract assumption is made here.
+- **Area:** SECURITY / RELIABILITY · **Status:** IMPLEMENTED in the module / deployment policy still operator-owned
+- **Problem resolved:** repeated dispatches and DNS-rebinding/private-target risks were present in the earlier audit.
+- **Resolved (T-044/T-057, 2026-09-24):** `dispatchLog` idempotency, force-only resend, full URL validation, private/metadata-range blocking, checked-address pinning, redirect refusal, per-attempt timeout/retry, and a serialized read-preview-send-record path are implemented and tested. Public startup now requires `block-private`; local demo default remains `off` for compatibility.
+- **Remaining:** production operators must define the webhook allowlist/receiver and keep live dispatch capability-gated. A queue/worker and receiver authentication/signing still require the host/infrastructure decision; no internal target or receiver contract is invented here.
 
 ### P3 — Metrics and dependency health beyond the correlation id
-- **Area:** OBSERVABILITY · **Status:** PARTIALLY RESOLVED (T-043, 2026-09-11) · **Effort:** low-medium
-- **Problem:** the correlation id (T-041) ties a report to a log line, but there are no latency
-  metrics and `/health` did not report whether the runtime state is readable.
+- **Area:** OBSERVABILITY · **Status:** RESOLVED for local/process scope; centralized export remains open · **Effort:** low-medium
+- **Problem resolved:** the service now exposes liveness separately from dependency readiness; `/health` and `/health/ready` report runtime/catalog state and 503 on dependency failure, while `/health/live` remains dependency-free.
 - **Resolved:** `/health` reports `runtimeState: ok|error` and answers **503** when the state file
   is unreadable, without leaking contents (6 tests in `test/api.test.mjs`).
 - **Resolved (T-046, 2026-09-11):** `GET /v1/metrics` reports per-route count, 5xx count and
