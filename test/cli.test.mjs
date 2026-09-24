@@ -190,6 +190,33 @@ test('T-051: host-contract prints the versioned contract and its flags', async (
   assert.equal(parsed.capabilities.every((c) => c.enabled === false), true);
 });
 
+test('T-063: host-contract verification rejects malformed and duplicate seed companies', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-cli-seed-'));
+  fs.cpSync(path.join(ROOT, 'data', 'grants'), path.join(dataDir, 'grants'), { recursive: true });
+  const companyDir = path.join(dataDir, 'companies');
+  fs.mkdirSync(companyDir, { recursive: true });
+
+  fs.writeFileSync(path.join(companyDir, 'broken.json'), '{ malformed', 'utf8');
+  const malformed = await run(['host-contract', '--verify'], {
+    SALESOS_GRANTS_DATA_DIR: dataDir,
+    SALESOS_GRANTS_HOST_ADAPTER_ENABLED: '1',
+  });
+  assert.equal(malformed.code, 1);
+  assert.match(malformed.stderr, /invalid seed company broken\.json: malformed JSON/);
+
+  const example = JSON.parse(fs.readFileSync(COMPANY, 'utf8'));
+  fs.writeFileSync(path.join(companyDir, 'broken.json'), JSON.stringify({
+    ...example, name: 'Duplicate Example SME',
+  }), 'utf8');
+  fs.writeFileSync(path.join(companyDir, 'example-sme.json'), JSON.stringify(example), 'utf8');
+  const duplicate = await run(['host-contract', '--verify'], {
+    SALESOS_GRANTS_DATA_DIR: dataDir,
+    SALESOS_GRANTS_HOST_ADAPTER_ENABLED: '1',
+  });
+  assert.equal(duplicate.code, 1);
+  assert.match(duplicate.stderr, /duplicate company id 'example-sme'/);
+});
+
 test('T-048: the server subcommand boots and answers /health', async () => {
   // Grab a free port, release it, then let the CLI bind it.
   const probe = net.createServer();

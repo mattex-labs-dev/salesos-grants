@@ -17,7 +17,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { CompanyProfile, Lang, pick } from './types';
-import { loadDataDir, loadGrants, getGrant } from './catalog';
+import { loadGrants, getGrant } from './catalog';
 import { CAPABILITY_ENV_VARS, describeCapabilities } from './capabilities';
 import {
   HOST_CONTRACT_ID,
@@ -40,7 +40,7 @@ import { aidHeadroom } from './engine/aid';
 import { buildStrategy } from './engine/strategy';
 import { toIcs } from './engine/ics';
 import { learnWeightsForCompany } from './engine/outcomes';
-import { listApplications } from './persist';
+import { listApplications, loadSeedCompanies } from './persist';
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
   const cmd = argv[0] ?? 'help';
@@ -104,16 +104,8 @@ Usage:
  * `data/companies` (HD-002), so absence is a reported skip, never a failure.
  */
 function firstCompanyProfile(): CompanyProfile | null {
-  const dir = path.join(loadDataDir(), 'companies');
-  if (!fs.existsSync(dir)) return null;
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
-  const chosen = files.find((f) => f === 'example-sme.json') ?? files[0];
-  if (!chosen) return null;
-  try {
-    return JSON.parse(fs.readFileSync(path.join(dir, chosen), 'utf8')) as CompanyProfile;
-  } catch {
-    return null;
-  }
+  const companies = loadSeedCompanies();
+  return companies.find((company) => company.id === 'example-sme') ?? companies[0] ?? null;
 }
 
 function main(): void {

@@ -54,6 +54,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | Company-scoped outcome calibration | **DONE** | Match, compare and orchestration now filter local application outcomes by the requested `companyId` before learned score weights are applied; API and orchestration regressions prove no cross-company boost bleed. |
 | Seed-company integrity | **DONE** | Malformed seed JSON and duplicate company identities now raise typed runtime-state errors; sorted-file order can no longer silently decide which profile wins. |
 | Calibration parity | **DONE** | One company-scoped `learnWeightsForCompany()` helper is reused by API match/briefing/compare, orchestration and CLI match/briefing/strategy surfaces, preventing behavior drift between customer views. |
+| CLI seed validation parity | **DONE** | Host-contract verification reuses the validated seed-company loader, so CLI verification cannot silently choose or skip malformed/duplicate profiles; spawned CLI regressions cover malformed JSON and duplicate IDs. |
 
 ## Open backlog
 

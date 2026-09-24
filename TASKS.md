@@ -1,7 +1,7 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-24 — **T-056/T-057/T-058/T-059/T-060/T-061/T-062 are DONE** on the direct Human continuation request:
+> **Reviewed:** 2026-09-24 — **T-056/T-057/T-058/T-059/T-060/T-061/T-062/T-063 are DONE** on the direct Human continuation request:
 > public exposure now fails closed unless API key + HTTPS same-origin CORS + private-address webhook
 > blocking are explicit; real dispatch needs its explicit capability in every mode; guarded webhook
 > connects pin the checked DNS address and refuse redirects; stale remote-branch blocker records were
@@ -60,6 +60,7 @@ are closed.
 | 0 | **T-060** company-scoped outcome calibration | **P1** | **DONE (2026-09-24)** | Direct continuation after AUTH-002 review; match/compare/orchestration filter applications by requested company before learned weights are applied. Evidence: `src/agents.ts`, `src/api/server.ts`, `test/api.test.mjs`, and `test/strategy.test.mjs`. |
 | 0 | **T-061** deterministic seed-company integrity | **P2** | **DONE (2026-09-24)** | Direct continuation after persistence review; malformed seed JSON and duplicate company IDs now fail explicitly instead of silently selecting the last sorted file. Evidence: `src/persist.ts`, `test/persist.test.mjs`, and `docs/audit/07-DATABASE.md`. |
 | 0 | **T-062** calibration parity across API, agents and CLI | **P2** | **DONE (2026-09-24)** | Direct continuation after feature-parity review; briefing, match, compare, orchestration and CLI surfaces now reuse one company-scoped outcome-calibration helper. Evidence: `src/engine/outcomes.ts`, `src/api/server.ts`, `src/agents.ts`, `src/cli.ts`. |
+| 0 | **T-063** CLI seed-company validation parity | **P2** | **DONE (2026-09-24)** | Direct continuation after seed-integrity review; host-contract verification now reuses `loadSeedCompanies()` instead of a second unvalidated file reader, so malformed/duplicate seed state cannot be silently skipped by the CLI. Evidence: `src/cli.ts`, `src/persist.ts`, and `test/cli.test.mjs`. |
 | 0 | **T-058** reconcile stale remote-branch blocker documentation | **P3** | **DONE (2026-09-21)** | Direct Human continuation request; `git ls-remote` and merged PR evidence show the two historical BL-018 refs are gone, so current blockers/docs were corrected without touching GitHub settings or branches. |
 | 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **MERGED (`8378017`) — awaiting Human answers** | Every open decision, operator action and admin item in one place with recommended defaults and a copy-paste template: `docs/status/answers-needed-2026-09-18.md`. The module-side backlog is empty; this is what unblocks the next slice. |
 | 0 | **T-054** drop `unsafe-inline` from the console's style policy | **P3** | **MERGED (`8378017`)** | The registered T-052/T-053 debt, now closed: styling moved to classes in `web/styles.css` (utilities + 21 width buckets for the two dynamic bars), `style-src 'self' https://fonts.googleapis.com`, and source invariants in `test/console-style-policy.test.mjs` so inline styling cannot creep back. Two documented rendering changes (`.boot` padding preserved; body font now the design font). Evidence: `docs/integration/T-054.md`. |
