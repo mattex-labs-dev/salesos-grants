@@ -198,7 +198,7 @@ for major in ${NODE_MAJORS}; do
     fi
 
     if [ "${result}" = "PASS" ]; then
-      if ! run_step "audit" npm audit --audit-level=high; then
+      if ! run_step "audit" npm run audit; then
         result="FAIL"
       fi
     fi
