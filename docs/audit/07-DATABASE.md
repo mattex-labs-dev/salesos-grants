@@ -9,7 +9,7 @@
 | Data | Lagring | Integritetsmekanismer | Status |
 |---|---|---|---|
 | Grant catalog | `data/grants/*.json`, read-only vid runtime | strukturell validering, unika grant-id, datum/URL/currency/timezone checks | IMPLEMENTED |
-| Seed companies | `data/companies/*.json` | inga migrations; överlagras av runtime ID | IMPLEMENTED för fixtures |
+| Seed companies | `data/companies/*.json` | typed shape, malformed JSON and duplicate identity validation; no migrations | IMPLEMENTED för fixtures |
 | Runtime companies | `state.json.companies[]` | non-empty ids, `id/name/country` vid state validation | PARTIAL |
 | Applications | `state.json.applications[]` | unique id + unique `companyId + grantId`; status/lang/checklist validation | IMPLEMENTED |
 | Webhooks | `state.json.webhooks[]` | id/url/threshold type and absolute http(s) URL validation | IMPLEMENTED at API and persistence boundaries |

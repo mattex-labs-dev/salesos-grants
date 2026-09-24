@@ -1,7 +1,7 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-24 — **T-056/T-057/T-058/T-059/T-060 are DONE** on the direct Human continuation request:
+> **Reviewed:** 2026-09-24 — **T-056/T-057/T-058/T-059/T-060/T-061 are DONE** on the direct Human continuation request:
 > public exposure now fails closed unless API key + HTTPS same-origin CORS + private-address webhook
 > blocking are explicit; real dispatch needs its explicit capability in every mode; guarded webhook
 > connects pin the checked DNS address and refuse redirects; stale remote-branch blocker records were
@@ -58,6 +58,7 @@ are closed.
 | 0 | **T-057** DNS-pinned guarded webhook delivery | **P0** | **DONE (2026-09-21)** | Direct Human continuation request; resolves the local DNS-rebinding/redirect gap in Phase 0 P0-3 without choosing egress infrastructure or allowlisted internal hosts. Evidence: `docs/integration/T-057.md`. |
 | 0 | **T-059** private local runtime-state filesystem boundary | **P1** | **DONE (2026-09-24)** | Direct continuation after persistence review; runtime directories are tightened to `0700`, state/backup files to `0600`, including existing volumes. Evidence: `src/persist.ts`, `test/persist.test.mjs`, and the shipped production-hardening backlog row. |
 | 0 | **T-060** company-scoped outcome calibration | **P1** | **DONE (2026-09-24)** | Direct continuation after AUTH-002 review; match/compare/orchestration filter applications by requested company before learned weights are applied. Evidence: `src/agents.ts`, `src/api/server.ts`, `test/api.test.mjs`, and `test/strategy.test.mjs`. |
+| 0 | **T-061** deterministic seed-company integrity | **P2** | **DONE (2026-09-24)** | Direct continuation after persistence review; malformed seed JSON and duplicate company IDs now fail explicitly instead of silently selecting the last sorted file. Evidence: `src/persist.ts`, `test/persist.test.mjs`, and `docs/audit/07-DATABASE.md`. |
 | 0 | **T-058** reconcile stale remote-branch blocker documentation | **P3** | **DONE (2026-09-21)** | Direct Human continuation request; `git ls-remote` and merged PR evidence show the two historical BL-018 refs are gone, so current blockers/docs were corrected without touching GitHub settings or branches. |
 | 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **MERGED (`8378017`) — awaiting Human answers** | Every open decision, operator action and admin item in one place with recommended defaults and a copy-paste template: `docs/status/answers-needed-2026-09-18.md`. The module-side backlog is empty; this is what unblocks the next slice. |
 | 0 | **T-054** drop `unsafe-inline` from the console's style policy | **P3** | **MERGED (`8378017`)** | The registered T-052/T-053 debt, now closed: styling moved to classes in `web/styles.css` (utilities + 21 width buckets for the two dynamic bars), `style-src 'self' https://fonts.googleapis.com`, and source invariants in `test/console-style-policy.test.mjs` so inline styling cannot creep back. Two documented rendering changes (`.boot` padding preserved; body font now the design font). Evidence: `docs/integration/T-054.md`. |

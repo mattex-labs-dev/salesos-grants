@@ -12,6 +12,7 @@ import {
   RuntimeStateError,
   getApplication,
   loadRuntime,
+  loadSeedCompanies,
   listDispatchLog,
   recordDispatch,
   recoverRuntime,
@@ -100,6 +101,26 @@ function requestJson(port, method, route, body) {
     req.end(JSON.stringify(body));
   });
 }
+
+test('T-031: seed companies reject malformed JSON and duplicate identities', async () => {
+  await withRuntimeDir((runtimeDir) => {
+    const dataDir = path.join(runtimeDir, 'seed-data');
+    const companyDir = path.join(dataDir, 'companies');
+    fs.mkdirSync(companyDir, { recursive: true });
+    fs.writeFileSync(path.join(companyDir, 'a.json'), JSON.stringify({ id: 'duplicate-seed', name: 'Seed A', country: 'SE' }), 'utf8');
+    fs.writeFileSync(path.join(companyDir, 'b.json'), JSON.stringify({ id: 'duplicate-seed', name: 'Seed B', country: 'SE' }), 'utf8');
+    assert.throws(
+      () => loadSeedCompanies(dataDir),
+      (error) => error instanceof RuntimeStateError && /duplicate company id/.test(error.message),
+    );
+
+    fs.writeFileSync(path.join(companyDir, 'b.json'), '{ malformed', 'utf8');
+    assert.throws(
+      () => loadSeedCompanies(dataDir),
+      (error) => error instanceof RuntimeStateError && /malformed JSON/.test(error.message),
+    );
+  });
+});
 
 test('T-031: a missing state starts as an explicit empty v1 envelope', async () => {
   await withRuntimeDir((dir) => {

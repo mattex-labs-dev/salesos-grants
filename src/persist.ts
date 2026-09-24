@@ -621,14 +621,30 @@ function mutateRuntime<T>(mutator: (state: RuntimeState) => Mutation<T>): T {
 export function loadSeedCompanies(dataDir?: string): CompanyProfile[] {
   const dir = path.join(dataDir ?? loadDataDir(), 'companies');
   if (!fs.existsSync(dir)) return [];
+  const seen = new Map<string, string>();
   return fs
     .readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => {
-      const value = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      const file = path.join(dir, f);
+      let value: unknown;
       try {
-        return requireProfileIdentity(value);
+        value = JSON.parse(fs.readFileSync(file, 'utf8'));
+      } catch (error) {
+        throw new RuntimeStateError(
+          'RUNTIME_STATE_CORRUPT',
+          `invalid seed company ${f}: malformed JSON (${(error as Error).message})`,
+        );
+      }
+      try {
+        const company = requireProfileIdentity(value);
+        const previous = seen.get(company.id);
+        if (previous) {
+          throw new Error(`duplicate company id '${company.id}' also defined in ${previous}`);
+        }
+        seen.set(company.id, f);
+        return company;
       } catch (error) {
         throw new RuntimeStateError(
           'RUNTIME_STATE_CORRUPT',

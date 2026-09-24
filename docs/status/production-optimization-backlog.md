@@ -52,6 +52,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | Deployment artifact | **DONE / not runtime-verified here** | Multi-stage non-root Dockerfile, runtime env example, liveness healthcheck, and persistent runtime volume guidance added; Docker is unavailable in this environment. |
 | Runtime file confidentiality | **DONE** | The runtime directory is created/tightened to `0700` and state/backup documents are written with `0600`, including existing persistent volumes; regression coverage verifies the mode boundary. |
 | Company-scoped outcome calibration | **DONE** | Match, compare and orchestration now filter local application outcomes by the requested `companyId` before learned score weights are applied; API and orchestration regressions prove no cross-company boost bleed. |
+| Seed-company integrity | **DONE** | Malformed seed JSON and duplicate company identities now raise typed runtime-state errors; sorted-file order can no longer silently decide which profile wins. |
 
 ## Open backlog
 
