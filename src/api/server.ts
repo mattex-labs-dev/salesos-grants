@@ -1027,7 +1027,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/match') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeights(
+          listApplications().filter((application) => application.companyId === company.id),
+          grants,
+        );
         json(res, 200, matchGrants(company, grants, lang, now, weights));
         return;
       }
@@ -1039,7 +1042,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'body must contain a company profile or companyId' });
           return;
         }
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeights(
+          listApplications().filter((application) => application.companyId === company.id),
+          grants,
+        );
         json(res, 200, matchGrants(company, grants, l, now, weights));
         return;
       }
@@ -1284,7 +1290,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
       if (method === 'GET' && p === '/v1/compare') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
         const ids = (url.searchParams.get('ids') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-        const weights = learnWeights(listApplications(), grants);
+        const weights = learnWeights(
+          listApplications().filter((application) => application.companyId === company.id),
+          grants,
+        );
         const selected = matchGrants(company, grants, lang, now, weights).matches.filter((m) => ids.includes(m.grantId));
         json(res, 200, { companyId: company.id, lang, matches: selected });
         return;

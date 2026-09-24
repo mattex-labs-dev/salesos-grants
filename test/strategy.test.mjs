@@ -10,6 +10,7 @@ import { profileCompleteness } from '../lib/engine/completeness.js';
 import { aidHeadroom } from '../lib/engine/aid.js';
 import { buildStrategy, generateStrategyReport } from '../lib/engine/strategy.js';
 import { orchestrate } from '../lib/agents.js';
+import { upsertApplication } from '../lib/persist.js';
 
 const NOW = new Date('2026-09-04T23:59:59.000Z');
 const grants = loadGrants();
@@ -56,4 +57,22 @@ test('T-034: orchestration uses one instant for generatedAt and strategy report'
 test('T-034: existing four-argument strategy signatures still work', () => {
   assert.match(generateStrategyReport(match, completeness, aid, 'en'), /^# Strategy/);
   assert.equal(buildStrategy(match, completeness, aid, 'en').phases.length, 3);
+});
+
+test('AUTH-002: learned outcome weights stay scoped to the requested company', () => {
+  upsertApplication({
+    id: 'other-company-awarded',
+    companyId: 'other-company',
+    grantId: 'eurostars',
+    status: 'awarded',
+    lang: 'en',
+    createdAt: NOW.toISOString(),
+    updatedAt: NOW.toISOString(),
+  });
+
+  const own = orchestrate(company, grants, 'en', NOW);
+  assert.deepEqual(own.weights, { grantBoost: {}, tagBoost: {} });
+
+  const other = orchestrate({ ...company, id: 'other-company' }, grants, 'en', NOW);
+  assert.equal(other.weights.grantBoost.eurostars, 8);
 });

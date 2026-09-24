@@ -51,6 +51,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | Supply-chain gate | **DONE locally / hosted blocked** | `npm audit --audit-level=high` is now in CI and the local matrix; current production and full trees report zero vulnerabilities. Hosted jobs remain blocked by GitHub account billing before any step executes. |
 | Deployment artifact | **DONE / not runtime-verified here** | Multi-stage non-root Dockerfile, runtime env example, liveness healthcheck, and persistent runtime volume guidance added; Docker is unavailable in this environment. |
 | Runtime file confidentiality | **DONE** | The runtime directory is created/tightened to `0700` and state/backup documents are written with `0600`, including existing persistent volumes; regression coverage verifies the mode boundary. |
+| Company-scoped outcome calibration | **DONE** | Match, compare and orchestration now filter local application outcomes by the requested `companyId` before learned score weights are applied; API and orchestration regressions prove no cross-company boost bleed. |
 
 ## Open backlog
 

@@ -189,7 +189,11 @@ export function orchestrate(
   lang: Lang,
   now: Date = new Date(),
 ): OrchestrationResult {
-  const apps = listApplications();
+  // Outcome calibration is customer-specific. Feeding every company's
+  // awarded/rejected applications into this view lets one company's history
+  // change another company's ranking, which is a cross-company data leak even
+  // in the local single-process store.
+  const apps = listApplications().filter((application) => application.companyId === company.id);
   const weights = learnWeights(apps, grants);
   const match = matchGrants(company, grants, lang, now, weights);
   const completeness = profileCompleteness(company);

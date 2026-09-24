@@ -423,6 +423,37 @@ test('T-040: the application pipeline upserts instead of duplicating, and delete
   });
 });
 
+test('AUTH-002: API outcome weights stay scoped to the requested company', async () => {
+  await withTempRuntime(async () => {
+    await withEphemeralServer({}, async (targetPort) => {
+      for (const id of ['auth-company-a', 'auth-company-b']) {
+        const profile = await put(`/v1/companies/${id}`, { name: id, country: 'SE' }, targetPort);
+        assert.equal(profile.status, 200);
+      }
+
+      const other = await post('/v1/applications', {
+        companyId: 'auth-company-b',
+        grantId: 'eurostars',
+        status: 'awarded',
+      }, {}, targetPort);
+      assert.equal(other.status, 201);
+
+      const isolated = await get('/v1/orchestrate?companyId=auth-company-a', targetPort);
+      assert.equal(isolated.status, 200);
+      assert.deepEqual(JSON.parse(isolated.body).weights, { grantBoost: {}, tagBoost: {} });
+
+      const own = await post('/v1/applications', {
+        companyId: 'auth-company-a',
+        grantId: 'eurostars',
+        status: 'awarded',
+      }, {}, targetPort);
+      assert.equal(own.status, 201);
+      const calibrated = await get('/v1/orchestrate?companyId=auth-company-a', targetPort);
+      assert.equal(JSON.parse(calibrated.body).weights.grantBoost.eurostars, 8);
+    });
+  });
+});
+
 test('T-040: server-side failures are written to the log, client errors are not', async () => {
   await withTempRuntime(async (dir) => {
     fs.writeFileSync(path.join(dir, 'state.json'), '{ not json', 'utf8');
