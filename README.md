@@ -34,7 +34,8 @@ npm run lint       # dependency-free source/CSP/catalog checks
 npm run typecheck  # strict TypeScript, utan emit
 npm run build      # kompilerar src/ -> lib/
 npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
-npm run verify     # lint + typecheck + full test suite
+npm run verify     # lint + typecheck + dependency audit + full test suite
+bash scripts/ci-local.sh --no-install  # samma Node 20/22 x tre tidszoner som CI
 npm start          # startar API:et på port 3000
 ```
 
