@@ -34,9 +34,20 @@ npm run lint       # dependency-free source/CSP/catalog checks
 npm run typecheck  # strict TypeScript, utan emit
 npm run build      # kompilerar src/ -> lib/
 npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
-npm run verify     # lint + typecheck + full test suite
+npm run verify     # lint + typecheck + dependency audit + full test suite
+bash scripts/ci-local.sh --no-install  # samma Node 20/22 x tre tidszoner som CI
 npm start          # startar API:et på port 3000
+
+# Produktionslik lokal container (TLS/reverse proxy körs framför port 3111)
+cp .env.production.example .env.production
+# ersätt API-nyckeln och verifiera origin/CORS innan start
+docker compose -f compose.production.yml up -d --build
+curl -fsS http://127.0.0.1:3111/health/ready
 ```
+
+`compose.production.yml` binder endast till loopback och använder en persistent, named
+runtime-volume. `.env.production` är ignorerad av Git och får aldrig checkas in.
+
 
 Vid git-beroende (`npm i github:GuyverX2/salesos-grants`) bygger `prepare`-steget
 `lib/` automatiskt (HD-002-standard).
