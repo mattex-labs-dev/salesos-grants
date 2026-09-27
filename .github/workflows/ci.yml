@@ -20,9 +20,11 @@ jobs:
     env:
       TZ: ${{ matrix.tz }}
     steps:
-      - uses: actions/checkout@v4
+      # Actions are SHA-pinned (CI-002): a moving tag is a supply-chain hole.
+      # Comment records the human-readable version the SHA resolved to.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: ${{ matrix.node-version }}
       - name: Install dependencies
@@ -37,6 +39,11 @@ jobs:
         run: npm run build
       - name: Test (node --test; TZ=${{ matrix.tz }})
         run: npm test
+      # Coverage thresholds need the Node 22 runner flags; running it once is
+      # enough — the suite itself already runs in every matrix job.
+      - name: Coverage (Node 22, UTC only)
+        if: matrix.node-version == 22 && matrix.tz == 'UTC'
+        run: npm run coverage
       - name: CLI smoke
         run: |
           node lib/cli.js list >/dev/null
