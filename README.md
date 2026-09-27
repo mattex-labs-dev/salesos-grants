@@ -35,6 +35,7 @@ npm run typecheck  # strict TypeScript, utan emit
 npm run build      # kompilerar src/ -> lib/
 npm test           # bygger + kör hela node --test-sviten en gång (inkl. legacy-smoke)
 npm run verify     # lint + typecheck + dependency audit + full test suite
+npm run coverage   # täckningsrapport med trösklar 90/80/90 (kräver Node >= 22)
 bash scripts/ci-local.sh --no-install  # samma Node 20/22 x tre tidszoner som CI
 npm start          # startar API:et på port 3000
 
@@ -118,6 +119,8 @@ node lib/cli.js freshness --days 90      # katalogposter att verifiera om
 node lib/cli.js host-contract --verify   # värdkontrakt + kapacitetsflaggor (T-051)
 ```
 
+Profilfilen valideras vid inläsning med samma regler som `POST /v1/match` (`src/profile.ts`): saknat argument, oläsbar fil, trasig JSON eller fel typ på ett nyckeltal ger en rad på `stderr` och exit 1 — aldrig en stacktrace och aldrig en tyst degradering till `needs-review`.
+
 Exempelbolag (alla **syntetiska** — inga riktiga kunddata): `example-sme` (bindande för testsviten), `nordic-spark` (komplett SMF-profil), `vastkust-industri` (större bolag).
 
 ### Agentkonsol
@@ -159,6 +162,8 @@ generiskt fel (T-042).
 | GET | `/health` | Readiness: status + antal bidrag, företag, agenter + `runtimeState`/`catalogState` (`503` om någon dependency inte går att läsa) |
 | GET | `/health/live` | Liveness-probe som bara visar att processen svarar (`200`) |
 | GET | `/health/ready` | Explicit alias för readiness-profilen (`/health`) |
+| GET | `/v1/stats` | Katalognyckeltal: antal bidrag, öppna fönster, snart stängande |
+| GET | `/v1/agents` | De sju agentrollerna (id, namn, uppdrag) på valt språk |
 | GET | `/v1/grants?lang=sv&type=eu&q=` | Lista (typ + fritext) |
 | GET | `/v1/grants/:id?lang=en` | Ett bidrag i fullständig form + urgency |
 | GET/POST | `/v1/match` | `company` eller `companyId` → matchningar + följdfrågor |
@@ -190,12 +195,14 @@ och `/v1/report`; utan parametern används aktuell tid som tidigare.
 - Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
 - Korrelations-id (T-041): varje svar bär `x-request-id`. Skickar klienten med ett eget (enkelt token, 1–64 tecken) återanvänds det; annars genereras ett. Samma id står i loggrader → ett kundärende kan matchas mot en loggrad.
 - Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll).
-- Mätvärden (T-046): `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Etiketterna är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`) och kan därför aldrig innehålla kund-id. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
+- Mätvärden (T-046): mätpunkten registreras innan någon tidig retur, så preflight (`OPTIONS`), avvisade requestmål och `429` räknas också. `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Etiketterna är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`) och kan därför aldrig innehålla kund-id. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
 - Katalogomladdning (T-045): `data/grants/*.json` läses om när filerna ändras (mtime+storlek, kontrollintervall `SALESOS_GRANTS_CATALOG_REFRESH_MS`, standard 2000 ms, `0` = lås katalogen till starttillfället). En redigering som **inte** klarar valideringen behåller förra fungerande katalog och syns som `catalogState: error` i `/health` — tjänsten går aldrig ner av en redigering.
 - Utgående webhook-IP-policy (T-032b/T-056/T-057): sätt `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` för att neka prenumerationer vars värd löser ut i loopback, RFC1918, länk-lokal (inkl. molnmetadata `169.254.169.254`), CGNAT, ULA, multicast eller reserverade/documentation-nät — kontrollerat både när prenumerationen skapas (`400` med orsak) och före varje utskick (den blockerade värdadressen kontaktas aldrig). Vid ett godkänt, icke-allowlistat utskick pinnas anslutningen till den kontrollerade DNS-adressen och 30x-redirects följs inte, så en DNS-rebinding eller redirect kan inte byta till en ny okontrollerad destination. `off` är fortsatt lokal-demo-standard och gör ingen DNS-fråga, men **vägras vid publik bindning/publikt origin**: då är `block-private` ett startkrav. En värd som uttryckligen står i `SALESOS_GRANTS_WEBHOOK_HOSTS` är undantagen från IP-klassificeringen — den har operatören pekat ut med avsikt — men får fortfarande inga automatiska redirects. Ett okänt värde lämnar policyn av och rapporteras i `/health`.
-- Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
+- Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen.
+- Utskicksretry: högst tre försök per prenumeration med kort backoff (0/50/150 ms) och 5 s per-försök-timeout. Både retry-bara HTTP-statusar (429/500/502/503/504) **och transportfel** (t.ex. `ECONNRESET`, timeout) försöker om inom samma budget; sista felet rapporteras i resultatet. 4xx utom 429 försöker aldrig om. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
 - Publik värd (T-052/T-056): sätt `SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se` (eller `SALESOS_GRANTS_PUBLIC_ORIGIN=https://grants.salesos.se`) så beskriver svarspolicyn den publika adressen även när processen själv ser HTTP bakom en proxy. Varje svar får då en CSP (`script-src 'self'`, `style-src 'self' https://fonts.googleapis.com` — **ingen** `unsafe-inline` sedan T-054, `connect-src 'self' <origin>`, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` och — när ursprunget är https — HSTS (`SALESOS_GRANTS_HSTS=off` stänger av, `SALESOS_GRANTS_FRAME_ANCESTORS` ändrar inbäddning). `/health` rapporterar `publicOrigin`. **Säker startprofil:** en publik origin eller icke-loopback-bind vägras om `SALESOS_GRANTS_API_KEY` saknas, om CORS är `*`/inte exakt samma origin, eller om webhook-IP-policyn inte är `block-private`. Driftsättning för `grants.salesos.se`: [`docs/deployment/public-host-grants-salesos-se.v1.md`](docs/deployment/public-host-grants-salesos-se.v1.md).
 - CORS: `Access-Control-Allow-Origin: *` är endast lokal-demo-standard. Vid publik start måste `SALESOS_GRANTS_CORS_ORIGIN` exakt vara `https://din-domän`; en wildcard startar inte processen.
+- Felhantering i konsolen: varje asynkron DOM-hanterare går genom `guard()` i `web/app.js`, så ett misslyckat anrop (validerings-`400`, `500`, nätverksfel) visas som serverns meddelande i toasten i stället för att tystna som en ohanterad promise.
 - Konsolen med API-nyckel (T-053): när `SALESOS_GRANTS_API_KEY` är satt visar konsolen en **upplåsningsvy** i stället för att varje anrop ska 401:a. Nyckeln sparas i flikens `sessionStorage` som standard och på enheten (`localStorage`) bara om du kryssar i "Kom ihåg på den här enheten"; fungerar även när webbläsarlagring är blockerad (minnesfallback). Den skickas alltid som `x-api-key`-huvud, aldrig i en URL, och rapport-/kalenderhämtningarna går nu via `fetch` så att huvudet följer med. En nyckel är en **delad driftshemlighet, inte per-användaridentitet** — det är HD-007:s modell; riktig autentisering är ett eget beslut.
 - API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
 - Värdkontrakt (T-051): `GET /v1/contract` returnerar den typade beskrivningen, digest och de effektiva kapacitetsflaggorna; `/health` rapporterar `hostMode`, `capabilities`, `capabilityEnvVars` samt `invalidCapabilityValues` (en felstavad flagga syns i stället för att tigas bort). Fel som bär en typad kod får `code` (och i förekommande fall `capability`/`envVar`) i svarskroppen; äldre fel behåller sin `{ "error": ... }`-form.

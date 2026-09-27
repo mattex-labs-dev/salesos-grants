@@ -244,3 +244,94 @@ test('T-048: the server subcommand boots and answers /health', async () => {
     await new Promise((resolve) => child.once('exit', resolve));
   }
 });
+
+// The profile subcommands used to `JSON.parse(fs.readFileSync(pos[0]))`
+// directly: a missing argument produced a TypeError stack, a missing file an
+// ENOENT stack, and an out-of-shape profile was accepted and silently degraded
+// every dependent rule to needs-review. The CLI now uses the same validator as
+// `POST /v1/match` (src/profile.ts) and reports one actionable line.
+test('a missing company argument is an actionable error, not a stack trace', async () => {
+  for (const cmd of ['match', 'draft', 'briefing', 'strategy']) {
+    const result = await run([cmd]);
+    assert.equal(result.code, 1, `${cmd} must exit 1`);
+    assert.match(result.stderr + result.stdout, /requires a company profile file/);
+    assert.ok(!/at [\w.]+ \(/.test(result.stderr), `${cmd} must not print a stack trace`);
+  }
+});
+
+test('an unreadable company file names the file and the reason', async () => {
+  const result = await run(['match', path.join(os.tmpdir(), 'salesos-does-not-exist.json')]);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /could not read company profile .*ENOENT/);
+});
+
+test('an out-of-shape company profile is rejected instead of silently degrading', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-cli-profile-'));
+  const file = path.join(dir, 'company.json');
+  try {
+    fs.writeFileSync(file, JSON.stringify({ id: 'acme', name: 'Acme', country: 'SE', employees: '8' }));
+    const result = await run(['match', file]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /employees must be a finite number/);
+
+    fs.writeFileSync(file, '{ not json');
+    const broken = await run(['match', file]);
+    assert.equal(broken.code, 1);
+    assert.match(broken.stderr, /is not valid JSON/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a valid profile still runs after the added validation', async () => {
+  const result = await run(['match', COMPANY, '--lang', 'en']);
+  assert.equal(result.code, 0);
+  assert.match(result.stdout, /grants evaluated/);
+});
+
+// Graceful shutdown had no coverage for the keep-alive case: `server.close()`
+// alone waits for idle sockets (bounded here by `keepAliveTimeout`), and the
+// handler now also calls `closeIdleConnections()` so a rolling deploy does not
+// pause per instance. In-flight requests still drain; the force path (exit 1
+// after 10 s) must not be reached.
+test('SIGTERM shuts down promptly even with an idle keep-alive connection', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-shutdown-'));
+  const probe = net.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  const child = spawn(process.execPath, [CLI, 'server', '--port', String(port), '--host', '127.0.0.1'], {
+    cwd: ROOT,
+    env: { ...process.env, SALESOS_GRANTS_RUNTIME_DIR: path.join(dir, 'runtime') },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+  try {
+    await waitForOutput(child, /listening on http/);
+    // One request, then leave the socket open and idle.
+    await new Promise((resolve, reject) => {
+      const req = http.request({ host: '127.0.0.1', port, path: '/health/live', agent }, (res) => {
+        res.resume();
+        res.on('end', resolve);
+      });
+      req.on('error', reject);
+      req.end();
+    });
+
+    const startedAt = Date.now();
+    child.kill('SIGTERM');
+    const code = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('server did not exit within 2.5 s of SIGTERM')), 2_500);
+      child.once('exit', (exitCode) => {
+        clearTimeout(timer);
+        resolve(exitCode);
+      });
+    });
+    assert.equal(code, 0, 'a graceful shutdown exits 0, not through the force path');
+    assert.ok(Date.now() - startedAt < 2_500, 'shutdown must not wait for idle sockets to time out');
+  } finally {
+    agent.destroy();
+    if (child.exitCode === null) child.kill('SIGKILL');
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

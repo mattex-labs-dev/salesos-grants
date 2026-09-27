@@ -3,7 +3,37 @@
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-23
+> **Reviewed:** 2026-09-28
+
+## 2026-09-28 — quality pass: coverage gate, supply chain, API split, console a11y (Arena session)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0e261-salesos-grants`. No branch switch, no destructive git command. |
+| Plan | Executed the agent-executable FAS B queue in `docs/DEVELOPMENT-PLAN.md`: B-1, B-3, B-2, B-5. B-4 (async persistence I/O) deliberately not started — no measurement shows a problem. |
+| **B-1 coverage gate** | New `npm run coverage` (Node ≥ 22, thresholds 90 lines / 80 branches / 90 functions, `test/**` excluded). Actual: **95.21 / 86.33 / 93.76**. Negative control at `--test-coverage-lines=99` exits 1. Runs in CI on the Node 22 + UTC leg only, because `--test-coverage-*` requires Node 22. |
+| **B-3 supply chain** | `actions/checkout` and `actions/setup-node` SHA-pinned (`11d5960a…`, `49933ea5…`, both v4) with a rationale comment. `scripts/lint.mjs` gained a secret scan over all tracked files (AWS keys, private-key blocks, hardcoded credential assignments); verified with a planted `AKIA…` literal, which failed the lint, then removed. |
+| **B-2 API split** | `src/api/server.ts` 1409 → 868 lines with no behaviour change: `config.ts` (server options, public host/origin, HSTS, unsafe-public-exposure gate), `http.ts` (logging, request-id, CORS/CSP, body reading, parsing, rate limiter), `catalog-source.ts` (catalog hot reload). `server.ts` re-exports every previously public name, so `src/index.ts` and all test imports are unchanged. New `test/api-internals.test.mjs` (7 tests) covers the rate-limit window, FIFO bucket eviction and catalog degradation/recovery on broken JSON — behaviours previously reachable only through a live server. |
+| **B-5 console a11y** | `render()` replaced the whole body and dropped keyboard focus on every toast, filter and save. Focus is now restored to the same control across a re-render and moved to `<main id="main" tabindex="-1">` on a view change; plus a skip link, `<nav aria-label>` instead of `<aside>`, `aria-current="page"`, `aria-pressed` on the language toggle, `aria-label` on the company selector, a permanent `role="status" aria-live="polite"` toast region and a visible `:focus-visible` ring. 8 invariants in `test/console-a11y.test.mjs`. |
+| Test-invariant fix | `test/console-style-policy.test.mjs` hardcoded `src/api/server.ts`; it now scans `src/api/*.ts` and requires exactly one `style-src` directive — strictly stronger, and refactor-proof. |
+| Full check | `npm test` **323 pass / 0 fail / 0 skipped**, typecheck PASS, lint PASS (229 tracked files scanned), `npm audit --audit-level=high` 0 vulnerabilities, `npm run coverage` PASS, `scripts/ci-local.sh --no-install` **6/6 PASS** (Node 20/22 × UTC/Europe-Stockholm/Pacific-Auckland) with 323 tests and identical TAP per job. |
+| Not done here | Docker image build (no container runtime), **BL-003/BL-014** (GitHub Actions billing, branch protection), FAS A items which are decision/infra-gated, and B-4. |
+
+## 2026-09-27 — defect pass: dispatch resilience, CLI boundary, console error surfacing (Arena session)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0e261-salesos-grants`, based on `main` @ `42d684a`. No branch switch, no destructive git command. |
+| Baseline | `npm run lint` / `typecheck` / `npm audit --audit-level=high` / `npm test` all green on entry: **296 pass / 0 fail**. The work below is defect repair, not rescue. |
+| **Webhook dispatch retry** | `fireDispatch()` wrapped its whole attempt loop in one `try/catch`, so a *transport* failure (ECONNRESET, DNS blip, per-attempt timeout) ended the send after a single attempt while an HTTP 503 got three — the reminder was then lost until the next run. Retries now cover thrown errors inside the same bounded budget (3 attempts, 0/50/150 ms backoff, 5 s per attempt) and the last error is reported. Two tests in `test/dispatch.test.mjs`. |
+| **Metrics coverage** | The `res.on('finish')` hook was registered *after* the OPTIONS branch and the URL parse, so preflights, rejected request targets and rate-limited calls finished unmeasured — the snapshot under-reported exactly the traffic an operator inspects. Registered before any early return, with the route label refined once the URL parses. Test in `test/metrics.test.mjs`. |
+| **Console error surfacing** | Every mutating interaction (track, delete, status, checklist, requested amount, profile save) awaited `api(...)` inside a bare `async` DOM listener: a 400/500 rejected into an unhandled promise, nothing rendered, and the action looked successful. `guard()` in `web/app.js` now reports the server message through the toast. New `test/console-error-handling.test.mjs`; mutation-checked (removing the wrapper fails 3 tests). |
+| **CLI profile boundary** | `match`/`draft`/`briefing`/`strategy` did `JSON.parse(fs.readFileSync(pos[0]))`: a missing argument printed a TypeError stack, a missing file an ENOENT stack, and an out-of-shape profile (`"employees": "8"`) was accepted and silently degraded every rule to `needs-review`. They now use the shared validator (`requireProfileIdentity`, `src/profile.ts`) — the same boundary as `POST /v1/match` — and `main()` has one top-level handler that prints one actionable line and exits 1. Four tests in `test/cli.test.mjs`. |
+| **Graceful shutdown** | The SIGTERM path now calls `server.closeIdleConnections()` before waiting, so idle keep-alive sockets do not pause a rolling deploy. Covered by a keep-alive shutdown test (exit 0, well inside the force path). |
+| Duplication removed | The console DOM/fetch harness lived inside `test/console-auth.test.mjs`; it is now `test/helpers/console-harness.mjs` and is shared with the new suite instead of being copied. |
+| Docs / config | README updated for dispatch retry semantics, metrics coverage, CLI validation and console error handling. `.env.example` gained `SALESOS_GRANTS_PUBLIC_HOST` (used by the server, previously only in the README). |
+| Full check | `npm run verify` (lint + typecheck + audit + test) green: **308 pass / 0 fail / 0 skipped**, `npm audit` 0 vulnerabilities. `scripts/ci-local.sh --no-install` **6/6 PASS** (Node 20/22 × UTC/Europe-Stockholm/Pacific-Auckland), identical TAP in every job. Live smoke on `127.0.0.1:3311`: health/live/ready, stats, grants, contract, metrics, company write + validation 400, match, draft, report, ICS, capability-guarded live dispatch 403, console 200 with CSP and `x-request-id`. |
+| Not done here | Docker image build (no container runtime in this environment) and the external **BL-003/BL-014** GitHub Actions billing blocker. No grant facts, schema, migration or secret changed. |
 
 ## 2026-09-23 — production-hardening continuation (Arena session)
 

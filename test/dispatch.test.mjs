@@ -209,3 +209,33 @@ test('T-044: the preview reports which reminders a real send would skip', () => 
     'only the delivered reminder is excluded, not the whole payload',
   );
 });
+
+// A transport failure is the transient case retries exist for. Before this,
+// the retry loop sat inside one try/catch: the first thrown error ended the
+// dispatch after a single attempt while an HTTP 503 got three, so a webhook
+// target that blipped lost its reminder until the next run.
+test('fireDispatch retries a transport error and then succeeds', async () => {
+  let n = 0;
+  const fetchImpl = async () => {
+    n += 1;
+    if (n < 3) throw new Error('ECONNRESET');
+    return { ok: true, status: 200 };
+  };
+  const out = await fireDispatch([preview], fetchImpl);
+  assert.equal(n, 3, 'the bounded attempt budget is used for transport errors too');
+  assert.equal(out[0].ok, true);
+  assert.deepEqual(out[0].delivered, preview.dedupKeys);
+});
+
+test('fireDispatch reports the last transport error when every attempt fails', async () => {
+  let n = 0;
+  const fetchImpl = async () => {
+    n += 1;
+    throw new Error(`socket hang up ${n}`);
+  };
+  const out = await fireDispatch([preview], fetchImpl);
+  assert.equal(n, 3, 'attempts stay bounded — a dead target is not retried forever');
+  assert.equal(out[0].ok, false);
+  assert.equal(out[0].error, 'socket hang up 3');
+  assert.deepEqual(out[0].delivered, [], 'a failed send is never recorded as delivered');
+});
