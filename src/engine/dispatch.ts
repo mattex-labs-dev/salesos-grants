@@ -246,20 +246,34 @@ export async function fireDispatch(
       thresholdDays: p.thresholdDays,
       reminders: pending,
     });
-    try {
-      let last = { ok: false, status: 0 };
-      for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-        if (BACKOFF_MS[attempt]) await sleep(BACKOFF_MS[attempt]);
-        // Rotate only among addresses the policy checked. A network fetch after
-        // the check would re-resolve the hostname and reopen DNS rebinding.
-        const pinnedAddress = checkedAddresses?.length
-          ? checkedAddresses[attempt % checkedAddresses.length]
-          : undefined;
+    let last: PostResult | undefined;
+    let lastError: Error | undefined;
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      if (BACKOFF_MS[attempt]) await sleep(BACKOFF_MS[attempt]);
+      // Rotate only among addresses the policy checked. A network fetch after
+      // the check would re-resolve the hostname and reopen DNS rebinding.
+      const pinnedAddress = checkedAddresses?.length
+        ? checkedAddresses[attempt % checkedAddresses.length]
+        : undefined;
+      try {
         last = pinnedAddress
           ? await postPinnedOnce(p.url, body, pinnedAddress)
           : await postOnce(fetchImpl, p.url, body, DISPATCH_TIMEOUT_MS, Boolean(guard));
+        lastError = undefined;
         if (last.ok || !RETRYABLE.has(last.status)) break;
+      } catch (err) {
+        // A transport failure (connection reset, DNS hiccup, per-attempt
+        // timeout) is exactly the transient case retries exist for. Before,
+        // the whole loop sat inside one try/catch, so the first thrown error
+        // ended the dispatch after a single attempt while an HTTP 503 got
+        // three — a webhook target that blipped lost its reminder until the
+        // next run. Retry within the same bounded budget, and report the last
+        // error if every attempt failed.
+        last = undefined;
+        lastError = err as Error;
       }
+    }
+    if (last) {
       out.push({
         hookId: p.hookId,
         url: p.url,
@@ -268,12 +282,12 @@ export async function fireDispatch(
         delivered: last.ok ? pendingKeys : [],
         skipped,
       });
-    } catch (err) {
+    } else {
       out.push({
         hookId: p.hookId,
         url: p.url,
         ok: false,
-        error: (err as Error).message,
+        error: (lastError ?? new Error('webhook dispatch failed')).message,
         delivered: [],
         skipped,
       });

@@ -332,6 +332,28 @@
     setTimeout(() => { if (state.toast === msg) { state.toast = ''; render(); } }, 2200);
   }
 
+  /**
+   * Wrap an async DOM event handler so a failed call is reported to the user.
+   *
+   * Every mutating interaction (track, delete, status change, checklist, saved
+   * profile, download) used to `await api(...)` inside a bare `async` listener:
+   * a 400 from validation or a 500 from the server rejected into an unhandled
+   * promise, the console stayed silent, and the interaction looked successful.
+   * Now the message is shown and the view is re-rendered from known state.
+   */
+  function guard(handler) {
+    return (event) => {
+      Promise.resolve()
+        .then(() => handler(event))
+        .catch((err) => {
+          // A 401 already switched the console to the unlock view; a second
+          // toast would only cover it with a lower-level message.
+          if (state.needsKey) { render(); return; }
+          toast((err && err.message) || T('err'));
+        });
+    };
+  }
+
   function ring(score) {
     const r = 30, c = 2 * Math.PI * r;
     const off = c * (1 - score / 100);
@@ -839,7 +861,7 @@
     toast(T('tracked'));
   }
 
-  document.addEventListener('click', async (e) => {
+  document.addEventListener('click', guard(async (e) => {
     const lockBtn = e.target.closest('[data-lock]');
     if (lockBtn) {
       keyClear();
@@ -912,9 +934,9 @@
       a.click();
       return;
     }
-  });
+  }));
 
-  document.addEventListener('change', async (e) => {
+  document.addEventListener('change', guard(async (e) => {
     if (e.target.matches('[data-company]')) {
       state.companyId = e.target.value;
       storeSet('grants.company', state.companyId);
@@ -943,9 +965,9 @@
       await loadApps(hydrateGeneration);
       render();
     }
-  });
+  }));
 
-  document.addEventListener('change', async (e) => {
+  document.addEventListener('change', guard(async (e) => {
     if (!e.target.matches('[data-req]')) return;
     const id = e.target.getAttribute('data-req');
     const n = e.target.value === '' ? undefined : Number(e.target.value);
@@ -953,7 +975,7 @@
     await loadOrch(hydrateGeneration);
     await loadApps(hydrateGeneration);
     render();
-  }, true);
+  }), true);
 
   document.addEventListener('input', (e) => {
     if (e.target.matches('[data-q]')) {
@@ -964,7 +986,7 @@
     }
   });
 
-  document.addEventListener('submit', async (e) => {
+  document.addEventListener('submit', guard(async (e) => {
     const unlock = e.target.closest('[data-unlock]');
     if (unlock) {
       e.preventDefault();
@@ -1050,7 +1072,7 @@
     toast(T('saved'));
     await loadOrch(hydrateGeneration);
     render();
-  });
+  }));
 
   window.addEventListener('hashchange', hydrate);
   render();

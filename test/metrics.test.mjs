@@ -70,3 +70,49 @@ test('T-046: an empty server reports zeroes instead of NaN', () => {
   assert.deepEqual(snapshot.routes, []);
   assert.ok(snapshot.uptimeSeconds >= 0);
 });
+
+/**
+ * The `finish` listener used to be registered after the OPTIONS branch and
+ * after the URL parse, so a CORS preflight and a rejected request target
+ * finished without ever being measured — the snapshot under-reported exactly
+ * the traffic an operator investigates. It is now registered before any early
+ * return.
+ */
+test('a CORS preflight is measured, not silently dropped', async (t) => {
+  const { createServer } = await import('../lib/api/server.js');
+  const http = await import('node:http');
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-metrics-'));
+  const previousRuntime = process.env.SALESOS_GRANTS_RUNTIME_DIR;
+  process.env.SALESOS_GRANTS_RUNTIME_DIR = path.join(tmp, 'runtime');
+  const server = createServer({ host: '127.0.0.1' });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = server.address().port;
+
+  const request = (options) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port, ...options }, (res) => {
+      let body = '';
+      res.on('data', (c) => (body += c));
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+
+  t.after(() => {
+    server.close();
+    if (previousRuntime === undefined) delete process.env.SALESOS_GRANTS_RUNTIME_DIR;
+    else process.env.SALESOS_GRANTS_RUNTIME_DIR = previousRuntime;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  const preflight = await request({ path: '/v1/grants', method: 'OPTIONS' });
+  assert.equal(preflight.status, 204);
+  const snapshot = JSON.parse((await request({ path: '/v1/metrics', method: 'GET' })).body);
+  const grants = snapshot.routes.find((r) => r.route === '/v1/grants');
+  assert.ok(grants, 'the preflight is attributed to /v1/grants');
+  assert.equal(grants.count, 1, 'the preflight is counted exactly once');
+});
