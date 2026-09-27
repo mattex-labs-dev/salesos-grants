@@ -22,6 +22,7 @@
     "audit": "npm audit --audit-level=high",
     "prepare": "npm run build",
     "test": "npm run build && node --test test/*.test.mjs",
+    "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 test/*.test.mjs",
     "verify": "npm run lint && npm run typecheck && npm run audit && npm test",
     "ci:local": "bash scripts/ci-local.sh",
     "start": "node lib/cli.js server",
