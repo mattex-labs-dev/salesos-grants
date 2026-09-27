@@ -784,6 +784,16 @@ export function createServer(options: ServerOptions = {}): http.Server {
     // try/catch below — measured 2026-09-18 on Node 22, that throw became an
     // unhandled rejection and terminated the process, so one request could take
     // the whole service down. Parse defensively and answer 400 instead.
+    // Latency/volume metrics (T-046). Registered before any early return so a
+    // preflight, a rejected request target and a rate-limited call are measured
+    // too — previously they finished without ever reaching `metrics.record`,
+    // which made the snapshot under-report exactly the traffic an operator
+    // investigates. Route labels carry no identifiers.
+    let metricRoute = routeLabel((req.url ?? '/').split('?')[0]);
+    res.on('finish', () => {
+      metrics.record(metricRoute, Date.now() - startedAt, res.statusCode);
+    });
+
     let url: URL;
     try {
       url = new URL(
@@ -804,6 +814,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       return;
     }
     const p = url.pathname;
+    metricRoute = routeLabel(p);
 
     try {
       const now = parseNow(url);
@@ -818,12 +829,6 @@ export function createServer(options: ServerOptions = {}): http.Server {
         }
         return;
       }
-
-      // Latency/volume metrics (T-046). In-process and in-memory only, behind the
-      // same shared secret as the rest of /v1. Route labels carry no identifiers.
-      res.on('finish', () => {
-        metrics.record(routeLabel(p), Date.now() - startedAt, res.statusCode);
-      });
 
       if (p.startsWith('/v1')) {
         const budget = rateLimit(req);

@@ -1,5 +1,10 @@
 # 20 — Implementation plan
 
+> **Status:** fryst ögonblicksbild från auditen 2026-09-21. Den **aktiva** planen — med systemkarta och
+> en avstämning av vilka risker som faktiskt stängts sedan dess (T-056/T-057/T-059–T-063 samt
+> defektpasset 2026-09-27) — är [`../DEVELOPMENT-PLAN.md`](../DEVELOPMENT-PLAN.md). Ändra inte den här
+> filen för ny planering; den är auditbevis.
+
 Planen är ordnad efter säkerhet, datarisk och trasiga produktionsvägar. Den är avsiktligt inte en lista med kosmetiska refaktoreringar. Estimat är relativa: S = dagar, M = veckor, L = flera veckor/koordinerad förändring.
 
 ## PHASE 0 — Blockers / security

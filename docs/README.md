@@ -1,7 +1,7 @@
 # Dokumentationsindex — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-11
+> **Reviewed:** 2026-09-27
 
 Detta index skiljer **current source of truth** från historiska audits, planer och
 källunderlag. Kod och verifierbara tester väger alltid tyngre än dokumentation.
@@ -15,6 +15,7 @@ källunderlag. Kod och verifierbara tester väger alltid tyngre än dokumentatio
 | Aktiva blockers | [`../BLOCKERS.md`](../BLOCKERS.md) |
 | Human-beslut | [`../HUMAN-DECISIONS.md`](../HUMAN-DECISIONS.md) |
 | Nuvarande repository-/teststatus | [`STATUS.md`](STATUS.md) |
+| **Aktiv utvecklingsplan (systemkarta + faser)** | [`DEVELOPMENT-PLAN.md`](DEVELOPMENT-PLAN.md) |
 | Aktiv sessionscheckpoint | [`../.cursor/EXECUTION_STATUS.md`](../.cursor/EXECUTION_STATUS.md) |
 | Produktens användning och publika yta | [`../README.md`](../README.md) |
 | Arkitektur | [`ARCHITECTURE.md`](ARCHITECTURE.md) |
