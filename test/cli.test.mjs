@@ -244,3 +244,47 @@ test('T-048: the server subcommand boots and answers /health', async () => {
     await new Promise((resolve) => child.once('exit', resolve));
   }
 });
+
+// The profile subcommands used to `JSON.parse(fs.readFileSync(pos[0]))`
+// directly: a missing argument produced a TypeError stack, a missing file an
+// ENOENT stack, and an out-of-shape profile was accepted and silently degraded
+// every dependent rule to needs-review. The CLI now uses the same validator as
+// `POST /v1/match` (src/profile.ts) and reports one actionable line.
+test('a missing company argument is an actionable error, not a stack trace', async () => {
+  for (const cmd of ['match', 'draft', 'briefing', 'strategy']) {
+    const result = await run([cmd]);
+    assert.equal(result.code, 1, `${cmd} must exit 1`);
+    assert.match(result.stderr + result.stdout, /requires a company profile file/);
+    assert.ok(!/at [\w.]+ \(/.test(result.stderr), `${cmd} must not print a stack trace`);
+  }
+});
+
+test('an unreadable company file names the file and the reason', async () => {
+  const result = await run(['match', path.join(os.tmpdir(), 'salesos-does-not-exist.json')]);
+  assert.equal(result.code, 1);
+  assert.match(result.stderr, /could not read company profile .*ENOENT/);
+});
+
+test('an out-of-shape company profile is rejected instead of silently degrading', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'salesos-cli-profile-'));
+  const file = path.join(dir, 'company.json');
+  try {
+    fs.writeFileSync(file, JSON.stringify({ id: 'acme', name: 'Acme', country: 'SE', employees: '8' }));
+    const result = await run(['match', file]);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /employees must be a finite number/);
+
+    fs.writeFileSync(file, '{ not json');
+    const broken = await run(['match', file]);
+    assert.equal(broken.code, 1);
+    assert.match(broken.stderr, /is not valid JSON/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a valid profile still runs after the added validation', async () => {
+  const result = await run(['match', COMPANY, '--lang', 'en']);
+  assert.equal(result.code, 0);
+  assert.match(result.stdout, /grants evaluated/);
+});
