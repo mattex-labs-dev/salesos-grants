@@ -62,8 +62,15 @@ src/
                             digest, kompatibilitetsregel, datagräns (T-051)
     adapter.ts              stateless SalesOSGrantEnginePort (match/draft/reminders/
                             completeness/aid/strategy) — läser aldrig runtime-state
-  api/server.ts             HTTP-API + statiska filer (node:http, CORS, probes,
-                            request/body timeouts, dispatch-serialisering)
+  api/server.ts             HTTP-API: rutt-tabell och handlers (node:http, probes,
+                            request/body timeouts, dispatch-serialisering).
+                            Re-exporterar modulerna nedan för bakåtkompatibilitet.
+  api/config.ts             serveroptioner, publik host/origin, HSTS, gate mot
+                            osäker publik exponering
+  api/http.ts               transportlager: strukturerad loggning, request-id,
+                            CORS/CSP-headers, body-läsning, parsning, rate limiter
+  api/catalog-source.ts     varmladdning av katalogen: behåller senast giltiga
+                            katalog och rapporterar degraderat tillstånd
   api/validation.ts         transportvalidering för webhook- och pipeline-mutationer
   api/static.ts             path-safe, streamad servering av web/
   cli.ts                    kommandoradsgränssnitt
