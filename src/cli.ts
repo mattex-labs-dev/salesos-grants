@@ -373,6 +373,12 @@ function main(): void {
           if (shuttingDown) return;
           shuttingDown = true;
           console.log(`Received ${signal}; draining HTTP connections.`);
+          // Stop accepting on idle keep-alive sockets immediately. Without
+          // this, `server.close()` waits for every idle connection to time out
+          // (or for the 10 s force path below), which turns a rolling deploy
+          // into a ten-second pause per instance. In-flight requests are still
+          // allowed to finish.
+          server.closeIdleConnections();
           const force = setTimeout(() => {
             console.error('Graceful shutdown timed out; forcing exit.');
             process.exitCode = 1;
