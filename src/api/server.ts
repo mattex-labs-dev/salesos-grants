@@ -42,6 +42,7 @@ import {
 import { checkWebhookTarget } from '../engine/webhook-policy';
 import { validateApplicationPayload, validateWebhookUrl } from './validation';
 import { createCatalogSource } from './catalog-source';
+import { buildOpenApiSpec } from './openapi';
 import { resolveStatic, sendFile } from './static';
 import { createMetrics, routeLabel } from './metrics';
 import { requireProfileIdentity, validateProfileShape } from '../profile';
@@ -199,6 +200,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
   }
 
   const catalog = createCatalogSource(resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS));
+  // The OpenAPI document is static for the life of the process (it is a
+  // projection of the compiled route table), so build it once, not per request.
+  const openApiSpec = buildOpenApiSpec();
 
   function json(res: http.ServerResponse, status: number, body: unknown): void {
     const data = JSON.stringify(body, null, 2);
@@ -314,6 +318,15 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       if (method === 'GET' && p === '/v1/metrics') {
         json(res, 200, metrics.snapshot());
+        return;
+      }
+
+      // Machine-readable transport contract (C-1 / DOC-002). Built once from the
+      // route table — the same projection `docs/openapi.json` is generated from —
+      // so the live endpoint and the committed file cannot drift. Available even
+      // from an installed package, where `docs/` is not shipped.
+      if (method === 'GET' && p === '/v1/openapi.json') {
+        json(res, 200, openApiSpec);
         return;
       }
 

@@ -808,6 +808,39 @@ test('T-045: SALESOS_GRANTS_CATALOG_REFRESH_MS=0 pins the catalog to boot time',
 
 /* --- T-046: request metrics --- */
 
+test('C-1: GET /v1/openapi.json serves the same document committed at docs/openapi.json', async () => {
+  const res = await get('/v1/openapi.json');
+  assert.equal(res.status, 200);
+  assert.match(res.headers['content-type'], /application\/json/);
+  const served = JSON.parse(res.body);
+  assert.equal(served.openapi, '3.1.0');
+  assert.ok(served.paths['/v1/openapi.json'], 'the served spec describes its own endpoint');
+  // The endpoint and the committed file are the same projection of the route
+  // table, so they must be byte-for-byte identical.
+  const committed = JSON.parse(
+    fs.readFileSync(fileURLToPath(new URL('../docs/openapi.json', import.meta.url)), 'utf8'),
+  );
+  assert.deepEqual(served, committed);
+});
+
+test('C-1: /v1/openapi.json follows the same API-key rule as the rest of /v1', async () => {
+  const previous = process.env.SALESOS_GRANTS_API_KEY;
+  process.env.SALESOS_GRANTS_API_KEY = 'openapi-secret';
+  try {
+    await withEphemeralServer({}, async (targetPort) => {
+      const denied = await get('/v1/openapi.json', targetPort);
+      assert.equal(denied.status, 401);
+
+      const allowed = await get('/v1/openapi.json', targetPort, { 'x-api-key': 'openapi-secret' });
+      assert.equal(allowed.status, 200);
+      assert.equal(JSON.parse(allowed.body).openapi, '3.1.0');
+    });
+  } finally {
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_API_KEY;
+    else process.env.SALESOS_GRANTS_API_KEY = previous;
+  }
+});
+
 test('T-046: /v1/metrics reports per-route latency without leaking identifiers', async () => {
   await withEphemeralServer({}, async (targetPort) => {
     await get('/v1/grants', targetPort);

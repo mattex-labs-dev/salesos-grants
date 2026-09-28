@@ -120,6 +120,12 @@ export const ROUTES: readonly RouteDefinition[] = [
     responses: [JSON_OK('Contract descriptor.')],
   },
   {
+    method: 'GET', path: '/v1/openapi.json', operationId: 'getOpenApiSpec', tag: 'ops', apiKey: true,
+    summary: 'The OpenAPI 3.1 document for this deployment.',
+    description: 'The same document committed at docs/openapi.json, built from this route table so the live endpoint and the file cannot drift. Served here so a client can discover the surface even from an installed package, where docs/ is not shipped.',
+    responses: [JSON_OK('OpenAPI 3.1 document.')],
+  },
+  {
     method: 'GET', path: '/v1/stats', operationId: 'getStats', tag: 'catalog', apiKey: true,
     summary: 'Catalog totals: grants, open windows, closing soon.',
     params: [LANG, NOW],

@@ -160,6 +160,7 @@ generiskt fel (T-042).
 |---|---|---|
 | GET | `/` | Agentkonsol (SPA) |
 | GET | `/v1/metrics` | Latens och volym per rutt (`count`, `avgMs`, `maxMs`, `p50Ms`, `p95Ms`) — i minnet, inga id:n i etiketterna |
+| GET | `/v1/openapi.json` | Maskinläsbar OpenAPI 3.1-spec för den körande instansen (samma projektion som `docs/openapi.json`) |
 | GET | `/health` | Readiness: status + antal bidrag, företag, agenter + `runtimeState`/`catalogState` (`503` om någon dependency inte går att läsa) |
 | GET | `/health/live` | Liveness-probe som bara visar att processen svarar (`200`) |
 | GET | `/health/ready` | Explicit alias för readiness-profilen (`/health`) |
@@ -184,7 +185,10 @@ generiskt fel (T-042).
 | GET/POST | `/v1/webhooks` | Prenumerera på deadline-trösklar |
 
 **Maskinläsbar spec:** `docs/openapi.json` (OpenAPI 3.1) genereras ur rutt-tabellen i
-`src/api/routes.ts` med `npm run openapi` — den skrivs aldrig för hand. `npm run openapi:check`
+`src/api/routes.ts` med `npm run openapi` — den skrivs aldrig för hand. Både filen och den
+körande tjänstens `GET /v1/openapi.json` byggs av samma `buildOpenApiSpec()` (`src/api/openapi.ts`),
+så endpointen och den committade filen kan aldrig glida isär — och specen finns tillgänglig även
+från ett installerat paket, där `docs/` inte följer med. `npm run openapi:check`
 och `test/openapi.test.mjs` fäller bygget om specen, tabellen och dispatchern i
 `src/api/server.ts` inte beskriver samma yta. Tabellen ovan är läsguiden; specen är kontraktet.
 
