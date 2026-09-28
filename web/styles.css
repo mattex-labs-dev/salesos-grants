@@ -209,6 +209,25 @@ label input, label select, label textarea {
   position: fixed; bottom: 1.2rem; right: 1.2rem; background: var(--pine); color: #f4efe4;
   padding: .7rem 1rem; border: 1px solid var(--gold); z-index: 20; max-width: 22rem;
 }
+/* Accessibility (A11Y-001).
+   The console renders by replacing the whole body, so keyboard users need a
+   skip link, a focus ring that is visible on every control (the default UA
+   outline was suppressed by the reset), and a live region for toasts. */
+.skip-link {
+  position: absolute; left: -9999px; top: 0; z-index: 30;
+  background: var(--pine); color: #f4efe4; padding: .6rem 1rem; border: 1px solid var(--gold);
+}
+.skip-link:focus { left: .6rem; top: .6rem; }
+/* The live region is always present so a toast is announced as an update. */
+.toast-region { position: fixed; bottom: 0; right: 0; z-index: 20; }
+.main:focus { outline: none; }
+.main:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--gold); outline-offset: 2px;
+}
+.nav .item:focus-visible { outline-offset: -3px; }
+
 .audio-bar { display: flex; align-items: center; gap: .75rem; margin-top: .75rem; }
 audio { height: 32px; }
 

@@ -41,6 +41,42 @@ import { buildStrategy } from './engine/strategy';
 import { toIcs } from './engine/ics';
 import { learnWeightsForCompany } from './engine/outcomes';
 import { listApplications, loadSeedCompanies } from './persist';
+import { requireProfileIdentity } from './profile';
+
+/** A CLI-level problem with a message meant for the user, not a stack trace. */
+class CliError extends Error {}
+
+/**
+ * Read a company profile argument the same way the API and the host adapter do.
+ *
+ * Every profile subcommand used to `JSON.parse(fs.readFileSync(pos[0]))`
+ * directly: a missing argument produced a `TypeError` stack, a missing file an
+ * `ENOENT` stack, and — worse — an out-of-shape profile (`"employees": "8"`)
+ * was accepted and silently turned every dependent rule into `needs-review`
+ * with no indication why. `requireProfileIdentity` is the one shared validator
+ * (src/profile.ts), so the CLI boundary now behaves exactly like `POST /v1/match`.
+ */
+function readCompanyProfile(file: string | undefined, command: string): CompanyProfile {
+  if (!file) throw new CliError(`${command} requires a company profile file (see \`salesos-grants help\`)`);
+  let raw: string;
+  try {
+    raw = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code ?? 'I/O error';
+    throw new CliError(`could not read company profile '${file}' (${code})`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new CliError(`company profile '${file}' is not valid JSON: ${(error as Error).message}`);
+  }
+  try {
+    return requireProfileIdentity(parsed);
+  } catch (error) {
+    throw new CliError(`company profile '${file}' is invalid: ${(error as Error).message}`);
+  }
+}
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
   const cmd = argv[0] ?? 'help';
@@ -137,7 +173,7 @@ function main(): void {
     }
 
     case 'match': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
+      const company = readCompanyProfile(pos[0], 'match');
       const grants = loadGrants();
       const weights = learnWeightsForCompany(listApplications(), company.id, grants);
       const result = matchGrants(company, grants, lang, new Date(), weights);
@@ -157,7 +193,7 @@ function main(): void {
     }
 
     case 'draft': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8'));
+      const company = readCompanyProfile(pos[0], 'draft');
       const grants = loadGrants();
       const g = getGrant(grants, pos[1]);
       if (!g) {
@@ -176,7 +212,7 @@ function main(): void {
     }
 
     case 'briefing': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
+      const company = readCompanyProfile(pos[0], 'briefing');
       const grants = loadGrants();
       const weights = learnWeightsForCompany(listApplications(), company.id, grants);
       const match = matchGrants(company, grants, lang, new Date(), weights);
@@ -188,7 +224,7 @@ function main(): void {
     }
 
     case 'strategy': {
-      const company = JSON.parse(fs.readFileSync(pos[0], 'utf8')) as CompanyProfile;
+      const company = readCompanyProfile(pos[0], 'strategy');
       const grants = loadGrants();
       const weights = learnWeightsForCompany(listApplications(), company.id, grants);
       const match = matchGrants(company, grants, lang, new Date(), weights);
@@ -337,6 +373,12 @@ function main(): void {
           if (shuttingDown) return;
           shuttingDown = true;
           console.log(`Received ${signal}; draining HTTP connections.`);
+          // Stop accepting on idle keep-alive sockets immediately. Without
+          // this, `server.close()` waits for every idle connection to time out
+          // (or for the 10 s force path below), which turns a rolling deploy
+          // into a ten-second pause per instance. In-flight requests are still
+          // allowed to finish.
+          server.closeIdleConnections();
           const force = setTimeout(() => {
             console.error('Graceful shutdown timed out; forcing exit.');
             process.exitCode = 1;
@@ -372,4 +414,14 @@ function main(): void {
   }
 }
 
-main();
+/**
+ * One place where a failure becomes a message. A broken catalog file, an
+ * unreadable profile or an unwritable `--out` target is an operator mistake,
+ * not a crash to be reported as a Node stack trace.
+ */
+try {
+  main();
+} catch (error) {
+  console.error(error instanceof CliError ? error.message : `salesos-grants: ${(error as Error).message}`);
+  process.exitCode = 1;
+}

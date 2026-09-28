@@ -9,6 +9,9 @@
 > **T-051/T-032b/T-052/T-053/T-054/T-055** remain DONE; no other implementation task is READY
 > without a Human/infra dependency.
 
+> **Plan:** systemkarta, riskavstämning och fasplan ligger i [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md)
+> (uppdaterad 2026-09-27). Det här registret äger uppgiftstillstånd och bevis; planen äger ordning och motiv.
+
 _Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
