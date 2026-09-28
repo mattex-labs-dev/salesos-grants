@@ -1,8 +1,11 @@
 # SalesOS Grants — Brand & UI Guide
 
-> **Documentation status:** REQUIRES VERIFICATION (design intent, not applied)
-> **Reviewed:** 2026-09-11 — `web/styles.css` ships a different palette (pine `#16382c` /
-> gold `#c4a35a`). Alignment is pending decision `D-04` and the host-shell answer (HD-014).
+> **Documentation status:** APPLIED
+> **Reviewed:** 2026-09-28 — the console in `web/` now implements this guide: dark
+> Ink/Graphite/Slate surfaces, Mist text, accent `#FFC857` for selection and key
+> actions, `#7C9CFF` for secondary/links, the healthy/warning/critical status
+> semantics, and Inter + JetBrains Mono. Palette and type come from
+> `tokens/brand-tokens.json` via `web/styles.css` (UX-002 / C-6 convergence).
 
 **Tagline:** Find. Qualify. Win.
 

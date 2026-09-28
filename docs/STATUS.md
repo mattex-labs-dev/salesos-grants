@@ -5,6 +5,18 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 > **Documentation status:** UP TO DATE
 > **Reviewed:** 2026-09-28
 
+## 2026-09-28 (forts. 3) — brand the console with the design package (UX-002 / C-6)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0e8cf-salesos-grants`. No branch switch, no destructive git command. |
+| Decision | Human instructed: build the frontend using the design package in the repo (`branding/`). That resolves the open UX-002 / C-6 design decision — the brand package wins over the old pine/gold editorial look. |
+| **Restyle in place** | `web/styles.css` rewritten to implement `branding/BRAND_GUIDE.md` + `tokens/brand-tokens.json`: a compact premium B2B shell — Ink/Graphite/Slate surfaces, Mist text, accent `#FFC857` for the selected nav item and key actions, `#7C9CFF` for secondary/links, healthy/warning/critical status semantics, Inter + JetBrains Mono. Every class name the console renders is preserved, so it is a pure look change — no markup contract moved. |
+| Assets / markup | Brand mark (`web/assets/mark.svg`), favicon (`favicon.ico`) and touch icon added from `branding/`; `web/index.html` now loads Inter + JetBrains Mono from Google Fonts (already allowed by the CSP `style-src`/`font-src`), uses the brand favicon, and the shared cache-bust `?v=` moved 5 → 6. `web/app.js` changed minimally: sidebar mark + the completeness ring recoloured to brand tokens (SVG presentation attributes, not inline styles). |
+| Invariants held | `test/console-style-policy.test.mjs` (no inline style/handler, single strict `style-src`, every rendered class defined, all width buckets, shared version ≥ 4), `test/console-a11y.test.mjs` (skip link, `main#main`, labelled nav, `aria-current`, `aria-pressed`, live region, focus restoration) and `test/console-auth.test.mjs` all green — the restyle changed no behaviour. |
+| Full check | `npm test` **335 pass / 0 fail / 0 skipped** under `TZ=UTC` and `TZ=Pacific/Auckland`; lint PASS (242 tracked files), typecheck PASS, `npm run coverage` PASS (95.39 / 86.19 / 93.47), `npm run openapi:check` in sync (30 paths). Live preview on `0.0.0.0:3000` with the public-exposure guard satisfied (demo key + matching HTTPS origin/CORS + `block-private`): page, `styles.css?v=6`, `mark.svg`, `favicon.ico`, `icon-256.png` all 200; `/health` reports the configured origin. |
+| Not done here | No shared platform component library was introduced (none exists in this repo); the console stays a standalone zero-build SPA that mirrors the brand component language. Docker image build (no container runtime) and external BL-003/BL-014 unchanged. |
+
 ## 2026-09-28 (forts. 2) — serve OpenAPI at `/v1/openapi.json` (C-1 follow-up)
 
 | Item | State |

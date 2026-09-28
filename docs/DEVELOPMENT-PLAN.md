@@ -236,7 +236,7 @@ Detta är den kö en `fortsätt`-session ska plocka ur, i ordning.
 | C-3 | **Fler länder/språk** (T-016) | Kräver produktscope: vilka länder, vilka språk, vem faktagranskar |
 | C-4 | **AI-autofyll av profil** (T-017) | Kräver dataleverantörs-/juridikscope; får aldrig lagra en inferens som faktum (unknown-semantiken är bindande) |
 | C-5 | **Scoring-kalibrering mot utfall** (T-018) | Kräver A-2 och verkliga utfallsdata |
-| C-6 | **Branding-konvergens** (UX-002) | Kräver designbeslut: `branding/tokens` eller nuvarande konsol-look vinner |
+| C-6 | **Branding-konvergens** (UX-002) | **KLAR 2026-09-28** (Arena-session `arena/01a0e8cf`): Human beslutade att designpaketet vinner. `web/styles.css` implementerar nu `branding/`-paketet (Ink/Graphite/Slate-ytor, Mist-text, accent `#FFC857`, sekundär `#7C9CFF`, status healthy/warning/critical, Inter + JetBrains Mono via Google Fonts). Brand-märket (`web/assets/mark.svg`) och favicon används; alla klassnamn bevarade så style-policy-, auth- och a11y-invarianterna håller (335 tester gröna). `?v=` bumpad 5→6. |
 | C-7 | **Katalogvård** | Löpande: `node lib/cli.js freshness --days 90` driver listan; varje rad kräver Human faktagranskning per AGENTS.md §3.4 |
 
 ---

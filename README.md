@@ -142,6 +142,16 @@ Rollerna är deterministiska vyer över samma katalog och regelmotor. Det finns 
 provider-only OpenCode Go-transport för värdapplikationer, men den används inte av
 matchning, behörighetsregler eller lagrad bidragsdata.
 
+Konsolen följer designpaketet i [`branding/`](branding/BRAND_GUIDE.md): en kompakt,
+premium B2B-skal med mörka ytor (Ink/Graphite/Slate), Mist-text, accent `#FFC857` för
+markering och nyckelåtgärder, `#7C9CFF` för sekundärt/länkar samt healthy/warning/critical
+som statussemantik. Typografi är Inter + JetBrains Mono (via Google Fonts; inga
+font-binärer checkas in) och färger/typ kommer från `branding/tokens/brand-tokens.json`.
+Stilen ligger enbart i `web/styles.css` — ingen inline-styling, ingen inline-händelse
+(`test/console-style-policy.test.mjs`), och a11y-invarianterna gäller fortsatt
+(`test/console-a11y.test.mjs`). Bumpa den delade `?v=`-taggen på både `app.js` och
+`styles.css` när någondera ändras.
+
 OpenCode Go används utan ny SDK genom `OpenCodeGoClient` från bibliotekets publika API.
 Ange `apiKey`, `model` och vid behov `baseUrl` vid runtime; lägg aldrig nyckeln i repo eller
 fixtures. Standardendpointen är `https://opencode.ai/zen/go/v1`. Transporten validerar
