@@ -361,10 +361,10 @@
     const r = 30, c = 2 * Math.PI * r;
     const off = c * (1 - score / 100);
     return `<svg class="ring" viewBox="0 0 72 72" aria-hidden="true">
-      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#e7dfcf" stroke-width="6"/>
-      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#16382c" stroke-width="6"
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#27313D" stroke-width="6"/>
+      <circle cx="36" cy="36" r="${r}" fill="none" stroke="#FFC857" stroke-width="6" stroke-linecap="round"
         stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 36 36)"/>
-      <text x="36" y="40" text-anchor="middle" font-size="14" font-family="Fraunces,Georgia,serif" fill="#16382c">${score}</text>
+      <text x="36" y="41" text-anchor="middle" font-size="16" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="#E8EEF5">${score}</text>
     </svg>`;
   }
 
@@ -408,7 +408,7 @@
       `<option value="${esc(c.id)}"${c.id === state.companyId ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
     return `<nav class="nav" aria-label="${esc(T('a11y.nav'))}">
       <div class="brand">
-        <img src="/assets/logo.png" alt="SalesOS Grants">
+        <img src="/assets/mark.svg" alt="SalesOS Grants" width="38" height="38">
         <div class="brand-name">SalesOS Grants<small>${T('brand.sub')}</small></div>
       </div>
       ${items.map(([id, n, label]) =>

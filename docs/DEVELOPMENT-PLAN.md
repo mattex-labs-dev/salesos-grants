@@ -231,12 +231,12 @@ Detta är den kö en `fortsätt`-session ska plocka ur, i ordning.
 
 | ID | Innehåll | Status/beroende |
 |---|---|---|
-| C-1 | **OpenAPI-spec** genererad ur rutt-tabellen (DOC-002) | **KLAR 2026-09-28**: `src/api/routes.ts` (deklarativ yta) → `scripts/openapi.mjs` → `docs/openapi.json`; `test/openapi.test.mjs` jämför tabellen mot dispatchern i båda riktningar och mot den committade filen. Kvar som möjlig utbyggnad: servera specen på `/v1/openapi.json` och generera responsscheman ur `types.ts`. |
+| C-1 | **OpenAPI-spec** genererad ur rutt-tabellen (DOC-002) | **KLAR 2026-09-28**: `src/api/routes.ts` (deklarativ yta) → `src/api/openapi.ts` (`buildOpenApiSpec()`) → `scripts/openapi.mjs` → `docs/openapi.json`; `test/openapi.test.mjs` jämför tabellen mot dispatchern i båda riktningar och mot den committade filen. **Följdsteg klart (2026-09-28, Arena-session `arena/01a0e8cf`):** specen serveras nu på `GET /v1/openapi.json` av samma `buildOpenApiSpec()` som genererar filen (ingen dubblering), key-skyddad som resten av `/v1`, med ett test som verifierar byte-lika svaret mot `docs/openapi.json`. Kvar som möjlig utbyggnad: generera responsscheman ur `types.ts`. |
 | C-2 | **Regional FI-encoding** (ev. T-040) | Kräver färskt källblad (tre parallella 2026-spår) + regionvokabulär i `DATA-MODEL.md` + Human faktagranskning |
 | C-3 | **Fler länder/språk** (T-016) | Kräver produktscope: vilka länder, vilka språk, vem faktagranskar |
 | C-4 | **AI-autofyll av profil** (T-017) | Kräver dataleverantörs-/juridikscope; får aldrig lagra en inferens som faktum (unknown-semantiken är bindande) |
 | C-5 | **Scoring-kalibrering mot utfall** (T-018) | Kräver A-2 och verkliga utfallsdata |
-| C-6 | **Branding-konvergens** (UX-002) | Kräver designbeslut: `branding/tokens` eller nuvarande konsol-look vinner |
+| C-6 | **Branding-konvergens** (UX-002) | **KLAR 2026-09-28** (Arena-session `arena/01a0e8cf`): Human beslutade att designpaketet vinner. `web/styles.css` implementerar nu `branding/`-paketet (Ink/Graphite/Slate-ytor, Mist-text, accent `#FFC857`, sekundär `#7C9CFF`, status healthy/warning/critical, Inter + JetBrains Mono via Google Fonts). Brand-märket (`web/assets/mark.svg`) och favicon används; alla klassnamn bevarade så style-policy-, auth- och a11y-invarianterna håller (335 tester gröna). `?v=` bumpad 5→6. |
 | C-7 | **Katalogvård** | Löpande: `node lib/cli.js freshness --days 90` driver listan; varje rad kräver Human faktagranskning per AGENTS.md §3.4 |
 
 ---
@@ -250,6 +250,7 @@ Detta är den kö en `fortsätt`-session ska plocka ur, i ordning.
 4. B-5 a11y-pass                 KLAR 2026-09-28
 5. B-4 endast om B-1/metrics visar ett verkligt problem — kvarstår, ingen mätning visar problem ännu
 6. C-1 OpenAPI genererad ur rutt-tabellen  KLAR 2026-09-28
+7. C-1 följdsteg: servera specen på /v1/openapi.json  KLAR 2026-09-28
 ```
 
 A-spåret startar **inte** förrän respektive beslut/infra-svar finns; C-spåret startar inte utan scope

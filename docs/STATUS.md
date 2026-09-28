@@ -5,6 +5,29 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 > **Documentation status:** UP TO DATE
 > **Reviewed:** 2026-09-28
 
+## 2026-09-28 (forts. 3) — brand the console with the design package (UX-002 / C-6)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0e8cf-salesos-grants`. No branch switch, no destructive git command. |
+| Decision | Human instructed: build the frontend using the design package in the repo (`branding/`). That resolves the open UX-002 / C-6 design decision — the brand package wins over the old pine/gold editorial look. |
+| **Restyle in place** | `web/styles.css` rewritten to implement `branding/BRAND_GUIDE.md` + `tokens/brand-tokens.json`: a compact premium B2B shell — Ink/Graphite/Slate surfaces, Mist text, accent `#FFC857` for the selected nav item and key actions, `#7C9CFF` for secondary/links, healthy/warning/critical status semantics, Inter + JetBrains Mono. Every class name the console renders is preserved, so it is a pure look change — no markup contract moved. |
+| Assets / markup | Brand mark (`web/assets/mark.svg`), favicon (`favicon.ico`) and touch icon added from `branding/`; `web/index.html` now loads Inter + JetBrains Mono from Google Fonts (already allowed by the CSP `style-src`/`font-src`), uses the brand favicon, and the shared cache-bust `?v=` moved 5 → 6. `web/app.js` changed minimally: sidebar mark + the completeness ring recoloured to brand tokens (SVG presentation attributes, not inline styles). |
+| Invariants held | `test/console-style-policy.test.mjs` (no inline style/handler, single strict `style-src`, every rendered class defined, all width buckets, shared version ≥ 4), `test/console-a11y.test.mjs` (skip link, `main#main`, labelled nav, `aria-current`, `aria-pressed`, live region, focus restoration) and `test/console-auth.test.mjs` all green — the restyle changed no behaviour. |
+| Full check | `npm test` **335 pass / 0 fail / 0 skipped** under `TZ=UTC` and `TZ=Pacific/Auckland`; lint PASS (242 tracked files), typecheck PASS, `npm run coverage` PASS (95.39 / 86.19 / 93.47), `npm run openapi:check` in sync (30 paths). Live preview on `0.0.0.0:3000` with the public-exposure guard satisfied (demo key + matching HTTPS origin/CORS + `block-private`): page, `styles.css?v=6`, `mark.svg`, `favicon.ico`, `icon-256.png` all 200; `/health` reports the configured origin. |
+| Not done here | No shared platform component library was introduced (none exists in this repo); the console stays a standalone zero-build SPA that mirrors the brand component language. Docker image build (no container runtime) and external BL-003/BL-014 unchanged. |
+
+## 2026-09-28 (forts. 2) — serve OpenAPI at `/v1/openapi.json` (C-1 follow-up)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0e8cf-salesos-grants`, based on `main` @ `8df0519`. No branch switch, no destructive git command. |
+| Baseline | Full `verify` green on entry: **333 pass / 0 fail**, lint PASS, typecheck PASS, `npm audit` 0 vulns, coverage 95.39/86.32/93.85, `openapi:check` in sync (29 paths). This is a completeness/hardening pass, not a rescue. |
+| **C-1 follow-up** | The generated OpenAPI document is now also served by the running service at `GET /v1/openapi.json`. The spec-building logic moved out of `scripts/openapi.mjs` into `src/api/openapi.ts` (`buildOpenApiSpec()`), so the build script and the live endpoint are the **same** implementation — no parallel generator. The endpoint is key-protected like the rest of `/v1`, built once per process (static), and available from an installed package where `docs/` is not shipped. Route added to `src/api/routes.ts` so the bidirectional table↔dispatcher test still holds; `docs/openapi.json` regenerated (29 → 30 paths). |
+| Anti-drift proof | New `test/api.test.mjs` cases assert the served document is byte-for-byte identical to `docs/openapi.json` and that it follows the `x-api-key` rule (401 without key, 200 with). Output of the refactored generator is unchanged except the one new path. |
+| Full check | `npm test` **335 pass / 0 fail / 0 skipped** under `TZ=UTC` and `TZ=Pacific/Auckland`; lint PASS (241 files scanned), typecheck PASS, `npm audit --audit-level=high` 0 vulnerabilities, `npm run coverage` PASS (95.29/86.03/93.47 global; new `openapi.js` 95.09/80.95/81.25), `npm run openapi:check` in sync (30 paths). Live smoke on `127.0.0.1:3111`: `/v1/openapi.json` → 200 with CSP + `x-request-id`, semantically identical to the committed file; graceful SIGTERM drain. |
+| Not done here | Response schemas generated from `types.ts` (the remaining C-1 extension), Docker image build (no container runtime), and the external **BL-003/BL-014** GitHub Actions billing blocker. No grant facts, schema, migration or secret changed. |
+
 ## 2026-09-28 (forts.) — generated OpenAPI spec (C-1 / DOC-002)
 
 | Item | State |
