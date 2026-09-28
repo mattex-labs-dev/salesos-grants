@@ -17,6 +17,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
+import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -78,8 +79,17 @@ test('T-054: every class the console renders exists in the stylesheet', () => {
 });
 
 test('T-054: the style policy really is strict (no exemption is re-introduced)', () => {
-  const server = stripComments(read('src/api/server.ts'));
-  const styleSrc = /"style-src ([^"]+)"/.exec(server);
+  // The response policy moved from `server.ts` to `api/http.ts` when the
+  // routing layer was split (CODE-001), so scan the whole api directory: the
+  // invariant is "exactly one style-src, and it is strict", not "it lives in
+  // this file". A second, laxer copy would now fail here too.
+  const apiDir = fileURLToPath(new URL('../src/api', import.meta.url));
+  const sources = fs.readdirSync(apiDir)
+    .filter((entry) => entry.endsWith('.ts'))
+    .map((entry) => stripComments(fs.readFileSync(path.join(apiDir, entry), 'utf8')));
+  const directives = sources.flatMap((source) => [...source.matchAll(/"style-src ([^"]+)"/g)]);
+  assert.equal(directives.length, 1, `exactly one style-src directive must exist, found ${directives.length}`);
+  const styleSrc = directives[0];
   assert.ok(styleSrc, 'the style-src directive must exist');
   assert.ok(!styleSrc[1].includes('unsafe-inline'), `style-src must not carry an inline exemption: ${styleSrc[1]}`);
   assert.equal(styleSrc[1], "'self' https://fonts.googleapis.com");

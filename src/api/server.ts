@@ -39,6 +39,9 @@ import {
   upsertCompany,
   upsertWebhook,
 } from '../persist';
+import { checkWebhookTarget } from '../engine/webhook-policy';
+import { validateApplicationPayload, validateWebhookUrl } from './validation';
+import { createCatalogSource } from './catalog-source';
 import { resolveStatic, sendFile } from './static';
 import { createMetrics, routeLabel } from './metrics';
 import { requireProfileIdentity, validateProfileShape } from '../profile';
@@ -54,525 +57,65 @@ import {
   WebhookIpPolicy,
 } from '../capabilities';
 import { buildHostContractDescriptor, contractDigest } from '../host/contract';
-import { WebhookResolver, checkWebhookTarget } from '../engine/webhook-policy';
-import { validateApplicationPayload, validateWebhookUrl } from './validation';
+// Configuration, the public-exposure safety profile and transport helpers now
+// live next to this file (CODE-001). They are re-exported below so the library
+// surface and every existing import path stay exactly the same.
+import {
+  DEFAULT_CATALOG_REFRESH_MS,
+  DEFAULT_HSTS,
+  DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_RATE_LIMIT_PER_MINUTE,
+  PublicExposureConfigurationError,
+  ResolvedServerConfig,
+  ServerOptions,
+  assertPublicExposureConfiguration,
+  configuredPublicOrigin,
+  isLoopbackBindHost,
+  normalisePublicHost,
+  normalisePublicOrigin,
+  resolveCatalogRefreshMs,
+  resolveServerConfig,
+} from './config';
+import {
+  LogLine,
+  apiKeyMatches,
+  asObjectBody,
+  bodyLang,
+  buildLogLine,
+  corsHeaders,
+  createRateLimiter,
+  firstHeader,
+  logLine,
+  parseDays,
+  parseLang,
+  parseLangStrict,
+  parseNow,
+  readBody,
+  requestLoggingEnabled,
+  requireProfile,
+  resolveRequestId,
+  securityHeaders,
+  webhookHostAllowed,
+} from './http';
 
-export interface ServerOptions {
-  port?: number;
-  host?: string;
-  /** Exact value for `Access-Control-Allow-Origin` (default `'*'`). Env: `SALESOS_GRANTS_CORS_ORIGIN`. */
-  corsOrigin?: string;
-  /** When set, every `/v1/*` route requires header `x-api-key` with this value. Env: `SALESOS_GRANTS_API_KEY`. */
-  apiKey?: string;
-  /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
-  maxBodyBytes?: number;
-  /** Maximum `/v1/*` requests per source address per rolling minute. Env: `SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE`. */
-  rateLimitPerMinute?: number;
-  /**
-   * Capability flags for the host-integration guards (T-051). Defaults to the
-   * environment, where every flag is OFF; an explicit field wins. Read once at
-   * `createServer` time, like the rest of the server config.
-   */
-  capabilities?: Partial<Capabilities>;
-  /**
-   * Public hostname this instance is served under (T-052), e.g.
-   * `grants.salesos.se`. Env: `SALESOS_GRANTS_PUBLIC_HOST`. Used to derive the
-   * `connect-src` origin in the response policy without trusting a forwarded
-   * header; unset means the origin is derived from the request (forwarded host
-   * and proto). Never trusted for authorization, but a non-loopback value also
-   * activates the public-exposure startup guard (T-056).
-   */
-  publicHost?: string;
-  /**
-   * Public origin, scheme included (T-052), e.g. `https://grants.salesos.se`.
-   * Env: `SALESOS_GRANTS_PUBLIC_ORIGIN`. Wins over `publicHost` when both are set.
-   */
-  publicOrigin?: string;
-  /**
-   * `frame-ancestors` value (T-052). Env: `SALESOS_GRANTS_FRAME_ANCESTORS`,
-   * default `'none'` (the console is not embedded anywhere).
-   */
-  frameAncestors?: string;
-  /**
-   * `Strict-Transport-Security` value (T-052). Env: `SALESOS_GRANTS_HSTS`;
-   * default a one-year policy with `includeSubDomains`. Set `off` to omit the
-   * header (e.g. when TLS is not terminated in front of this process).
-   */
-  hsts?: string;
-  /**
-   * DNS resolver used by the outbound-webhook IP policy (T-032b). Defaults to
-   * the system resolver (`dns.promises.lookup`); tests inject a stub so the
-   * policy can be exercised without network access.
-   */
-  webhookResolver?: WebhookResolver;
-}
-
-/** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
-export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
-/** Default application-level request budget; an edge proxy remains recommended. */
-export const DEFAULT_RATE_LIMIT_PER_MINUTE = 600;
-
-/**
- * Minimal structured logging (T-040).
- *
- * Until now the API emitted nothing: a 500 (for example an unreadable runtime
- * state file) was visible only to the caller, never in the service log, so the
- * failure could not be diagnosed after the fact. Only *server-side* failures
- * are logged; 4xx are expected client behaviour and stay silent to avoid noise.
- * Set `SALESOS_GRANTS_REQUEST_LOG=1` to log a line per request as well.
- */
-export interface LogLine {
-  level: 'error' | 'info';
-  ts: string;
-  service: 'salesos-grants';
-  method?: string;
-  path?: string;
-  status?: number;
-  durationMs?: number;
-  message?: string;
-}
-
-export function buildLogLine(fields: Omit<LogLine, 'service' | 'ts'> & { ts?: string }): LogLine {
-  const { ts, ...rest } = fields;
-  return { ...rest, ts: ts ?? new Date().toISOString(), service: 'salesos-grants' };
-}
-
-export function logLine(line: LogLine): void {
-  const stream = line.level === 'error' ? process.stderr : process.stdout;
-  stream.write(`${JSON.stringify(line)}\n`);
-}
-
-function requestLoggingEnabled(): boolean {
-  return process.env.SALESOS_GRANTS_REQUEST_LOG === '1';
-}
-
-export interface ResolvedServerConfig {
-  corsOrigin: string;
-  apiKey?: string;
-  maxBodyBytes: number;
-  rateLimitPerMinute: number;
-  /**
-   * Optional outbound-webhook host allowlist (`SALESOS_GRANTS_WEBHOOK_HOSTS`,
-   * comma-separated hostnames). Unset keeps today's behaviour (scheme-checked
-   * only); set it in any deployment where the sidecar can reach internal
-   * services, because a webhook URL is otherwise an operator-controlled request
-   * from inside the network (T-032/D-03).
-   */
-  webhookHosts?: string[];
-  /** Public hostname for the browser policy (T-052); see `ServerOptions.publicHost`. */
-  publicHost?: string;
-  /** Public origin for the browser policy (T-052); see `ServerOptions.publicOrigin`. */
-  publicOrigin?: string;
-  /** `frame-ancestors` value (T-052). Default `'none'`. */
-  frameAncestors: string;
-  /** `Strict-Transport-Security` value (T-052); `undefined` means the header is omitted. */
-  hsts?: string;
-}
-
-/** Default HSTS value (T-052). */
-export const DEFAULT_HSTS = 'max-age=31536000; includeSubDomains';
-
-/**
- * Normalise an operator-supplied hostname (T-052).
- *
- * The value ends up in a response header, so anything that is not a plain
- * hostname is rejected rather than escaped: `evil.test; script-src *` must never
- * reach `Content-Security-Policy`.
- */
-export function normalisePublicHost(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
-  if (!raw) return undefined;
-  const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
-  const match = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/.exec(host);
-  if (!match) return undefined;
-  if (match[2] !== undefined && Number(match[2]) > 65535) return undefined;
-  return host;
-}
-
-/** Normalise an operator-supplied origin to `<scheme>://<host>` (T-052). */
-export function normalisePublicOrigin(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
-  if (!raw) return undefined;
-  const match = /^(https?):\/\/([^/?#\s]+)\/?$/i.exec(raw);
-  if (!match) return undefined;
-  const host = normalisePublicHost(match[2]);
-  return host ? `${match[1].toLowerCase()}://${host}` : undefined;
-}
-
-function safeFrameAncestors(value: string | undefined): string {
-  const raw = (value ?? '').trim();
-  if (!raw) return "'none'";
-  const tokens = raw.split(/\s+/);
-  if (tokens.includes("'none'") && tokens.length !== 1) return "'none'";
-  if (tokens.every((token) => token === "'none'" || token === "'self'" || Boolean(normalisePublicOrigin(token)))) {
-    return tokens.join(' ');
-  }
-  return "'none'";
-}
-
-function safeHsts(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
-  if (raw.toLowerCase() === 'off') return undefined;
-  // Only emit a syntactically constrained policy; an operator typo must not
-  // become arbitrary response-header text.
-  return /^max-age=\d{1,10}(?:;\s*includeSubDomains)?(?:;\s*preload)?$/i.test(raw)
-    ? raw
-    : DEFAULT_HSTS;
-}
-
-function safeCorsOrigin(value: string | undefined): string {
-  const raw = (value ?? '*').trim();
-  if (raw === '*') return raw;
-  return normalisePublicOrigin(raw) ?? '*';
-}
-
-/** Resolve effective server config: explicit options win, then env, then safe defaults. */
-export function resolveServerConfig(options: ServerOptions = {}): ResolvedServerConfig {
-  const maxRaw = options.maxBodyBytes ?? Number(process.env.SALESOS_GRANTS_MAX_BODY_BYTES ?? DEFAULT_MAX_BODY_BYTES);
-  const rateRaw = options.rateLimitPerMinute ?? Number(process.env.SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE ?? DEFAULT_RATE_LIMIT_PER_MINUTE);
-  const apiKeyRaw = options.apiKey ?? process.env.SALESOS_GRANTS_API_KEY;
-  const hostsRaw = process.env.SALESOS_GRANTS_WEBHOOK_HOSTS;
-  const hosts = hostsRaw
-    ? hostsRaw.split(',').map((h) => h.trim().toLowerCase()).filter(Boolean)
-    : undefined;
-  const publicHost = normalisePublicHost(options.publicHost ?? process.env.SALESOS_GRANTS_PUBLIC_HOST);
-  const publicOrigin = normalisePublicOrigin(options.publicOrigin ?? process.env.SALESOS_GRANTS_PUBLIC_ORIGIN);
-  const frameAncestorsRaw = options.frameAncestors ?? process.env.SALESOS_GRANTS_FRAME_ANCESTORS;
-  const hstsRaw = options.hsts ?? process.env.SALESOS_GRANTS_HSTS ?? DEFAULT_HSTS;
-  return {
-    corsOrigin: safeCorsOrigin(options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN),
-    apiKey: typeof apiKeyRaw === 'string' && apiKeyRaw.trim() ? apiKeyRaw : undefined,
-    maxBodyBytes: Number.isInteger(maxRaw) && maxRaw > 0 && maxRaw <= 50 * 1024 * 1024 ? maxRaw : DEFAULT_MAX_BODY_BYTES,
-    rateLimitPerMinute: Number.isInteger(rateRaw) && rateRaw > 0 && rateRaw <= 100_000 ? rateRaw : DEFAULT_RATE_LIMIT_PER_MINUTE,
-    webhookHosts: hosts && hosts.length ? hosts : undefined,
-    publicHost,
-    publicOrigin,
-    frameAncestors: safeFrameAncestors(frameAncestorsRaw),
-    hsts: safeHsts(hstsRaw),
-  };
-}
-
-/**
- * The public origin this instance is served under, when an operator has stated it
- * (T-052). `SALESOS_GRANTS_PUBLIC_ORIGIN` wins; `SALESOS_GRANTS_PUBLIC_HOST` gets a
- * scheme inferred (https for anything that is not loopback, because a named host
- * is by definition reached through the deployment's TLS front end). `undefined`
- * means "derive it from the request instead".
- */
-export function configuredPublicOrigin(cfg: ResolvedServerConfig): string | undefined {
-  if (cfg.publicOrigin) return cfg.publicOrigin;
-  if (!cfg.publicHost) return undefined;
-  const loopback = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(cfg.publicHost);
-  return `${loopback ? 'http' : 'https'}://${cfg.publicHost}`;
-}
-
-/**
- * A process that only listens on loopback is a sidecar, even if an individual
- * request carries a public-looking Host header. Everything else is treated as
- * public: failing closed here is preferable to guessing whether an unknown bind
- * address is reachable through a load balancer, container network or proxy.
- */
-export function isLoopbackBindHost(value: string | undefined): boolean {
-  const host = (value ?? '').trim().toLowerCase().replace(/^\[|\]$/g, '');
-  return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '::ffff:127.0.0.1';
-}
-
-function isLoopbackOrigin(origin: string): boolean {
-  try {
-    return isLoopbackBindHost(new URL(origin).hostname);
-  } catch {
-    return false;
-  }
-}
-
-function isLoopbackConfiguredHost(host: string | undefined): boolean {
-  if (!host) return false;
-  try {
-    return isLoopbackBindHost(new URL(`http://${host}`).hostname);
-  } catch {
-    return false;
-  }
-}
-
-/** Startup error for a configuration that would expose a permissive sidecar. */
-export class PublicExposureConfigurationError extends Error {
-  readonly code = 'PUBLIC_EXPOSURE_CONFIG_INVALID';
-
-  constructor(message: string) {
-    super(`Public exposure configuration is unsafe: ${message}`);
-    this.name = 'PublicExposureConfigurationError';
-  }
-}
-
-/**
- * Require the explicit controls that turn the loopback-first sidecar into a
- * public service. This runs at `createServer()` time as well as through
- * `startServer()`, so embedders cannot accidentally bypass the startup check by
- * calling `server.listen()` themselves.
- *
- * The three controls deliberately map to the audit's production blockers:
- * authenticated `/v1` routes, a non-wildcard same-origin browser policy, and
- * private-address blocking before the service sends a webhook from its network.
- */
-export function assertPublicExposureConfiguration(
-  options: ServerOptions,
-  cfg: ResolvedServerConfig,
-  webhookIpPolicy: WebhookIpPolicy,
-): void {
-  const bindHost = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
-  const origin = configuredPublicOrigin(cfg);
-  // Inspect both inputs, not just the effective origin. PUBLIC_ORIGIN wins for
-  // browser-policy rendering, but it must not let an external PUBLIC_HOST be
-  // hidden by a contradictory loopback origin.
-  const publicHostDeclared = Boolean(cfg.publicHost && !isLoopbackConfiguredHost(cfg.publicHost));
-  const publicOriginDeclared = Boolean(cfg.publicOrigin && !isLoopbackOrigin(cfg.publicOrigin));
-  const effectivePublicOrigin = Boolean(origin && !isLoopbackOrigin(origin));
-  const externallyBound = !isLoopbackBindHost(bindHost);
-  if (!publicHostDeclared && !publicOriginDeclared && !externallyBound) return;
-
-  if (!cfg.apiKey) {
-    throw new PublicExposureConfigurationError('SALESOS_GRANTS_API_KEY (or apiKey) is required.');
-  }
-  if (!origin || !effectivePublicOrigin || !origin.startsWith('https://')) {
-    throw new PublicExposureConfigurationError(
-      'an explicit HTTPS SALESOS_GRANTS_PUBLIC_ORIGIN or SALESOS_GRANTS_PUBLIC_HOST is required.',
-    );
-  }
-  if (cfg.corsOrigin === '*' || cfg.corsOrigin !== origin) {
-    throw new PublicExposureConfigurationError(
-      'SALESOS_GRANTS_CORS_ORIGIN (or corsOrigin) must exactly equal the public origin, never `*`.',
-    );
-  }
-  if (webhookIpPolicy !== 'block-private') {
-    throw new PublicExposureConfigurationError(
-      'SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private is required.',
-    );
-  }
-}
-
-function firstHeader(value: string | string[] | undefined): string | undefined {
-  const raw = Array.isArray(value) ? value[0] : value;
-  return raw === undefined ? undefined : raw;
-}
-
-/** The origin the *browser* used, from the proxy headers when present (T-052). */
-function requestOrigin(req: http.IncomingMessage, cfg: ResolvedServerConfig): string | undefined {
-  const forwardedProto = firstHeader(req.headers['x-forwarded-proto'])?.trim().toLowerCase();
-  const proto = forwardedProto && /^https?$/.test(forwardedProto)
-    ? forwardedProto
-    : (req.socket as { encrypted?: boolean }).encrypted
-      ? 'https'
-      : 'http';
-  // Take the first value that normalises: a proxy header that is missing or
-  // unparseable falls back to `Host` instead of dropping the origin entirely.
-  const host =
-    normalisePublicHost(firstHeader(req.headers['x-forwarded-host'])) ??
-    normalisePublicHost(firstHeader(req.headers.host));
-  return host ? `${proto}://${host}` : undefined;
-}
-
-/**
- * Response headers every deployment gets (T-052).
- *
- * The console is a static, same-origin application: it loads its own JS/CSS, one
- * local image, the two Google font files referenced by `web/index.html`, and it
- * talks to `/v1/*` on the same origin. Nothing else is needed, so the policy
- * allows nothing else — an injected script has nowhere to send data, and no
- * external host can be reached from the page.
- *
- * `connect-src` names the origin explicitly as well as `'self'`, so the policy
- * still describes the deployment correctly when the browser's origin is the
- * public host behind a TLS-terminating proxy while the process sees plain HTTP.
- * The origin comes from configuration when the operator stated it, otherwise
- * from `X-Forwarded-Proto`/`Host` — values that end up in a header are
- * normalised and rejected if they are not a plain hostname.
- *
- * `style-src` carries **no** `'unsafe-inline'` (T-054): the console has no
- * inline `style` attributes, no inline style block and no inline event
- * handlers — every rule lives in `web/styles.css`, which is why the policy can
- * be strict. `test/console-style-policy.test.mjs` fails if markup-level styling
- * comes back, so the policy and the markup cannot drift apart silently.
- */
-export function securityHeaders(cfg: ResolvedServerConfig, req: http.IncomingMessage): Record<string, string> {
-  const origin = configuredPublicOrigin(cfg) ?? requestOrigin(req, cfg);
-  const headers: Record<string, string> = {
-    'Content-Security-Policy': [
-      "default-src 'self'",
-      "script-src 'self'",
-      "style-src 'self' https://fonts.googleapis.com",
-      "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data:",
-      `connect-src ${origin ? `'self' ${origin}` : "'self'"}`,
-      "object-src 'none'",
-      "base-uri 'none'",
-      "form-action 'self'",
-      `frame-ancestors ${cfg.frameAncestors}`,
-    ].join('; '),
-    'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=(), usb=()',
-  };
-  // `X-Frame-Options` is the legacy companion of `frame-ancestors`; sending DENY
-  // while an operator has allowed an ancestor would contradict itself, so the
-  // legacy header only goes out for the default deny-all policy.
-  if (cfg.frameAncestors === "'none'") headers['X-Frame-Options'] = 'DENY';
-  // HSTS is meaningless — and misleading — on a plain-HTTP response, so it is
-  // sent only when the effective origin is https.
-  if (cfg.hsts && origin?.startsWith('https://')) headers['Strict-Transport-Security'] = cfg.hsts;
-  return headers;
-}
-
-/** True when the host may be used as a webhook target under the current policy. */
-export function webhookHostAllowed(url: string, cfg: ResolvedServerConfig): boolean {
-  if (!cfg.webhookHosts) return true;
-  let host: string;
-  try {
-    host = new URL(url).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
-  return cfg.webhookHosts.includes(host);
-}
-
-const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
-
-/**
- * Correlation id for one request: reuse a well-formed caller-supplied
- * `x-request-id`, otherwise generate one. Anything that is not a simple token
- * (CRLF, spaces, very long values) is rejected so a header can never inject
- * header or log lines.
- */
-export function resolveRequestId(raw: string | string[] | undefined): string {
-  const candidate = Array.isArray(raw) ? raw[0] : raw;
-  return typeof candidate === 'string' && REQUEST_ID_PATTERN.test(candidate)
-    ? candidate
-    : randomUUID();
-}
-
-function corsHeaders(cfg: ResolvedServerConfig): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Origin': cfg.corsOrigin,
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Api-Key',
-  };
-  if (cfg.corsOrigin !== '*') headers['Vary'] = 'Origin';
-  return headers;
-}
-
-function readBody(req: http.IncomingMessage, maxBytes: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    let settled = false;
-    const fail = (err: unknown): void => {
-      if (!settled) {
-        settled = true;
-        reject(err);
-      }
-    };
-    req.on('data', (chunk: Buffer) => {
-      if (settled) return;
-      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-      size += buf.length;
-      if (size > maxBytes) {
-        // Stop accumulating and drain the rest so the socket stays usable;
-        // the caller then answers 413 on a clean connection (no ECONNRESET).
-        const err = Object.assign(new Error(`request body exceeds ${maxBytes} bytes`), { status: 413 });
-        settled = true;
-        req.removeAllListeners('data');
-        req.resume();
-        req.once('end', () => reject(err));
-        req.once('error', (e) => reject(e));
-        return;
-      }
-      chunks.push(buf);
-    });
-    req.on('end', () => {
-      if (!settled) {
-        settled = true;
-        resolve(Buffer.concat(chunks).toString('utf8'));
-      }
-    });
-    req.on('error', fail);
-  });
-}
-
-/** Require the parsed JSON body to be an object (JSON strings/arrays → 400, never 500). */
-function asObjectBody<T>(input: unknown): T {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw Object.assign(new Error('request body must be a JSON object'), { status: 400 });
-  }
-  return input as T;
-}
-
-/**
- * Validate an inline company profile the same way the engine expects it
- * (T-005 approach). Identity + shape rules live in `src/profile.ts`, shared with
- * the host adapter port (T-051) so the two boundaries cannot drift.
- */
-function requireProfile(input: unknown): CompanyProfile {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw Object.assign(new Error('body must contain a company profile object with id, name and country'), { status: 400 });
-  }
-  // T-040: a mistyped figure would silently degrade to `unknown` in every rule.
-  return requireProfileIdentity(input);
-}
-
-function parseLang(url: URL): Lang {
-  const q = url.searchParams.get('lang');
-  return q === 'en' ? 'en' : 'sv';
-}
-
-/** Strict lang for `/v1/*`: unknown values are a 400 (T-010/HD-007), not a silent fallback. */
-function parseLangStrict(url: URL): Lang {
-  const q = url.searchParams.get('lang');
-  if (q === null) return 'sv';
-  if (q === 'sv' || q === 'en') return q;
-  throw Object.assign(new Error(`unsupported lang '${q}' (expected sv|en)`), { status: 400 });
-}
-
-/** Validate an optional `lang` field in a JSON body against the query fallback. */
-function bodyLang(input: unknown, fallback: Lang): Lang {
-  if (input === undefined) return fallback;
-  if (input === 'sv' || input === 'en') return input;
-  throw Object.assign(new Error(`unsupported lang '${String(input)}' (expected sv|en)`), { status: 400 });
-}
-
-function parseNow(url: URL): Date {
-  const q = url.searchParams.get('now');
-  if (q === null || q === '') return new Date();
-  const d = new Date(q);
-  if (!Number.isNaN(d.getTime())) return d;
-  throw Object.assign(new Error(`now must be a valid ISO timestamp (got '${q}')`), { status: 400 });
-}
-
-/**
- * Read a bounded positive-integer query parameter (`days`).
- *
- * Previously `?days=abc` produced `NaN`, which silently compared false against
- * every countdown and returned an empty 200 list — a client typo looked exactly
- * like "no deadlines". Fail loudly with 400 instead (T-010 validation stance).
- */
-function parseDays(url: URL, fallback: number, max = 3650): number {
-  const raw = url.searchParams.get('days');
-  if (raw === null || raw === '') return fallback;
-  if (!/^\d+$/.test(raw)) {
-    throw Object.assign(new Error(`days must be a positive integer (got '${raw}')`), { status: 400 });
-  }
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 1 || value > max) {
-    throw Object.assign(new Error(`days must be between 1 and ${max} (got '${raw}')`), { status: 400 });
-  }
-  return value;
-}
-
-/** Constant-time comparison of the shared secret (length-independent). */
-export function apiKeyMatches(provided: string | undefined, expected: string): boolean {
-  if (typeof provided !== 'string') return false;
-  const a = createHash('sha256').update(provided, 'utf8').digest();
-  const b = createHash('sha256').update(expected, 'utf8').digest();
-  return timingSafeEqual(a, b);
-}
+export {
+  DEFAULT_CATALOG_REFRESH_MS,
+  DEFAULT_HSTS,
+  DEFAULT_MAX_BODY_BYTES,
+  DEFAULT_RATE_LIMIT_PER_MINUTE,
+  PublicExposureConfigurationError,
+  assertPublicExposureConfiguration,
+  configuredPublicOrigin,
+  isLoopbackBindHost,
+  normalisePublicHost,
+  normalisePublicOrigin,
+  resolveCatalogRefreshMs,
+  resolveServerConfig,
+  webhookHostAllowed,
+};
+export type { ResolvedServerConfig, ServerOptions };
+export { apiKeyMatches, buildLogLine, logLine, resolveRequestId, securityHeaders };
+export type { LogLine };
 
 function requireCompany(id: string | undefined): CompanyProfile {
   if (!id) throw Object.assign(new Error('companyId required'), { status: 400 });
@@ -582,25 +125,6 @@ function requireCompany(id: string | undefined): CompanyProfile {
 }
 
 const PIPELINE_SET = new Set<string>(PIPELINE_STATUSES);
-
-/**
- * How often the catalog files are fingerprinted for changes (T-045). A host that
- * edits `data/grants/*.json` used to need a full restart to see the change; the
- * sidecar now picks it up on the next request after the interval.
- *
- * Set `SALESOS_GRANTS_CATALOG_REFRESH_MS=0` to pin the catalog to the one loaded
- * at boot (the pre-T-045 behaviour); values are clamped to 0–60000 ms and a
- * non-numeric value falls back to the default.
- */
-export const DEFAULT_CATALOG_REFRESH_MS = 2_000;
-
-export function resolveCatalogRefreshMs(raw: string | undefined): number {
-  if (raw === undefined || !/^\d+$/.test(raw.trim())) return DEFAULT_CATALOG_REFRESH_MS;
-  const parsed = Number(raw);
-  if (!Number.isSafeInteger(parsed)) return DEFAULT_CATALOG_REFRESH_MS;
-  return Math.min(parsed, 60_000);
-}
-
 /** Create (but do not start) the standalone HTTP API + console server. */
 export function createServer(options: ServerOptions = {}): http.Server {
   const cfg = resolveServerConfig(options);
@@ -610,29 +134,9 @@ export function createServer(options: ServerOptions = {}): http.Server {
   assertPublicExposureConfiguration(options, cfg, webhookIpPolicy);
   const cors = corsHeaders(cfg);
   const metrics = createMetrics();
-  // Small in-process guardrail for accidental loops and basic abuse. It is not
-  // a substitute for an edge/WAF limiter, but it keeps a single instance from
-  // accepting an unbounded request stream when no edge policy is present.
-  const rateBuckets = new Map<string, { windowStartedAt: number; count: number }>();
-  function rateLimit(req: http.IncomingMessage): { allowed: boolean; retryAfterSeconds: number } {
-    const now = Date.now();
-    const source = req.socket.remoteAddress ?? 'unknown';
-    let bucket = rateBuckets.get(source);
-    if (!bucket || now - bucket.windowStartedAt >= 60_000) {
-      if (rateBuckets.size >= 10_000) {
-        const oldest = rateBuckets.keys().next().value;
-        if (typeof oldest === 'string') rateBuckets.delete(oldest);
-      }
-      bucket = { windowStartedAt: now, count: 0 };
-      rateBuckets.set(source, bucket);
-    }
-    bucket.count += 1;
-    const remainingMs = Math.max(0, 60_000 - (now - bucket.windowStartedAt));
-    return {
-      allowed: bucket.count <= cfg.rateLimitPerMinute,
-      retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1_000)),
-    };
-  }
+  // Small in-process guardrail for accidental loops and basic abuse (see
+  // `createRateLimiter`). It is not a substitute for an edge/WAF limiter.
+  const rateLimit = createRateLimiter(cfg.rateLimitPerMinute);
   // Capability flags (T-051) are read once, like the rest of the server config.
   const capabilities: Capabilities = { ...resolveCapabilities(), ...(options.capabilities ?? {}) };
   const capabilityReport = describeCapabilities();
@@ -694,55 +198,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
     return run;
   }
 
-  const refreshIntervalMs = resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS);
-  let grants = loadGrants();
-  let loadedSignature = catalogSignature();
-  /** 'error' means the newest files failed validation and the last good catalog is still served. */
-  let catalogState: 'ok' | 'error' = 'ok';
-  let lastCatalogError = '';
-  let lastCatalogCheck = Date.now();
-
-  /**
-   * Reload when the grant files change. A reload that fails validation keeps the
-   * previous catalog and only degrades `catalogState` — an edit must never take
-   * the running service down.
-   */
-  function refreshCatalog(): void {
-    if (refreshIntervalMs === 0) return;
-    const now = Date.now();
-    if (now - lastCatalogCheck < refreshIntervalMs) return;
-    lastCatalogCheck = now;
-    let signature: string;
-    try {
-      signature = catalogSignature();
-    } catch {
-      return; // Unreadable right now (e.g. the directory is being replaced); retry later.
-    }
-    if (signature === loadedSignature) return;
-    try {
-      grants = loadGrants();
-      loadedSignature = signature;
-      catalogState = 'ok';
-      lastCatalogError = '';
-    } catch (err) {
-      // Consume this signature either way: otherwise removing the bad file would
-      // restore an already-seen signature and the error would stick forever.
-      loadedSignature = signature;
-      catalogState = 'error';
-      const message = (err as Error).message;
-      if (message !== lastCatalogError) {
-        lastCatalogError = message;
-        logLine(buildLogLine({
-          level: 'error',
-          method: 'RELOAD',
-          path: 'catalog',
-          status: 500,
-          durationMs: 0,
-          message,
-        }));
-      }
-    }
-  }
+  const catalog = createCatalogSource(resolveCatalogRefreshMs(process.env.SALESOS_GRANTS_CATALOG_REFRESH_MS));
 
   function json(res: http.ServerResponse, status: number, body: unknown): void {
     const data = JSON.stringify(body, null, 2);
@@ -776,7 +232,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
     for (const [name, value] of Object.entries(securityHeaders(cfg, req))) {
       res.setHeader(name, value);
     }
-    refreshCatalog();
+    catalog.refresh();
+    // One snapshot per request: every handler below sees the same catalog even
+    // if the files change while the response is being built.
+    const grants = catalog.grants();
 
     // The request target and the `Host` header are attacker-controlled once this
     // is reachable from a public hostname. `new URL()` throws on a malformed
@@ -784,6 +243,16 @@ export function createServer(options: ServerOptions = {}): http.Server {
     // try/catch below — measured 2026-09-18 on Node 22, that throw became an
     // unhandled rejection and terminated the process, so one request could take
     // the whole service down. Parse defensively and answer 400 instead.
+    // Latency/volume metrics (T-046). Registered before any early return so a
+    // preflight, a rejected request target and a rate-limited call are measured
+    // too — previously they finished without ever reaching `metrics.record`,
+    // which made the snapshot under-report exactly the traffic an operator
+    // investigates. Route labels carry no identifiers.
+    let metricRoute = routeLabel((req.url ?? '/').split('?')[0]);
+    res.on('finish', () => {
+      metrics.record(metricRoute, Date.now() - startedAt, res.statusCode);
+    });
+
     let url: URL;
     try {
       url = new URL(
@@ -804,6 +273,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
       return;
     }
     const p = url.pathname;
+    metricRoute = routeLabel(p);
 
     try {
       const now = parseNow(url);
@@ -818,12 +288,6 @@ export function createServer(options: ServerOptions = {}): http.Server {
         }
         return;
       }
-
-      // Latency/volume metrics (T-046). In-process and in-memory only, behind the
-      // same shared secret as the rest of /v1. Route labels carry no identifiers.
-      res.on('finish', () => {
-        metrics.record(routeLabel(p), Date.now() - startedAt, res.statusCode);
-      });
 
       if (p.startsWith('/v1')) {
         const budget = rateLimit(req);
@@ -889,12 +353,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
         } catch {
           runtimeState = 'error';
         }
-        json(res, runtimeState === 'ok' && catalogState === 'ok' ? 200 : 503, {
-          ok: runtimeState === 'ok' && catalogState === 'ok',
+        json(res, runtimeState === 'ok' && catalog.state() === 'ok' ? 200 : 503, {
+          ok: runtimeState === 'ok' && catalog.state() === 'ok',
           service: 'salesos-grants',
           probe: 'readiness',
           runtimeState,
-          catalogState,
+          catalogState: catalog.state(),
           grants: grants.length,
           companies,
           applications,

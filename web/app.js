@@ -53,6 +53,9 @@
     },
     'unlock.remembered': { sv: 'Upplåst och ihågkommen på den här enheten.', en: 'Unlocked and remembered on this device.' },
     'lock': { sv: 'Lås', en: 'Lock' },
+    'a11y.skip': { sv: 'Hoppa till innehållet', en: 'Skip to content' },
+    'a11y.nav': { sv: 'Huvudmeny', en: 'Main navigation' },
+    'a11y.company': { sv: 'Välj företag', en: 'Select company' },
     'locked': { sv: 'Nyckeln rensad.', en: 'Key cleared.' },
     'dl.failed': { sv: 'Kunde inte hämta filen.', en: 'Could not download the file.' },
     'home.cta.match': { sv: 'Kör matchning', en: 'Run matching' },
@@ -332,6 +335,28 @@
     setTimeout(() => { if (state.toast === msg) { state.toast = ''; render(); } }, 2200);
   }
 
+  /**
+   * Wrap an async DOM event handler so a failed call is reported to the user.
+   *
+   * Every mutating interaction (track, delete, status change, checklist, saved
+   * profile, download) used to `await api(...)` inside a bare `async` listener:
+   * a 400 from validation or a 500 from the server rejected into an unhandled
+   * promise, the console stayed silent, and the interaction looked successful.
+   * Now the message is shown and the view is re-rendered from known state.
+   */
+  function guard(handler) {
+    return (event) => {
+      Promise.resolve()
+        .then(() => handler(event))
+        .catch((err) => {
+          // A 401 already switched the console to the unlock view; a second
+          // toast would only cover it with a lower-level message.
+          if (state.needsKey) { render(); return; }
+          toast((err && err.message) || T('err'));
+        });
+    };
+  }
+
   function ring(score) {
     const r = 30, c = 2 * Math.PI * r;
     const off = c * (1 - score / 100);
@@ -381,24 +406,25 @@
     ];
     const companies = state.companies.map((c) =>
       `<option value="${esc(c.id)}"${c.id === state.companyId ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-    return `<aside class="nav">
+    return `<nav class="nav" aria-label="${esc(T('a11y.nav'))}">
       <div class="brand">
         <img src="/assets/logo.png" alt="SalesOS Grants">
         <div class="brand-name">SalesOS Grants<small>${T('brand.sub')}</small></div>
       </div>
       ${items.map(([id, n, label]) =>
-        `<a class="item${state.view === id || (id === 'catalog' && state.view === 'grant') ? ' active' : ''}" href="#/${id}" data-go="${id}">
-          <span class="glyph">${n}</span>${esc(label)}</a>`).join('')}
+        `<a class="item${state.view === id || (id === 'catalog' && state.view === 'grant') ? ' active' : ''}" href="#/${id}" data-go="${id}"${
+          state.view === id || (id === 'catalog' && state.view === 'grant') ? ' aria-current="page"' : ''}>
+          <span class="glyph" aria-hidden="true">${n}</span>${esc(label)}</a>`).join('')}
       <div class="nav-foot">
         <div class="lang">
-          <button type="button" class="${state.lang === 'sv' ? 'on' : ''}" data-lang="sv">SV</button>
-          <button type="button" class="${state.lang === 'en' ? 'on' : ''}" data-lang="en">EN</button>
+          <button type="button" class="${state.lang === 'sv' ? 'on' : ''}" data-lang="sv" aria-pressed="${state.lang === 'sv'}" lang="sv">SV</button>
+          <button type="button" class="${state.lang === 'en' ? 'on' : ''}" data-lang="en" aria-pressed="${state.lang === 'en'}" lang="en">EN</button>
           ${state.keyRequired ? `<button type="button" data-lock title="${esc(T('lock'))}">&#128274;</button>` : ''}
         </div>
-        <select class="company-select" data-company>${companies}</select>
+        <select class="company-select" data-company aria-label="${esc(T('a11y.company'))}">${companies}</select>
         <div class="hint">${esc((state.companies.find((c) => c.id === state.companyId) || {}).name || '')}</div>
       </div>
-    </aside>`;
+    </nav>`;
   }
 
   function pageHead(kicker, title, lead) {
@@ -752,12 +778,56 @@
     }
   }
 
+  /**
+   * Describe the focused element well enough to find it again after a render.
+   *
+   * `render()` replaces the whole document body, so every element the user was
+   * on is destroyed and focus falls back to `<body>`: a keyboard user was
+   * thrown to the top of the page on every toast, filter click and save. The
+   * console has no element ids, but each interactive control is already
+   * identified by the data attribute the delegated listeners dispatch on, so
+   * that attribute doubles as a stable selector across renders.
+   */
+  const FOCUS_ATTRS = ['data-go', 'data-type', 'data-days', 'data-status', 'data-track', 'data-del', 'data-lang', 'data-company', 'data-dl-url', 'name'];
+
+  function focusSelector() {
+    const el = document.activeElement;
+    if (!el || !el.getAttribute || !el.tagName || el.tagName === 'BODY') return null;
+    for (const attr of FOCUS_ATTRS) {
+      const value = el.getAttribute(attr);
+      if (value !== null && value !== undefined) {
+        return `[${attr}="${String(value).replace(/["\\]/g, '\\$&')}"]`;
+      }
+    }
+    if (el.hasAttribute && el.hasAttribute('data-gen')) return '[data-gen]';
+    return null;
+  }
+
+  function restoreFocus(selector, viewChanged) {
+    // A new view is a new context: announce it by moving focus to the main
+    // region (tabindex="-1") so a screen reader reads the new heading instead
+    // of silently keeping focus where the old page was.
+    const target = viewChanged || !selector
+      ? (viewChanged ? document.querySelector('.main') : null)
+      : document.querySelector(selector);
+    if (target && typeof target.focus === 'function') target.focus();
+  }
+
+  let focusedView = null;
+
   function render() {
     const root = document.getElementById('app');
-    root.innerHTML = `<div class="shell">${nav()}<main class="main">${body()}</main></div>
-      ${state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ''}`;
+    const selector = focusSelector();
+    const viewKey = state.needsKey ? 'unlock' : !state.companies.length ? 'onboarding' : state.view;
+    const viewChanged = focusedView !== null && focusedView !== viewKey;
+    root.innerHTML = `<a class="skip-link" href="#main">${esc(T('a11y.skip'))}</a>
+      <div class="shell">${nav()}<main class="main" id="main" tabindex="-1">${body()}</main></div>
+      <div class="toast-region" role="status" aria-live="polite" aria-atomic="true">${
+        state.toast ? `<div class="toast">${esc(state.toast)}</div>` : ''}</div>`;
     document.documentElement.lang = state.lang;
     document.title = 'SalesOS Grants · ' + T('nav.' + (state.view === 'grant' ? 'catalog' : state.view === 'home' ? 'home' : state.view));
+    focusedView = viewKey;
+    restoreFocus(selector, viewChanged);
   }
 
   async function loadCore(generation) {
@@ -839,7 +909,7 @@
     toast(T('tracked'));
   }
 
-  document.addEventListener('click', async (e) => {
+  document.addEventListener('click', guard(async (e) => {
     const lockBtn = e.target.closest('[data-lock]');
     if (lockBtn) {
       keyClear();
@@ -912,9 +982,9 @@
       a.click();
       return;
     }
-  });
+  }));
 
-  document.addEventListener('change', async (e) => {
+  document.addEventListener('change', guard(async (e) => {
     if (e.target.matches('[data-company]')) {
       state.companyId = e.target.value;
       storeSet('grants.company', state.companyId);
@@ -943,9 +1013,9 @@
       await loadApps(hydrateGeneration);
       render();
     }
-  });
+  }));
 
-  document.addEventListener('change', async (e) => {
+  document.addEventListener('change', guard(async (e) => {
     if (!e.target.matches('[data-req]')) return;
     const id = e.target.getAttribute('data-req');
     const n = e.target.value === '' ? undefined : Number(e.target.value);
@@ -953,7 +1023,7 @@
     await loadOrch(hydrateGeneration);
     await loadApps(hydrateGeneration);
     render();
-  }, true);
+  }), true);
 
   document.addEventListener('input', (e) => {
     if (e.target.matches('[data-q]')) {
@@ -964,7 +1034,7 @@
     }
   });
 
-  document.addEventListener('submit', async (e) => {
+  document.addEventListener('submit', guard(async (e) => {
     const unlock = e.target.closest('[data-unlock]');
     if (unlock) {
       e.preventDefault();
@@ -1050,7 +1120,7 @@
     toast(T('saved'));
     await loadOrch(hydrateGeneration);
     render();
-  });
+  }));
 
   window.addEventListener('hashchange', hydrate);
   render();
