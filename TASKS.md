@@ -32,7 +32,7 @@ are closed.
 |---|---|
 | Current main | PR #9 is **MERGED**; `main` / `origin/main` = `de99616`. T-024, T-035 and T-037 are DONE. |
 | Current branch | Fixed session branch `arena/01a0817e-salesos-grants`, based exactly on `de99616`; clean before T-036. |
-| Local baseline | Node 22: `npm ci`, build and `npm test` under UTC, Europe/Stockholm and Pacific/Auckland are green: **141 pass / 0 fail / 0 todo** + legacy smoke (22 grants) in each timezone. |
+| Local baseline | 2026-10-01: `npm ci`, build and `npm test` are green; **335 pass / 0 fail / 0 skipped / 0 todo**. Lint, typecheck, audit, coverage and OpenAPI sync also pass; the six-job Node 20/22 × UTC/Europe/Stockholm/Pacific/Auckland local matrix is green. |
 | Integrated review work | T-030, T-029, T-031, T-033 and T-034 are **DONE** through merged PR #8 — and independently re-verified post-merge by **Audit #3** (13/13 probes, 119/119 × 3 zones, package boundary clean; `docs/ai-development/audits/2026-09-07-arena-audit-03.md`). BL-015 is closed. |
 | Import reconciliation | Every **approved** candidate is imported: HD-012 batch 1 (`dk-innobooster-2026`, `no-innovasjonskontrakter-2026`, `no-skattefunn-2026`, `fi-sprint-grant-2026`) and HD-013 rows 1–2 (`vinnova-test-demo-smf-2026`, `energimyndigheten-cetpartnership-2026`). Nothing approved is missing. Watchlist items (LIFE, I3, Klimatklivet, IF25/IF26) correctly remain unencoded. |
 | Current work | T-036 is DONE (PR #11). This session (2026-09-11) added **T-038** (closed windows are never ranked or recommended as actionable) and **T-039** (deterministic catalog-freshness report via CLI/API/console) on `arena/01a08e1b-salesos-grants`. Suite 156/156 in four timezones. |

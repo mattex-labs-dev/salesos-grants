@@ -1,8 +1,7 @@
 # EXECUTION_STATUS — active session checkpoint
 
-> **Updated:** 2026-09-18 (post-merge) · **Branch:** `arena/01a0acb2-salesos-grants` · **PR:** #17 **MERGED**
-> **Base:** `main` / `origin/main` = `8378017` (merge of PR #17, 2026-09-18T03:42:51Z). The branch tip
-> `d4cb10a` is an ancestor of `main`, so this branch is not squash-orphaned (BL-018) and stays usable.
+> **Updated:** 2026-10-01 (system audit) · **Branch:** `arena/01a0f67b-salesos-grants`
+> **Base:** `main` @ `10cfdc4d2a49491a22541e759d27fcfe7375fb2b`. The working tree was clean at audit start.
 > Registers (`TASKS.md`, `BLOCKERS.md`, `HUMAN-DECISIONS.md`, `docs/STATUS.md`) are the source of
 > truth; this file is a short pointer.
 
@@ -16,10 +15,11 @@
 | T-053 console access key on a key-protected deployment | DONE (merged `8378017`) | `docs/integration/T-053.md`, 10 tests + 6 mutation checks + real end-to-end console probe |
 | T-054 style policy without `unsafe-inline` (T-052/T-053 debt) | DONE (merged `8378017`) | `docs/integration/T-054.md`, 6 tests + 7 mutation checks + live header/asset probe |
 
-Latest full check: `tsc` clean, **281 pass / 0 fail / 0 todo** under UTC, Europe/Stockholm,
-Pacific/Auckland and America/New_York, `scripts/ci-local.sh --allow-skip` 6/6 PASS,
-7 mutation checks each for T-052, T-053 and T-054, plus a real end-to-end probe that runs
-`web/app.js` against a live key-protected server.
+Latest full check (2026-10-01): `npm test` **335 pass / 0 fail / 0 skipped / 0 todo**, lint,
+typecheck, audit and coverage all pass; `npm run openapi:check` is in sync (30 paths).
+`scripts/ci-local.sh --no-install` is **6/6 PASS** with identical TAP results under Node 20/22
+and UTC, Europe/Stockholm, Pacific/Auckland. No Docker runtime is available in this environment;
+container build remains an external verification item.
 
 ## Next
 
