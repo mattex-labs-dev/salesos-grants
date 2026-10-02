@@ -3,7 +3,18 @@
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-28
+> **Reviewed:** 2026-10-01
+
+## 2026-10-01 — full repository audit and production verification
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/01a0f67b-salesos-grants`, based on `main` @ `10cfdc4d2a49491a22541e759d27fcfe7375fb2b`; no destructive git operation or unrelated file change. |
+| Inventory | Reviewed documentation/governance, package/configuration, TypeScript layers, API/routes, catalog and runtime persistence, workers/webhooks, host capabilities, console, Docker/Compose, CI, tests, environment examples, OpenAPI and tracked-file secret scanning. |
+| Verification | `npm ci` clean; `npm run lint` PASS; `npm run typecheck` PASS; `npm run audit` PASS (0 vulnerabilities); `npm test` **335 pass / 0 fail / 0 skipped / 0 todo**; `npm run coverage` PASS (**95.29% lines / 86.03% branches / 93.47% functions**); `npm run openapi:check` PASS (30 paths); `git diff --check` PASS. |
+| Matrix | `scripts/ci-local.sh --no-install`: Node 20/22 × UTC/Europe/Stockholm/Pacific/Auckland, **6/6 PASS**, 335 tests per job, identical TAP output. |
+| Findings | No P0/P1 implementation defect was reproduced. Existing controls cover API-key enforcement, fail-closed public exposure, CSP/security headers, request limits, correlation IDs, tenant-scoped outcome data, webhook SSRF/IP policy, bounded retries, idempotent dispatch, atomic runtime persistence, readiness/liveness and graceful shutdown. |
+| Remaining external verification | Docker image build/runtime and hosted GitHub Actions remain unavailable/externally blocked; BL-003/BL-014 remain the tracked CI infrastructure blockers. No code change was justified by the audit; this entry and the session checkpoint correct stale audit metadata. |
 
 ## 2026-09-28 (forts. 3) — brand the console with the design package (UX-002 / C-6)
 
