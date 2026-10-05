@@ -32,7 +32,7 @@ salesos-grants does not appear in the Lane Registry (wait-state exclusion).
 - Open runnable work: None currently READY.
 - Blocked by: HD-014 gates remaining DNS-resolved webhook IP policy + host-contract work; new regional data needs new sourced approval.
 - Recommended next task ID: WAIT-HD-014
-- Evidence URL: https://github.com/GuyverX2/salesos-grants/blob/main/docs/STATUS.md
+- Evidence URL: https://gitlab.com/mattex-labs/salesos-grants/blob/main/docs/STATUS.md
 - Explicit instruction: "Hold; no runnable implementation item until HD-014/new approved work." / "Do not invent work."
 
 ## Local repo verification (salesos-grants, branch arena/01a0a9fb-salesos-grants, commit 992eb11 / PR #14)
