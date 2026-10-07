@@ -118,3 +118,4 @@ export {
   SalesOSGrantEnginePort,
 } from './host/adapter';
 export { requireProfileIdentity } from './profile';
+export * from './product-ai-adapter';
