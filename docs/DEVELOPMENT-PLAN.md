@@ -1,7 +1,7 @@
 # Utvecklingsplan — `salesos-grants`
 
 > **Dokumentstatus:** AKTUELL
-> **Skriven:** 2026-09-27 (Arena-session, branch `arena/01a0e261-salesos-grants`, bas `main` @ `42d684a`)
+> **Skriven:** 2026-09-27 (historical origin); **scope reviewed:** 2026-10-11 (HD-014 decision dated 2026-10-10)
 > **Ersätter som *aktiv* plan:** `docs/audit/20-IMPLEMENTATION-PLAN.md` (fryst ögonblicksbild från audit 2026-09-21).
 > Riskidentifierarna (SEC-/AUTH-/DATA-… ) är desamma som i `docs/audit/19-RISK-REGISTER.md`; här är de
 > avstämda mot koden som faktiskt ligger i repot i dag.
@@ -11,7 +11,7 @@ Planen är ordnad efter produktionsrisk, inte efter hur rolig koden är att skri
 
 ---
 
-## 1. Systemkarta (verifierad mot koden 2026-09-27)
+## 1. Systemkarta (scope/code review 2026-10-11)
 
 ### 1.1 Vad systemet är
 
@@ -49,8 +49,8 @@ src/
   timezones.ts      IANA-fönsterzoner (tidszonssäkra deadlines)
   engine/           match, deadlines, reminders, ics, freshness, strategy, aid, briefing,
                     checklist, completeness, geo, outcomes, dispatch, webhook-policy
-  api/              server (routing/transport), validation, static, metrics
-  host/             contract + adapter (HD-014 option B)
+  api/              server + config, HTTP helpers, route table/OpenAPI, validation, static, metrics
+  host/             dormant contract + stateless adapter (T-051; HD-014 keeps it OFF)
   ai/               opencode-go (valfri, provider-only transport)
   capabilities.ts   SALESOS_GRANTS_*_ENABLED — den enda flaggmekanismen, allt OFF som default
 ```
@@ -83,7 +83,7 @@ Auth:      valfri delad nyckel (x-api-key) på /v1/* → capabilities/host-mode-
 | Konfiguration | Endast env; `.env.example` / `.env.production.example`; fail-closed startvalidering vid publik bindning |
 | Observability | Strukturerade 5xx-loggrader, `x-request-id`, `/v1/metrics` i minnet, `/health`, `/health/live`, `/health/ready` |
 | CI | `.github/workflows/ci.yml`: audit → lint → typecheck → build → test → CLI-smoke, Node 20/22 × 3 tidszoner. Lokal ekvivalent: `scripts/ci-local.sh` |
-| Verifiering i dag | lint PASS · typecheck PASS · `npm audit` 0 · **333 tester gröna** · coverage 95,21/86,33/93,76 · ci-local **6/6 PASS** |
+| Senast verifierat | `npm run verify`: lint/typecheck/build PASS, `npm audit` 0, **336 tester gröna**; `npm run coverage`: 95,35/86,51/93,55; `npm run openapi:check` 30 paths; CI-local Node 20/22 × 3 tidszoner **6/6 PASS** |
 
 ---
 
@@ -103,69 +103,66 @@ Auth:      valfri delad nyckel (x-api-key) på /v1/* → capabilities/host-mode-
 | Delar av API-002 | 2026-09-27: `/v1/stats` och `/v1/agents` finns nu i README:s ruttabell |
 | (nytt, ej i registret) | 2026-09-27: konsolens tysta muteringsfel, CLI:s obefintliga profilgräns, omätta preflights |
 
-### 2.2 Öppet — och vad det faktiskt beror på
+### 2.2 Accepterade begränsningar och öppna externa punkter
 
 | Risk | Kvarstår som | Beror på |
 |---|---|---|
-| **AUTH-001** | Delad driftsnyckel, ingen användare/roll/tenant | Produktbeslut: vilken identitetsleverantör (HD-014-lanen) |
-| **PRIV-001** | Kunddata kan ligga i lokal JSON utan retention/export/radering | Beslut om system of record |
-| **DATA-001** | JSON-runtime är single-host, ingen DB/migrations/off-host backup | Samma beslut som PRIV-001 |
-| **INFRA-001** | Ingen versionerad IaC/proxy/TLS/backup/monitoring | `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) |
-| **CI-001** | GitHub Actions startar inga jobb (billing/spending limit) | BL-014/BL-003, GitHub-admin |
-| **PROD-001** | Ingen scheduler/worker/kö — påminnelser kräver extern cron mot `/v1/reminders/dispatch` | Driftsbeslut (cron vs worker) |
-| **OBS-001** | Metrics är in-memory, ingen tracing, inga alerts, ingen audit-logg | Val av observability-stack |
-| **TEST-001** | Ingen coverage-mätning, inga browser-/proxy-/CRM-integrationstester | Kan startas lokalt (se P2-1) |
-| **CODE-001** | `src/api/server.ts` ≈ 1 400 rader, blandar transport och routing | Kan göras lokalt (se P2-2) |
-| **CI-002** | Actions-taggar inte SHA-pinnade, ingen SCA/SAST/secret-gate | Kan göras lokalt (se P2-3) |
-| **UX-001 / UX-002** | Ingen a11y-verifiering; konsolen avviker från `branding/` | Designbeslut (UX-002) |
-| **DOC-002** | Ingen OpenAPI/maskinläsbar ruttspecifikation | Kan göras lokalt (se P3-1) |
+| **AUTH-001** | Delad driftsnyckel, ingen användare/roll/tenant | Accepterat enbart för betrodda operatörer på den fristående sidotjänsten (HD-014, 2026-10-10); ny Human-beslut krävs före multi-user/tenant |
+| **PRIV-001** | Potentiellt känsliga företags-/ansökningsdata i lokal JSON; ingen retention/export/radering | Operatör måste begränsa volymåtkomst och fastställa retention/backup innan verkliga data lagras |
+| **DATA-001** | JSON-runtime är single-host; ingen DB/migration eller off-host backup inbyggd | Single-sidecar-filvolym är accepterad av HD-014; off-host backup/restore är infra-/operatörsarbete |
+| **INFRA-001** | Ingen versionerad IaC/proxy/TLS/backup/monitoring | `INFRA-TARGET-HOST-VERIFY-001` (agent-infra); inte verifierat här |
+| **CI-001** | GitHub-hosted Actions blockeras av billing; workflow använder Human-godkända, isolerade labels `self-hosted, linux, x64` | BL-014/BL-003; första hosted-run och required-check-konfiguration återstår |
+| **PROD-001** | Ingen scheduler/worker/kö; real dispatch remains OFF | Deliberately deferred under HD-014; requires a new Human decision before scheduling or delivery |
+| **OBS-001** | Metrics är in-memory, ingen tracing, inga alerts, ingen audit-logg | Val av observability-stack om den begränsade driftprofilen behöver det |
+| **TEST-001** | Coverage gate finns (senast 95,35/86,51/93,55); verkliga proxy-/host-smoke-tester saknas | External host access/runbook; no CRM integration is in scope |
+| **CODE-001** | `src/api/server.ts` är nu 868 rader efter transport-/config-split; handlers remain | No further split without a measured readability/maintenance need |
+| **CI-002** | Actions are SHA-pinned; `npm audit` and tracked-file secret scan are gated; no SAST | No code-side blocker identified; hosted execution remains BL-014 |
+| **UX-001 / UX-002** | A11y invariants/tests and brand-aligned console are shipped | No open UX gate recorded for the standalone sidecar |
+| **DOC-002** | OpenAPI 3.1 generated and served at `/v1/openapi.json` (30 paths) | Response-schema projection from `types.ts` is optional future work, not a missing route contract |
 
-**Slutsats:** alla P0-risker som går att lösa *inne i modulen* är lösta. Det som återstår på P0/P1-nivå
-är beslut och infrastruktur — inte mer modulkod. Därför lägger planen nedan den agentexekverbara
-tyngden på **P2/P3** och håller P0/P1 som tydligt beställningsbara paket med acceptanskriterier.
+**Slutsats:** alla P0-risker som går att lösa *inne i modulen* är lösta. HD-014 väljer nu en
+begränsad standalone-drift; multi-user/tenant, CRM-koppling och live dispatch är inte del av den
+valda produkten. Kvar för en faktisk driftsättning är främst externa operatörs-/infra-åtgärder
+(proxy/TLS, backup/restore och CI-runner), inte ytterligare auth- eller DB-kod i denna modul.
 
 ---
 
 ## 3. Planen
 
-### FAS A — Beslut och infrastruktur (blockerar publik flerkundsdrift)
+### FAS A — Extern drift och framtida utökad produkt (inte del av nuvarande standalone-beslut)
 
-Ingen av dessa kan startas av en agent utan svar. De ligger först för att de är dyrast att skjuta upp.
+HD-014 valde den begränsade single-sidecar-modellen. A-1/A-2/A-5 nedan är därför **deferred** och får
+inte införas utan ett nytt Human-beslut. A-3 (säker värddrift) och A-4 (CI) är externa operatörs-/adminåtgärder.
 
-#### A-1 · Identitet, tenant och RBAC (AUTH-001, API-001, PRIV-001) — **L** — ägare: Human + värdteam
-- **Beställning:** namnge identitetsleverantör och system of record. Sedan: principal/tenant/scopes genom
-  hela `/v1/*`, objektsnivåkontroll på varje läsning/skrivning/dispatch, konsolens auth byts från delad nyckel.
-- **Beroende:** HD-014-reservationerna, `INFRA-TARGET-HOST-VERIFY-001`.
+#### A-1 · Identitet, tenant och RBAC (AUTH-001, API-001, PRIV-001) — **DEFERRED**
+- **Status:** inte auktoriserat för nuvarande modell. Den delade nyckeln är accepterad endast för betrodda operatörer; ingen multi-user/tenant-användning.
+- **Framtida beställning om beslutet ändras:** namnge identitetsleverantör och system of record, implementera principal/tenant/scopes och objektsnivåkontroll samt auditering/återkallelse.
+- **Beroende:** ett nytt Human-beslut och verifierad värd-/identitetskontrakt.
 - **Acceptans:** tenant A kan inte lista/läsa/matcha/mutera B ens med gissade id:n; scopes testade;
   audit-rad med actor + tenant + `x-request-id`; återkallelse av behörighet fungerar.
 - **Förberedelse som redan finns:** `src/host/contract.ts` + `src/host/adapter.ts` + `capabilities.ts`
   (allt OFF som default) är exakt den gräns en identitetsmodell ska hängas på — bygg inte ett nytt lager.
 
-#### A-2 · System of record för kunddata (PRIV-001, DATA-001) — **L** — ägare: Human + värdteam
-- **Beställning:** välj SalesOS/CRM eller en dedikerad databas som ägare av companies/applications/webhooks.
-  `src/persist.ts` reduceras då till demo/cache bakom en persistence-port.
-- **Acceptans:** live kunddata lämnar lokal JSON; backup/restore/retention/radering demonstrerad;
-  adaptern förblir deterministisk och stateless.
+#### A-2 · Externt system of record för företag/data (PRIV-001, DATA-001) — **DEFERRED**
+- **Status:** inte auktoriserat. HD-014 accepterar den lokala, single-sidecar JSON-volymen för den valda driften; den är inte multi-instance och behöver operatörsägda säkerhetskopior.
+- **Framtida beställning om beslutet ändras:** välj värd/DB-system of record, definiera fältgräns och migration/retention/restore innan någon customer-data wiring.
 
-#### A-3 · Driftsprofil och egress (INFRA-001, resten av SEC-001/SEC-002) — **M** — ägare: agent-infra
-- **Beställning:** DNS/TLS/reverse proxy för `grants.salesos.se` enligt
-  `docs/deployment/public-host-grants-salesos-se.v1.md`, `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`
-  påslagen, interna hookvärdar namngivna i `SALESOS_GRANTS_WEBHOOK_HOSTS`, edge-rate-limit minst lika strikt
-  som appens, backup av volymen `grants-runtime`.
-- **Acceptans:** publik start lyckas endast med säker profil (redan framtvingat i kod); privat/metadata-mål
-  kan inte nås; proxy- och TLS-konfiguration ligger som kod, inte prosa.
+#### A-3 · Säker standalone-värddrift (INFRA-001) — **EXTERNAL** — ägare: agent-infra/operatör
+- **Beställning:** DNS/TLS/reverse proxy för `grants.salesos.se` enligt runbooken, loopback-bindning,
+  edge-rate-limit minst lika strikt som appens, och krypterad off-host-backup av `grants-runtime` med
+  återläsningstest. Behåll `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`; ingen receiver/allowlist
+  behövs medan live dispatch är avstängd.
+- **Acceptans:** publik start använder explicit säker profil; privat/metadata-mål kan inte nås;
+  proxy/TLS-konfiguration och backup/restore är verifierade på värden, inte bara beskrivna.
 
-#### A-4 · Återställ hostad CI (CI-001, BL-014/BL-003) — **S–M** — ägare: GitHub-admin
-- **Beställning:** lös konto-/spending-limit, kör om workflow, sätt de sex `build-test`-kontexterna som
-  required checks på `main`.
-- **Acceptans:** en körning på `main` har icke-tomma steg och är 6/6 grön; required checks blockerar merge.
+#### A-4 · Kör hosted CI på vald befintlig self-hosted runner (CI-001, BL-014/BL-003) — **IN PROGRESS / EXTERNAL**
+- **Humanens val (2026-10-11):** använd befintliga, isolerade/ephemeral labels `self-hosted, linux, x64` i stället för att lösa GitHub-billing.
+- `.github/workflows/ci.yml` är uppdaterat till labels. Runner-listning via GitHub API gav 403 i den här integrationen; faktisk tillgänglighet måste verifieras med en workflow-run.
+- **Acceptans:** en körning på `main` kör alla steg och blir 6/6 grön; därefter kan en GitHub-admin konfigurera required checks.
 
-#### A-5 · Leveransgaranti för påminnelser (PROD-001) — **M** — ägare: Human/drift + agent
-- **Beställning:** välj mellan (a) extern schemaläggare som anropar `POST /v1/reminders/dispatch`
-  `{"dryRun":false}` med `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=1`, eller (b) en worker i processen.
-  (a) kräver **ingen** ny kod och är rekommenderad första version.
-- **Acceptans:** en missad körning återupptas utan dubbletter (idempotensen finns redan i `dispatchLog`);
-  misslyckade utskick syns i loggen; dead-letter-hantering definierad.
+#### A-5 · Livepåminnelser/dispatch (PROD-001) — **DEFERRED per HD-014**
+- Skarpa utskick och scheduler/worker är inte godkända. Behåll `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0`
+  tills en ny Human-beslut namnger receiver, allowlist, ägare och drift-/retry-kontrakt.
 
 ---
 
@@ -253,16 +250,17 @@ Detta är den kö en `fortsätt`-session ska plocka ur, i ordning.
 7. C-1 följdsteg: servera specen på /v1/openapi.json  KLAR 2026-09-28
 ```
 
-A-spåret startar **inte** förrän respektive beslut/infra-svar finns; C-spåret startar inte utan scope
-eller källblad. Det är inte brist på idéer — det är regeln i `AGENTS.md` att ingen agent hittar på
-bidragsfakta, identitetsmodell eller driftstopologi.
+A-1/A-2/A-5 förblir deferred enligt HD-014; A-3/A-4 får bara slutföras med värd-/runneråtkomst och
+verifierbar operatörskonfiguration. C-spåret kräver fortfarande scope eller källblad. Detta följer
+`AGENTS.md`: ingen agent hittar på bidragsfakta, identitetsmodell eller driftstopologi.
 
 ## 5. Vad planen medvetet *inte* innehåller
 
 - **Ingen omskrivning till ramverk/DB "för elegansens skull".** Modulen har noll runtime-dependencies,
   och det är en funktion: den kan installeras i en värd utan att dra in ett träd.
-- **Inget parallellt auth-system i modulen.** Identitet hör hemma i värden (HD-014, option B);
-  `capabilities.ts` + host-kontraktet är den reserverade kopplingspunkten.
+- **Inget parallellt auth-system i modulen.** HD-014 accepterar den delade API-nyckeln endast för
+  betrodda operatörer i standalone-läget. Multi-user/tenant kräver ett nytt Human-beslut; bygg inte
+  en egen identitetsplattform här. Host-kontraktet är avstängt tills dess.
 - **Ingen ny CI-pipeline.** `ci.yml` förbättras, den dupliceras inte.
 - **Ingen kosmetisk refaktorering** av kod som redan är testad och läsbar.
 
@@ -272,8 +270,8 @@ bidragsfakta, identitetsmodell eller driftstopologi.
 |---|---|
 | `TASKS.md` | Auktoritativt uppgiftsregister (states, ägare, PR-bevis) |
 | `BLOCKERS.md` | Öppna blockerare — i dag BL-003 och BL-014, båda externa |
-| `HUMAN-DECISIONS.md` | Beslut; HD-014 DECIDED med reservationer, HD-016/HD-017 DECIDED |
-| `docs/STATUS.md` | Sessionsloggar, senaste 2026-09-27 |
-| `docs/audit/19-RISK-REGISTER.md` | Riskidentifierare som denna plan refererar |
-| `docs/audit/20-IMPLEMENTATION-PLAN.md` | Fryst auditplan 2026-09-21 — ersatt som aktiv plan av detta dokument |
-| `docs/status/answers-needed-2026-09-18.md` | Frågorna som låser upp FAS A |
+| `HUMAN-DECISIONS.md` | Canonical Human decisions; HD-014 DECIDED standalone (2026-10-10), HD-016/HD-017 DECIDED |
+| `docs/STATUS.md` | Session/status log; newest entries at the top |
+| `docs/audit/19-RISK-REGISTER.md` | Risk identifiers referenced by this plan |
+| `docs/audit/20-IMPLEMENTATION-PLAN.md` | Frozen audit plan 2026-09-21 — superseded as the active plan by this document |
+| `docs/status/answers-needed-2026-09-18.md` | Historical answer sheet; current outcome is recorded in HD-014 and BLOCKERS.md |

@@ -1,7 +1,7 @@
 # Documentation status index — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-17
+> **Reviewed:** 2026-10-11
 
 Canonical index of every significant Markdown file in the repository. Use it to decide
 **which documents may be trusted as current instructions** before acting.
@@ -49,7 +49,7 @@ These five files are **derived registers**, not competing authorities:
 | [`decisions-required.md`](decisions-required.md) | UP TO DATE | Derived | open decisions + questions needing a Human call |
 | [`production-optimization-backlog.md`](production-optimization-backlog.md) | UP TO DATE | Derived | prioritised candidate work (promoted to `TASKS.md` when scheduled) |
 | [`technical-debt.md`](technical-debt.md) | UP TO DATE | Derived | meaningful debt that costs reliability/speed |
-| [`optimization-progress.md`](optimization-progress.md) | UP TO DATE | Derived | per-session progress report |
+| [`optimization-progress.md`](optimization-progress.md) | HISTORICAL SESSION REPORT | 2026-10-11 | archived queue snapshots; current state is in `docs/STATUS.md`/`BLOCKERS.md` |
 
 ## 3. Historical evidence — never current instructions
 
@@ -68,15 +68,15 @@ Canonical copies under [`../archive/completed/`](../archive/completed/); pointer
 
 | File | Status | Last reviewed | Action |
 |---|---|---|---|
-| [`../design/salesos-host-contract.v1.md`](../design/salesos-host-contract.v1.md) | UP TO DATE (decision pack) | 2026-09-17 | input to `HD-014`, now DECIDED (option B); describes modes A/B/C |
-| [`../design/salesos-host-adapter.v1.md`](../design/salesos-host-adapter.v1.md) | UP TO DATE (current contract) | 2026-09-17 | implemented in T-051 behind default-OFF flags; no live wiring |
-| [`../deployment/public-host-grants-salesos-se.v1.md`](../deployment/public-host-grants-salesos-se.v1.md) | UP TO DATE (deployment runbook) | 2026-09-18 | T-052: required env, proxy contract and verification checklist for `grants.salesos.se`; infra-side DNS/TLS/proxy explicitly not done here. |
+| [`../design/salesos-host-contract.v1.md`](../design/salesos-host-contract.v1.md) | HISTORICAL (decision pack) | 2026-10-11 | options retained for history; HD-014 selected standalone and no live integration |
+| [`../design/salesos-host-adapter.v1.md`](../design/salesos-host-adapter.v1.md) | UP TO DATE (dormant contract) | 2026-10-11 | T-051 adapter exists behind default-OFF flags; HD-014 keeps it disabled |
+| [`../deployment/public-host-grants-salesos-se.v1.md`](../deployment/public-host-grants-salesos-se.v1.md) | UP TO DATE (code-side runbook) | 2026-10-11 | Standalone model; DNS/TLS/proxy, backup/restore and monitoring remain operator work and are not verified here. |
 | [`../integration/T-054.md`](../integration/T-054.md) | UP TO DATE (integration artifact) | 2026-09-18 | T-054: the style-policy cleanup — utilities + width buckets, `style-src` without `'unsafe-inline'`, 6 tests + 7 mutation checks, and the two rendering changes it documents. |
 | [`../integration/T-053.md`](../integration/T-053.md) | UP TO DATE (integration artifact) | 2026-09-18 | T-053: why the console was unusable on a key-protected deployment, the key/storage model, 10 tests + 6 mutation checks + an end-to-end probe of the real console against a real server. |
 | [`../integration/T-052.md`](../integration/T-052.md) | UP TO DATE (integration artifact) | 2026-09-18 | T-052: response policy, public-origin config, the measured malformed-`Host` crash and its fix, 12 tests + 7 mutation checks + live probes. |
 | [`../integration/T-051.md`](../integration/T-051.md) | UP TO DATE (integration artifact) | 2026-09-17 | T-051 files/contracts/flags/tests/limitations/merge order |
-| [`../HD-014-status-v1.md`](../HD-014-status-v1.md) | UP TO DATE | 2026-09-17 | HD-014 DECIDED (B); implementation step 1 (flags + contract) shipped |
-| [`../HD-014-reservations-v1.md`](../HD-014-reservations-v1.md) | UP TO DATE | 2026-09-17 | flag mechanism now exists (T-051); migration reservation still unused |
+| [`../HD-014-status-v1.md`](../HD-014-status-v1.md) | UP TO DATE (canonical summary) | 2026-10-11 | HD-014 resolved for restricted standalone sidecar; no live integration or dispatch |
+| [`../HD-014-reservations-v1.md`](../HD-014-reservations-v1.md) | UP TO DATE (future integration guard) | 2026-10-11 | T-051 flags/adapter remain dormant; no DB migration or host wiring authorized |
 | [`../archive/completed/design/d11-sources-dk.md`](../archive/completed/design/d11-sources-dk.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded DK row; not a runtime source |
 | [`../archive/completed/design/d11-sources-no.md`](../archive/completed/design/d11-sources-no.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded NO rows |
 | [`../archive/completed/design/d11-sources-fi.md`](../archive/completed/design/d11-sources-fi.md) | HISTORICAL (source snapshot) | 2026-09-11 | evidence for the encoded FI rows |

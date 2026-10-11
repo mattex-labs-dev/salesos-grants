@@ -1,9 +1,10 @@
 # Decisions required — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-18
-> **Svarsläge:** allt som väntar på ett Human-svar är sammanställt i
-> [`answers-needed-2026-09-18.md`](answers-needed-2026-09-18.md) (rekommenderade svar + mall).
+> **Reviewed:** 2026-10-11
+> **Svarsläge:** HD-014 is closed for the current standalone scope. Human approved the existing
+> isolated/ephemeral CI runner labels `self-hosted, linux, x64`; a green hosted run and required-check
+> setup remain outstanding (BL-014/BL-003). The 2026-09-18 answer sheet is historical.
 
 Register of material questions that **cannot be resolved from repository evidence** and
 therefore need a Human (product/business/legal) call. Governance decisions keep their
@@ -21,43 +22,21 @@ continues in parallel.
 classification (loopback, RFC1918, link-local incl. metadata `169.254.169.254`, CGNAT, ULA,
 multicast, reserved/documentation/benchmarking ranges, and IPv4 embedded in IPv6) and its
 enforcement at subscription time and before every dispatch send, behind
-`SALESOS_GRANTS_WEBHOOK_IP_POLICY` (`off` default | `block-private`). Nothing changes for a
-deployment that does not set the variable, so the reserved question is unchanged: **whether to
-switch it on, and which internal hosts to name in `SALESOS_GRANTS_WEBHOOK_HOSTS`** — that is the
-host/deployment answer (see `INFRA-TARGET-HOST-VERIFY-001`, `HUMAN-DECISIONS.md` HD-014), still
-Human-owned. **Update 2026-09-18:** the Human named the target host — `grants.salesos.se` (HD-017) —
-so the operator decision now has its missing input: a public hostname reached through TLS means the
-internal-target case is real, and `block-private` is the recommended setting for that deployment
-(`docs/deployment/public-host-grants-salesos-se.v1.md` §3). Whether it is switched on, and which
-internal hosts belong in the allowlist, stays Human/operator-owned. **Update 2026-09-21:**
-T-057 closes the repository-side rebinding window for non-allowlisted guarded targets by pinning
-Node's connection to the checked address and refusing redirects; this does not decide egress policy,
-receiver ownership/signing or which internal hosts the operator intends to exempt.
+`SALESOS_GRANTS_WEBHOOK_IP_POLICY` (`off` default | `block-private`). For a public deployment the startup guard now requires `block-private`; the Human's 2026-10-10
+HD-014 outcome keeps live dispatch off, so no receiver or allowlist is approved. The operator must
+retain the strict policy when deploying; any future real receiver/allowlist requires a separate
+explicit approval. **Update 2026-09-21:** T-057 closes the repository-side rebinding window for
+guarded targets by pinning Node's connection to the checked address and refusing redirects; it does
+not select or configure a receiver.
 
-## D-01 — HD-014: SalesOS host/CRM contract — **DECIDED 2026-09-16 (option B)**
-*(canonical: `HUMAN-DECISIONS.md` HD-014; reservations: `../HD-014-reservations-v1.md`)*
+## D-01 — HD-014: SalesOS host/CRM contract — **CLOSED FOR CURRENT SCOPE (Human, 2026-10-10)**
+*(canonical: `HUMAN-DECISIONS.md` HD-014; status: `docs/HD-014-status-v1.md`)*
 
-- **Decision:** open, with the scope of the existing proposal (`docs/design/salesos-host-contract.v1.md`).
-- **Shipped since (T-051, 2026-09-17):** the reserved flag mechanism
-  (`SALESOS_GRANTS_HOST_ADAPTER_ENABLED` / `…RUNTIME_WRITES_ENABLED` / `…LIVE_DISPATCH_ENABLED`,
-  all OFF) and the contract-first stateless adapter boundary (`docs/design/salesos-host-adapter.v1.md`).
-- **Still open (not a question anymore, a sequence):** `INFRA-TARGET-HOST-VERIFY-001` must pass,
-  then a PR-approved review, before any live wiring. T-032/T-014 stay gated on that sequence.
-
-- **Why it matters:** it gates every live-integration feature and the security work
-  around them.
-- **Affected:** T-014 (host persistence/channel), T-032 (outbound webhook security),
-  T-018 (score calibration from real outcomes), T-016/T-017 (languages/AI autofill).
-- **Options:** (a) stay standalone with file runtime; (b) adapter behind explicit config;
-  (c) direct CRM/API integration.
-- **Recommended:** (b) — narrow adapter contract first, no secrets in repo, no live dispatch.
-- **Scope narrowed 2026-09-11 (T-044):** the idempotency half of T-032 shipped without any host
-  assumption. Only DNS-resolved IP/metadata-range blocking still waits on this decision.
-- **Risks:** (a) caps the product at demo value; (c) needs authz/tenant/retention answers
-  first and is the highest-risk option.
-- **Can work continue?** Yes — and it did: T-051 delivered the contract half. The remaining work is
-  host-side verification, not module code. **Status: DECIDED; implementation step 1 shipped; live
-  wiring still gated on the host verification.**
+- **Decision:** keep the restricted standalone sidecar, local JSON state on a persistent volume, and shared API key for trusted operators. No SalesOS/CRM writes, per-user identity/RBAC, tenant isolation or live webhook dispatch under the selected scope.
+- **Operational boundary:** loopback behind the TLS-terminating proxy; keep host-adapter/live-dispatch flags OFF; public deployment still requires the fail-closed API key, HTTPS/same-origin CORS and `block-private` checks. Treat runtime data as sensitive and arrange operator-owned off-host backups.
+- **History:** the 2026-09-16 option-B note was inconsistent with the canonical OPEN entry and is superseded by the explicit 2026-10-10 Human outcome.
+- **Effect:** T-014 is deferred; T-032 real-send deployment is deferred while dispatch is disabled. T-051's adapter remains dormant. A future identity/CRM/DB flow requires a new Human decision and a versioned data contract.
+- **Can work continue?** Yes for the existing standalone scope. Real host/CRM wiring is not a remaining task in that scope; DNS/TLS/proxy/backup/monitoring and hosted CI are separate external operations.
 
 ## D-02 — HD-016: policy for expired catalog rows — **DECIDED 2026-09-11** *(canonical: `HUMAN-DECISIONS.md` HD-016)*
 
@@ -80,30 +59,15 @@ receiver ownership/signing or which internal hosts the operator intends to exemp
   report stays informational (no CI gate); 90-day threshold; Human remains the fact gate per row.
 - **Can work continue?** Yes. **Status: CLOSED.**
 
-## D-03 — Outbound webhook host policy (SSRF) — **partially resolved 2026-09-11** *(part of T-032)*
+## D-03 — Outbound webhook host policy (SSRF) — code complete, live dispatch deferred
 
-- **Why it matters:** `POST /v1/webhooks` accepts any URL and `fireDispatch()` will POST
-  to it. Without a host policy a webhook can target internal services or cloud metadata
-  endpoints from inside the deployment.
-- **Affected:** `/v1/webhooks`, `engine/dispatch.ts`, T-032.
-- **Already done (safe subset, 2026-09-11):** absolute `http(s)` scheme validation,
-  `thresholdDays` 1–365, 5 s per-attempt timeout, and an optional host allowlist
-  (`SALESOS_GRANTS_WEBHOOK_HOSTS`, comma-separated hostnames) enforced at subscription
-  time — unset keeps today's behaviour so nothing breaks silently.
-- **Remaining (needs the deployment answer):** DNS-resolved private/link-local/metadata IP
-  blocking, and dispatch idempotency (a dedup key per hook + deadline).
-- **Options:** (a) allowlist of configured hosts; (b) block private/link-local/metadata
-  IP ranges after DNS resolution; (c) leave unrestricted and require the operator to
-  configure network egress rules.
-- **Recommended:** (a) + (b) behind config, because a sidecar inside the host network is
-  exactly where SSRF hurts.
-- **Risks:** (b) can break legitimate internal targets unless an allowlist exists first;
-  T-057 pins non-allowlisted guarded sends and refuses redirects, but an operator
-  allowlist is intentionally trusted and still needs an egress/receiver contract.
-- **Human choice (2026-09-11):** implement the **config allowlist**; leave IP-range blocking
-  and idempotency until the deployment model is known.
-- **Can work continue?** Yes — dispatch is dry-run by default. **Status: allowlist shipped;
-  IP policy blocked on D-01.**
+- **Implemented:** URL validation, bounded retries/timeouts, dispatch idempotency, private/metadata
+  address classification, checked-address pinning and redirect refusal (T-032b/T-044/T-057).
+- **Current policy:** public startup requires `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`.
+  HD-014 keeps `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0`; therefore no receiver or host allowlist
+  is approved or required for the current standalone deployment.
+- **Future change:** enabling real sends requires a new Human decision naming the receiver,
+  allowlist and operational owner. Never weaken the classifier or add a bypass.
 
 ## D-04 — Brand/UI alignment of the agent console
 
@@ -113,11 +77,11 @@ receiver ownership/signing or which internal hosts the operator intends to exemp
   SalesOS platform components (AppShell, PermissionGate, …) that do not exist in this repo.
 - **Affected:** `web/`, `branding/`, future host embedding.
 - **Options:** (a) restyle the console to the brand tokens; (b) update the brand package to
-  the shipping console; (c) leave as-is until the host shell exists (HD-014).
+  the shipping console; (c) keep the standalone console as-is until a separate branding review.
 - **Recommended:** (c) then (a) — no point restyling a console that may be replaced by the
   host shell.
 - **Risks:** (a) is churn if the host shell lands; (b) freezes an accidental design.
-- **Can work continue?** Yes. **Status: OPEN, low urgency — no action while HD-014 is open.**
+- **Can work continue?** Yes. **Status: OPEN, low urgency — independent of the resolved HD-014 scope.**
 
 ## D-05 — Catalog freshness as a CI gate — **DECIDED 2026-09-11**
 
@@ -141,4 +105,4 @@ receiver ownership/signing or which internal hosts the operator intends to exemp
 | Are closed calls still sold as actionable? | No, since T-038 (2026-09-11). |
 | Does the API validate `days`? | Yes, 400 on non-integer/out-of-range (2026-09-11). |
 | Is `web/` shipped in the npm package? | No (HD-002). |
-| Which decisions are still open in `HUMAN-DECISIONS.md`? | Only HD-014. |
+| Which decision in `HUMAN-DECISIONS.md` was open for the integration scope? | HD-014 is now DECIDED (2026-10-10): standalone sidecar; no live CRM integration or dispatch. |

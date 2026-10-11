@@ -1,38 +1,22 @@
-# HD-014 Reservations — DECIDED (B) — 2026-09-16
+# HD-014 reservations — standalone decision (2026-10-10)
 
-> Based on Lane Registry rules (migration reservation / feature flag activation) and design doc `salesos-host-contract.v1.md`.
+> Last reviewed 2026-10-11; canonical outcome: `HUMAN-DECISIONS.md` → HD-014.
 
-## Reserved (before any implementation)
-- Feature flags: `SALESOS_GRANTS_*_ENABLED` — OFF by default. **Created 2026-09-17 (T-051):**
-  `src/capabilities.ts` is now the single flag mechanism. Implemented names and defaults:
-  `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` (off), `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` (off),
-  `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED` (off). Parsing is strict (`1/true/yes` enable; empty,
-  `0/false/no` and unrecognised values stay off), a disabled path fails with
-  `CAPABILITY_DISABLED` + the exact variable name, and `/health` reports the effective state plus
-  any invalid value. New flags must be added here and in `docs/design/salesos-host-adapter.v1.md`
-  — do not invent a second mechanism.
-- Migration reservation: `RESERVE IF DB MIGRATION` — only if DB adapter (e.g., Postgres) is confirmed needed. No migrations created yet.
-- Host name (Human, 2026-09-18): **`grants.salesos.se`** (HD-017) — the name is known; the
-  infra-side verification below is not.
-- Runtime/host reservation: `INFRA-TARGET-HOST-VERIFY-001` must pass (target WSL2 host, gateway, systemd, providers, smoke) before any production runtime dependency.
-- Contract/branch reservation: All work on task branch (`arena/01a0a9fb-salesos-grants` or task-specific); no direct `main` merge; PR-approved review required.
+> **Status:** The Human selected the restricted standalone sidecar model. Canonical outcome: `HUMAN-DECISIONS.md` → HD-014; summary: `docs/HD-014-status-v1.md`.
+> The 2026-09-16 option-B integration note is superseded. No live host integration is authorized.
 
-## Not reserved / not started
-- No product domain code written (the adapter port is a boundary, not domain logic).
-- No database schema changes — the migration reservation is still unused.
-- No webhook target configured.
-- No provider/data/residency choices made.
-- No `data/grants/` modifications.
-- No live host wiring of any kind.
+## Active deployment boundary
 
-## Progress against the precondition sequence (updated 2026-09-17)
-1. `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) — **not done**, other lane.
-2. Reserve migrations/flags — **flags done (T-051)**; migration still reserved/unused.
-3. Contract-first adapter + tests — **done (T-051)**: `src/host/contract.ts`,
-   `src/host/adapter.ts`, `docs/design/salesos-host-adapter.v1.md`, 27 tests, live probe.
-4. PR-approved review, then any live wiring — **pending** (branch
-   `arena/01a0acb2-salesos-grants`, Human merge review).
+- Keep the JSON runtime on the persistent volume for one sidecar instance; the local store is not the SalesOS system of record. It may contain sensitive company/application information and needs operator-managed access control and backups.
+- Keep the shared `SALESOS_GRANTS_API_KEY` in the host secret store. It is a bearer secret for trusted operators, not user identity, RBAC or tenant isolation.
+- Keep `SALESOS_GRANTS_HOST_ADAPTER_ENABLED=0` and `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0`. Standalone local writes continue to be protected by the API key; `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED` gates writes only after host mode is enabled.
+- Bind the service to loopback behind the TLS-terminating proxy. Public exposure must retain the startup requirements: 32-byte-minimum API key, HTTPS public origin, exact same-origin CORS and `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`.
+- Do not configure a webhook allowlist or real receiver until a future Human decision explicitly authorizes live dispatch.
 
-## Control
-- Source of truth: repo-local docs (`STATUS.md`, `HD-014-status-v1.md`, this file) outrank matrix for implementation truth.
-- Dependency: `INFRA-TARGET-HOST-VERIFY-001` must complete before any live wiring.
+## Dormant future integration boundary
+
+The T-051 contract and `src/host/adapter.ts` remain implemented for possible future use. If the product later needs a SalesOS/CRM integration, obtain a new Human decision that names the data contract, identity ownership, persistence/migration and allowed data flow before enabling the host adapter. Do not infer these from the existing contract alone.
+
+## External work not completed here
+
+DNS, certificates, proxy/firewall, encrypted off-host backups, monitoring, deployment verification and GitHub Actions runner provisioning are external operator tasks. Their presence or success is not asserted by this document. Hosted CI remains tracked in `BLOCKERS.md` (BL-003/BL-014).

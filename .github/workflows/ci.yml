@@ -9,11 +9,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-test:
-    runs-on: ubuntu-latest
+    # Human-approved ephemeral/isolated Linux x64 self-hosted pool (2026-10-11).
+    # Uses no repository secrets; the workflow token is limited to read-only contents.
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 20
     strategy:
       fail-fast: false
+      max-parallel: 1 # Bound load on the isolated self-hosted pool.
       matrix:
         node-version: [20, 22]
         tz: [UTC, Europe/Stockholm, Pacific/Auckland]

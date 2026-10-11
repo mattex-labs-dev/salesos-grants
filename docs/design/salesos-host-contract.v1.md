@@ -1,7 +1,7 @@
 # SalesOS host/CRM contract v1 — decision pack (T-026)
 
-> **Documentation status:** UP TO DATE (current proposal)
-> **Reviewed:** 2026-09-11 — still the input to the open **HD-014**; no live wiring exists.
+> **Documentation status:** Historical decision pack (reviewed 2026-10-11)
+> **Superseded for current scope:** Human resolved HD-014 by choosing restricted standalone operation; no live wiring is authorized. The alternatives and questions below are retained as history/reference, not as current instructions.
 
 _Date: 2026-09-07_
 
@@ -161,10 +161,10 @@ Minimum event contract, if chosen later:
 | Agent FX conversion or unapproved grant fact edits | Violates the data protocol; grant amounts/deadlines/eligibility require source evidence and Human approval. |
 | Secrets in repo or runtime JSON | Violates AGENTS rule 6; credentials must be injected by deployment/secret manager. |
 
-## 7. Recommended default
+## 7. Historical recommendation (as of 2026-09-11)
 
-Until HD-014 is answered, keep the module **standalone and stateless from the SalesOS
-perspective**:
+This recommendation is retained as the record of the proposal; the current Human decision is in
+`HUMAN-DECISIONS.md` HD-014 and `docs/HD-014-status-v1.md`. For the chosen standalone scope:
 
 1. Use library mode or POST inline `company` objects for experiments.
 2. Treat `data/runtime/state.json` as local/demo state only.
@@ -177,9 +177,10 @@ If the Human wants a default future implementation path, choose **Option A** whe
 a Node-compatible backend and **Option B** only when a separate process boundary is required.
 Option C should wait for a named CRM/vendor and legal/data-processing confirmation.
 
-## 8. Human choices needed to close HD-014
+## 8. Historical questions (answered for the current scope by HD-014, 2026-10-10)
 
-A short answer can close HD-014 if it covers the following rows.
+The choices below are retained for audit/history. They are not pending questions for the chosen
+standalone model; any future integration needs a new explicit decision.
 
 | # | Decision | Recommended answer |
 |---|---|---|
@@ -194,10 +195,10 @@ A short answer can close HD-014 if it covers the following rows.
 | 9 | Data retention | Store only minimum derived snapshots needed for SalesOS tasks/reports; avoid raw private background material. |
 | 10 | First implementation task after decision | Split into a narrow adapter task with tests, not a broad CRM migration. |
 
-## 9. Proposed next task after HD-014
+## 9. Historical next-task proposal (T-051 has already implemented the adapter boundary)
 
-If HD-014 accepts the recommended answers, create a new implementation task rather than
-folding it into T-026:
+This proposal records the narrow first step that followed the earlier option-B note. The Human's
+2026-10-10 decision keeps that boundary dormant and does not authorize live integration.
 
 - **Title:** SalesOS host adapter boundary
 - **Scope:** add a small adapter interface and tests around stateless `CompanyProfile` input;

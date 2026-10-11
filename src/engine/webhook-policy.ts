@@ -190,16 +190,30 @@ function classifyGroups(groups: number[], address: string): AddressVerdict {
   }
   if (isZero(0, 6) && groups[6] === 0 && groups[7] === 0) return verdict(true, 'unspecified', 'unspecified ::');
   if (isZeroExceptLast(7) && groups[7] === 1) return verdict(true, 'loopback', 'loopback ::1');
+  if (isZero(0, 6)) return verdict(true, 'reserved', 'deprecated IPv4-compatible IPv6 address ::/96');
+  if (groups[0] === 0x64 && groups[1] === 0xff9b && groups[2] === 1) {
+    return verdict(true, 'reserved', 'local-use translation 64:ff9b:1::/48');
+  }
   if (groups[0] === 0x64 && groups[1] === 0xff9b && isZero(2, 6)) {
     return classifyNumber(parseIpv4(embeddedIpv4(6))!, `${address} (NAT64)`);
+  }
+  if (groups[0] === 0x2001 && groups[1] <= 0x01ff) {
+    return verdict(true, 'reserved', 'IETF protocol assignments 2001::/23');
   }
   if (groups[0] === 0x2002) {
     const inner = parseIpv4(embeddedIpv4(1))!;
     const innerVerdict = classifyNumber(inner, `${address} (6to4)`);
     if (innerVerdict.blocked) return innerVerdict;
   }
+  if (groups[0] === 0x0100 && groups[1] === 0 && groups[2] === 0 && groups[3] === 1) {
+    return verdict(true, 'reserved', 'dummy IPv6 prefix 100:0:0:1::/64');
+  }
   if (groups[0] === 0x0100 && isZero(1, 4)) return verdict(true, 'reserved', 'discard-only 100::/64');
   if (groups[0] === 0x2001 && groups[1] === 0x0db8) return verdict(true, 'documentation', 'documentation 2001:db8::/32');
+  if (groups[0] === 0x3fff && (groups[1] & 0xf000) === 0) {
+    return verdict(true, 'documentation', 'documentation 3fff::/20');
+  }
+  if (groups[0] === 0x5f00) return verdict(true, 'reserved', 'segment-routing identifiers 5f00::/16');
   if ((groups[0] & 0xfe00) === 0xfc00) {
     const isMetadata = groups[0] === 0xfd00 && groups[1] === 0x0ec2 && isZero(2, 7) && groups[7] === 0x0254;
     return isMetadata
