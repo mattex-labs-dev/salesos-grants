@@ -123,7 +123,7 @@ engine/ + application/ + data/grants/*.json
   brandvägg. Ingen route får sätta egna säkerhetshuvuden.
 - Utgående webhooks är en egen förtroendegräns (T-032b): `engine/webhook-policy.ts`
   klassar den uppslagna adressen (loopback, RFC1918, länk-lokal/molmetadata, CGNAT,
-  ULA, multicast, reserverat) och `SALESOS_GRANTS_WEBHOOK_HOSTS` är den uttryckliga
+  ULA, multicast, reserverat och särskilda IPv6-prefix enligt IANA-registret) och `SALESOS_GRANTS_WEBHOOK_HOSTS` är den uttryckliga
   undantagslistan. Policyn är av som standard; samma kontroll körs vid prenumeration
   och före varje utskick, och en nekad värd kontaktas aldrig.
 

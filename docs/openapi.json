@@ -343,7 +343,7 @@
             }
           }
         },
-        "description": "Route labels are collapsed after two path segments, so identifiers cannot leak into metrics.",
+        "description": "Labels use declared route templates, replacing path parameters with `*`; unknown routes and static assets are bucketed without echoing identifiers into logs or metrics.",
         "security": [
           {
             "apiKey": []
@@ -586,7 +586,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -775,7 +775,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -911,7 +911,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -1275,7 +1275,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Partial company profile; merged over the stored one.",
+          "description": "Partial profile merged over an existing company. `country` is required when this call creates the profile; omitted fields on an existing profile are preserved.",
           "content": {
             "application/json": {
               "schema": {
@@ -1379,7 +1379,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Partial company profile; merged over the stored one.",
+          "description": "Partial profile merged over an existing company. `country` is required when this call creates the profile; omitted fields on an existing profile are preserved.",
           "content": {
             "application/json": {
               "schema": {
@@ -1595,7 +1595,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -1815,7 +1815,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -2026,7 +2026,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -2237,7 +2237,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -2360,7 +2360,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -2565,7 +2565,7 @@
             }
           }
         },
-        "description": "Idempotent per company/grant: a second call updates the existing row and answers 200 instead of creating a duplicate.",
+        "description": "Idempotent per company/grant: a second call updates the existing row and answers 200 instead of creating a duplicate. When updating, omitted `status` and `lang` preserve their current values; a new row defaults to `identified` and the requested response language.",
         "requestBody": {
           "required": true,
           "description": "`companyId` and `grantId` are required; `status`, `notes`, `requestedSEK`, `checklist` and `lang` are optional.",
@@ -2590,7 +2590,7 @@
         "tags": [
           "pipeline"
         ],
-        "summary": "Update status, notes, requested amount or checklist of one pipeline row.",
+        "summary": "Update status, notes, requested amount, checklist or language of one pipeline row.",
         "responses": {
           "200": {
             "description": "Updated.",
@@ -2684,7 +2684,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Partial application record.",
+          "description": "Partial application record. `status`, `lang`, `notes`, `requestedSEK` and `checklist` are validated when supplied.",
           "content": {
             "application/json": {
               "schema": {
@@ -3181,7 +3181,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3373,7 +3373,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3486,7 +3486,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3599,7 +3599,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3719,7 +3719,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3846,7 +3846,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }
@@ -3946,7 +3946,7 @@
             "name": "now",
             "in": "query",
             "required": false,
-            "description": "ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.",
+            "description": "ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.",
             "schema": {
               "type": "string"
             }

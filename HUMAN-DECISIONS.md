@@ -1,13 +1,12 @@
 # HUMAN-DECISIONS.md — decisions reserved for the Human
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-18 — open: **HD-014** (persistence/CRM/credentials and live-dispatch
-> permission; the register still says OPEN here while `docs/HD-014-*.md` say DECIDED (B) — that
-> contradiction is the Human's to settle, see below). **HD-016 is DECIDED** (2026-09-11, all four
-> sub-questions). **HD-017 is DECIDED**: the target host is `grants.salesos.se`.
-> **Answer sheet for everything still needing a Human reply:
-> [`docs/status/answers-needed-2026-09-18.md`](docs/status/answers-needed-2026-09-18.md)** (with
-> recommended defaults and a copy-paste template). Working index: `docs/status/decisions-required.md`.
+> **Reviewed:** 2026-10-21 — HD-014 retains the restricted standalone deployment posture;
+> later Human clarification explicitly requires an OPTIONAL SalesOS module integration.
+> Standalone runtime writes and live dispatch remain separate, OFF-by-default decisions. **HD-016
+> is DECIDED** (2026-09-11). **HD-017 is DECIDED**: target host `grants.salesos.se`. The remaining
+> hosted-CI runner/billing issue is external and tracked in `BLOCKERS.md` (BL-003/BL-014). Historical
+> answer sheet: [`docs/status/answers-needed-2026-09-18.md`](docs/status/answers-needed-2026-09-18.md).
 
 Agents (Arena/OpenClaw) add questions here with a **recommended default** and the tasks they
 gate. Agents never act on the default until the Human has written an outcome. Answer inline
@@ -216,6 +215,19 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
 
 ## HD-014 — SalesOS host/CRM contract for live integration (T-014)
 
+- **Newer Human clarification (2026-10-21; supersedes the 2026-10-10 exclusion of integration):**
+  Grants must remain an independently usable product AND be optionally connectable/activatable
+  inside SalesOS. This is already implemented at the SalesOS boundary: the SalesOS-owned Grants
+  proxy, CRM integration and tenant/profile entitlement (grants, default disabled) call the
+  standalone Grants API via a versioned contract and an internal API key. The sidecar continues
+  to own the catalog, matcher and draft generation. Do NOT migrate or duplicate the engine,
+  add Grants-owned tenant/RBAC controls, or automatically sync the sidecar local JSON runtime
+  to the SalesOS database. SalesOS may record its own scoped CRM tasks, saved matches and outcomes
+  only when an explicitly entitled user invokes those actions. The T-051 in-process host adapter,
+  SALESOS_GRANTS_RUNTIME_WRITES_ENABLED and SALESOS_GRANTS_LIVE_DISPATCH_ENABLED stay OFF
+  unless individually approved. No blanket tenant activation or real outbound is authorized.
+  **Older October 10 standalone-only wording below is retained as historical context.**
+
 - **Gates:** T-014 and any future live SalesOS persistence/webhook/customer-data wiring. T-026 is a docs-only decision pack that may proceed before this is answered.
 - **Evidence:** HD-008 decided the current product remains standalone for now. PR #2 delivered local `data/runtime` persistence and local reminder/console features, but `TASKS.md` still lists the remaining T-014 scope as a channel to SalesOS data rather than file-based runtime storage. No host repository, CRM object model, auth boundary, retention policy or live webhook target is specified in this repo. T-026 prepared the decision pack at `docs/design/salesos-host-contract.v1.md`.
 - **Question:** What is the intended SalesOS integration contract?
@@ -225,17 +237,21 @@ Status values: `OPEN` · `DECIDED` · `DEFERRED`.
   4. Data boundary: which company/application fields may be stored or transmitted?
   5. Live dispatch: are non-dry-run webhooks allowed, and what retry/idempotency contract is required?
 - **Recommended default:** keep `salesos-grants` standalone; do not wire live SalesOS persistence or non-dry-run dispatch yet. First create a narrow adapter/contract document, then implement behind explicit config with no secrets committed.
-- **Status:** OPEN
-- **Outcome:** _(pending)_
-- **Log 2026-09-11 (Human, `keep_waiting`):** the Human chose to keep this blocked and spend the
-  effort on unblocked work instead of drafting an adapter spec. Nothing here reopens that choice.
-  Note for whoever answers it later: the P2 webhook item that used to sit behind this decision was
-  **two** questions, and the one that needed no host contract is already answered — dispatch
-  idempotency shipped in T-044 (`dispatchLog` keyed by hook + grant + closing date, failed sends
-  not recorded, `force` re-sends). What remains gated by HD-014 is therefore narrower than before:
-  DNS-resolved IP/metadata-range blocking for outbound webhooks, i.e. what "internal" means.
-  Question 5 (live dispatch: allowed? retry/idempotency contract) is now half-answered in code —
-  the idempotency half. The dispatch itself stays non-dry-run only on explicit operator call.
+- **Status:** DECIDED (2026-10-10)
+- **Outcome (Human, 2026-10-10):** Keep `salesos-grants` a restricted standalone sidecar. Continue
+  using its local JSON runtime on a persistent volume and the shared API key from the host secret
+  store for trusted operators. Do not add SalesOS/CRM writes, per-user authentication/RBAC, or
+  tenant isolation to this service. Keep `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0`; previews remain
+  available. Use loopback behind the TLS-terminating proxy for the planned `grants.salesos.se`
+  deployment. The host adapter remains dormant behind its default-OFF capability flag. This decision
+  authorizes only the single-sidecar/trusted-operator model; it does not claim multi-user or
+  multi-tenant production readiness.
+- **Effect:** T-014 (SalesOS persistence/channel integration) is deferred; no live integration or
+  migration is authorized. The runtime volume may contain sensitive company/application data and
+  must be protected/backed up as operator-managed state; it is not the SalesOS system of record.
+- **Historical log 2026-09-11 (Human, `keep_waiting`):** the Human previously chose to keep this
+  blocked and work on unblocked items. This 2026-10-10 outcome supersedes that wait and resolves the
+  standalone-vs-integration scope; it does not authorize a future CRM integration or live dispatch.
 
 ---
 
@@ -315,9 +331,9 @@ Pacific/Auckland.
 
 ## HD-017 — Target host for the public deployment (T-032/T-014 planning)
 
-- **Gates:** the deployment half of T-032/T-032b, the public-hosting work (T-052) and the
-  framing of any future host wiring. It does **not** gate the host adapter contract (T-051,
-  already shipped) and it does **not** answer HD-014 Q2–Q5.
+- **Gates:** the deployment half of T-032/T-032b and public-hosting work (T-052). At the time,
+  it did not settle HD-014's storage/integration questions; HD-014 was separately resolved on
+  2026-10-10 in favor of the standalone sidecar (see HD-014 below).
 - **Evidence:** Human answer 2026-09-18, verbatim: *"Target host är: grants.salesos.se"*.
   Until that answer the repository recorded the host as undefined
   (`docs/status/production-optimization-backlog.md`, `TASKS.md` queue, `INFRA-TARGET-HOST-VERIFY-001`).
@@ -332,9 +348,10 @@ Pacific/Auckland.
   measured fix for a remote-triggerable crash on a malformed `Host` header that the public
   hostname would otherwise have exposed. Deployment steps and the verification checklist live in
   `docs/deployment/public-host-grants-salesos-se.v1.md`.
-- **Still open (not decided by this):** which proxy product/host, persistence/CRM/credentials
-  (HD-014 Q2–Q4), live-dispatch permission (HD-014 Q5), and the agent-infra verification
-  `INFRA-TARGET-HOST-VERIFY-001` itself.
+- **Still external:** which proxy product/host and the agent-infra verification
+  `INFRA-TARGET-HOST-VERIFY-001` itself (DNS, certificate, reverse proxy, firewall, backups and
+  monitoring). HD-014's persistence/integration and live-dispatch questions were subsequently
+  resolved by the 2026-10-10 standalone decision; no CRM writes or real sends are authorized.
 
 ---
 ## HD-016 — Policy for expired catalog rows and catalog-freshness gating (T-039)
@@ -399,7 +416,8 @@ Pacific/Auckland.
 | HD-006 | 2026-09-06 | Delete `scripts/publish-github.sh` |
 | HD-007 | 2026-09-06 | Internal sidecar API: 400/401/413, optional key, CORS env, loopback default |
 | HD-008 | 2026-09-06 | Standalone API/console/CLI for now; SalesOS host code/CRM contract still unknown |
+| HD-014 | 2026-10-10 | Restricted standalone sidecar; shared operator key + persistent local volume; no CRM writes, per-user auth or live dispatch |
 | HD-012 | 2026-09-07 | Nordic catalog full-model path: keep `2026.json`, add country files later, no note-only/FX shortcuts, no EU duplicates, first shortlist DK/NO/FI after model prereqs |
-| HD-017 | 2026-09-18 | Target host for the public deployment = `grants.salesos.se` (Human, verbatim). TLS terminates in front of the process; infra-side DNS/cert/proxy work remains agent-infra's lane (`INFRA-TARGET-HOST-VERIFY-001`, partly answered). Code-side consequences: T-052. Does **not** decide HD-014 Q2–Q5. |
+| HD-017 | 2026-09-18 | Target host = `grants.salesos.se`, TLS terminates in front; T-052 implemented code-side controls. DNS/cert/proxy/infra verification remains external. HD-014 was separately resolved as standalone on 2026-10-10. |
 | HD-015 | 2026-09-08 | Second Nordic batch approved: NO IPN + FI Business Finland R&D encoded; regional FI deferred (English region tokens when done); Eurostars IFD Danish-cap note on existing row; DK fail-closed |
 | HD-013 | 2026-09-07 | Catalog expansion default approved: implement Vinnova Test/demo SMF 2026 + Energimyndigheten CETPartnership 2026 only |

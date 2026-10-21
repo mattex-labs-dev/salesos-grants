@@ -1,10 +1,18 @@
 # Serving the console on `grants.salesos.se` — deployment runbook (v1, 2026-09-18)
 
-> **Status:** UP TO DATE for the *code* side. The host name is a Human answer
-> (2026-09-18, recorded as **HD-017**). DNS, TLS and the reverse proxy itself are
-> **not** done and are not in this repository's lane.
-> **Related:** `docs/integration/T-052.md` (the code change and its evidence),
-> `docs/design/salesos-host-contract.v1.md` (HD-014 scope), `HUMAN-DECISIONS.md` HD-014/HD-017.
+> **Status:** code-side runbook for the intended single-sidecar deployment. The host name is a
+> Human answer (HD-017); the restricted standalone model is the Human decision in HD-014
+> (2026-10-10). DNS, TLS, proxy, backup and monitoring setup have **not** been verified here and
+> remain operator/infra work.
+> **Related:** `docs/integration/T-052.md`, `docs/HD-014-status-v1.md`, and `HUMAN-DECISIONS.md` HD-014/HD-017.
+
+**Update 2026-10-21:** The Human confirmed Grants as a standalone product that can also be
+enabled per tenant/profile through the already implemented SalesOS Grants proxy.
+The public console remains a restricted trusted-operator surface, while the SalesOS
+integration uses its own JWT, tenant entitlement and internal x-api-key bridge.
+No default-on tenant module, host-adapter activation or live outbound is implied.
+HEL1 PropertyX already owns port 3100; the existing grants.service.example
+selects loopback port 3201. Configure GRANTS_SIDECAR_URL explicitly on HEL1.
 
 ## 1. What the answer settles — and what it does not
 
@@ -12,8 +20,8 @@
 |---|---|
 | The service is reached by a **public hostname**, not by an internal-only sidecar address. | Who creates the DNS record, the certificate and the proxy (agent-infra lane). |
 | TLS is terminated **in front of** this process (a public hostname without TLS is not a plan). | Which proxy product, which host, which port mapping. |
-| The console is the public surface: `/` and `/v1/*` share one origin. | Whether `salesos-grants` writes to a SalesOS DB/CRM, and with which credentials (HD-014 Q2/Q3/Q4). |
-| The process must assume its `Host`/proxy headers come from untrusted clients. | Whether non-dry-run webhook dispatch is allowed in production (HD-014 Q5). |
+| The console is the public surface: `/` and `/v1/*` share one origin. | How the operator limits access to trusted key-holders, and who owns backup/restore and monitoring. |
+| The process must assume its `Host`/proxy headers come from untrusted clients. | SalesOS/CRM writes and non-dry-run dispatch are explicitly **out of scope** under HD-014 (2026-10-10); changing either requires a new Human decision. |
 
 `INFRA-TARGET-HOST-VERIFY-001` is therefore **partly answered**: the name exists, the
 verification of DNS/TLS/proxy/runners does not. Nothing in this runbook was executed
@@ -41,13 +49,16 @@ SALESOS_GRANTS_HOST=127.0.0.1
 SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se
 SALESOS_GRANTS_CORS_ORIGIN=https://grants.salesos.se
 SALESOS_GRANTS_API_KEY=<random 32+ bytes, from the host secret store>
+# Structured request-log paths are route templates; identifiers are omitted.
 SALESOS_GRANTS_REQUEST_LOG=1
 # Webhook hardening, now that this process is reachable publicly:
 SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private
-SALESOS_GRANTS_WEBHOOK_HOSTS=<the internal receiver, if any>
-# Host integration remains OFF until it is reviewed; live dispatch stays OFF in EVERY mode
-# until an intended receiver/approval path is reviewed:
-# SALESOS_GRANTS_HOST_ADAPTER_ENABLED / _RUNTIME_WRITES_ENABLED / _LIVE_DISPATCH_ENABLED unset
+# Do not configure an allowlist or receiver while real dispatch is disabled.
+# Host integration and live dispatch stay OFF under HD-014:
+SALESOS_GRANTS_HOST_ADAPTER_ENABLED=0
+SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=0
+SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0
+# RUNTIME_WRITES only gates local routes in host mode; standalone writes still require the API key.
 ```
 
 `SALESOS_GRANTS_API_KEY` is **required**, not optional, for this deployment: `/` and
@@ -56,22 +67,24 @@ unauthenticated (unset ⇒ no check at all, HD-007). Without it, anyone who reac
 `https://grants.salesos.se/v1/companies` can write to the runtime store.
 
 **T-056 enforces this configuration at process startup.** A declared public origin or
-non-loopback bind will not start unless the API key exists, the public origin is HTTPS,
-`SALESOS_GRANTS_CORS_ORIGIN` exactly equals it (not `*`), and
-`SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`. This is a deployment guard, not a replacement
+non-loopback bind will not start unless the API key contains at least 32 UTF-8 bytes, the
+public origin is HTTPS, `SALESOS_GRANTS_CORS_ORIGIN` exactly equals it (not `*`), and
+`SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`. Malformed explicit host, origin or CORS
+configuration is rejected instead of silently falling back. This is a deployment guard, not a replacement
 for identity/RBAC or a tenant boundary. A real reminder send also needs the separate explicit
 `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=1` capability in every mode; previews remain available.
 
 Since T-053 the console works with that key: it asks for it on first use (a key in
 `sessionStorage` by default, on the device only if the user ticks "remember"), sends it as an
 `x-api-key` header on every `/v1` call and never in a URL, and the report/calendar downloads fetch
-the file so the header follows. Distribute the key the same way you distribute the hostname, and
-remember it is a **shared deployment secret, not per-user login**: anyone holding it acts as the
-operator, and there is no per-person revocation. Per-user authentication is an open HD-014 item,
-not something this deployment invents.
+the file so the header follows. HD-014 explicitly accepts this **shared deployment secret for
+trusted operators**, not per-user login: anyone holding it acts as the operator, and there is no
+per-person audit or revocation. This is not approved for multi-user or multi-tenant access.
 
-The write routes are still the local demo store (`data/runtime/state.json`, gitignored).
-That is intentional and bounded by the T-051 host-mode guards; it is not customer data.
+The write routes persist locally to `data/runtime/state.json` on the named volume. That file may
+contain sensitive company/application information; it is not the SalesOS system of record. Restrict
+volume/backup access, keep the host adapter and real dispatch disabled, and establish and test an
+off-host backup before storing real operational data.
 
 ## 4. Proxy contract
 
@@ -111,10 +124,8 @@ process before T-052, the second is what keeps the sidecar an implementation det
    (loopback-only sidecar) has no data migration to undo; the runtime store is local and
    gitignored, and no grant data changed.
 
-## 7. Not covered here
+## 7. Explicitly out of scope / external
 
-- Persistence/channel/CRM wiring and credentials (HD-014 Q2–Q4) — separate task once the
-  Human answers it; the T-051 adapter contract is the entry point.
-- Non-dry-run webhook dispatch permission (HD-014 Q5).
-- The e-mail/notification channel and any customer-data flow.
-- Anything in the agent-infra lane: DNS, certificates, proxy product, firewall, monitoring.
+- SalesOS/CRM writes, per-user identity and tenant isolation are not part of the selected standalone model. Revisit only with a new Human decision and a versioned host/data contract.
+- Real webhook dispatch remains disabled; no receiver or allowlist is approved. Dry-run previews only.
+- DNS, certificates, proxy product/configuration, firewall, encrypted off-host backup/restore, monitoring and deployment smoke are operator/infra work and have not been verified from this repository.

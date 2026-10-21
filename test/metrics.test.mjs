@@ -3,17 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMetrics, percentile, routeLabel, RESERVOIR_SIZE, MAX_TRACKED_ROUTES } from '../lib/api/metrics.js';
 
-test('T-046: route labels collapse identifiers', () => {
+test('T-046: route labels use declared templates and bucket untrusted paths', () => {
   assert.equal(routeLabel('/v1/grants'), '/v1/grants');
   assert.equal(routeLabel('/v1/applications/app-secret-id'), '/v1/applications/*');
+  assert.equal(routeLabel('/v1/companies/customer@example.test'), '/v1/companies/*');
   assert.equal(routeLabel('/v1/orchestrate'), '/v1/orchestrate');
   assert.equal(routeLabel('/'), '/');
   assert.equal(routeLabel('/health'), '/health');
-  assert.equal(routeLabel('/assets/deep/nested/file.css'), '/assets/deep/*', 'the first two segments are kept, the rest collapses');
-  // A label must never be able to carry a customer id into metrics.
-  for (const label of ['/v1/applications/*', '/v1/companies/*']) {
-    assert.equal(label.includes('app-secret-id'), false);
-  }
+  assert.equal(routeLabel('/assets/deep/nested/file.css'), '/assets/*', 'asset paths share a safe bucket');
+  assert.equal(routeLabel('/v1/customer@example.test'), '/v1/*', 'unknown API routes never echo their path segment');
+  assert.equal(routeLabel('/private/customer@example.test'), '*', 'unknown paths do not carry arbitrary identifiers');
+  assert.equal(routeLabel('/v1/grants?companyId=customer@example.test'), '/v1/grants', 'query values are never part of a label');
 });
 
 test('T-046: percentiles are taken from the sample set', () => {

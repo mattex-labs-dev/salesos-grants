@@ -360,6 +360,11 @@ async function withTempRuntime(fn) {
 test('T-040: PUT /v1/companies rejects mistyped key figures instead of storing them', async () => {
   await withTempRuntime(async () => {
     await withEphemeralServer({}, async (targetPort) => {
+      const missingCountry = await put('/v1/companies/t040-new', { name: 'T040 new' }, targetPort);
+      assert.equal(missingCountry.status, 400, 'country is mandatory for a newly created profile');
+      assert.match(JSON.parse(missingCountry.body).error, /country is required when creating/);
+      assert.equal((await get('/v1/companies/t040-new', targetPort)).status, 404, 'failed creation leaves no partial row');
+
       const bad = await put('/v1/companies/t040-co', { name: 'T040', country: 'SE', employees: '8' }, targetPort);
       assert.equal(bad.status, 400, JSON.stringify(bad.body));
       assert.match(JSON.parse(bad.body).error, /employees must be a finite number/);
@@ -374,6 +379,11 @@ test('T-040: PUT /v1/companies rejects mistyped key figures instead of storing t
       assert.equal(ok.status, 200);
       const stored = await get('/v1/companies/t040-co', targetPort);
       assert.equal(JSON.parse(stored.body).employees, 8, 'valid figures persist');
+
+      const partial = await put('/v1/companies/t040-co', { region: 'Västra Götaland' }, targetPort);
+      assert.equal(partial.status, 200, 'partial update of an existing profile does not need country');
+      assert.equal(JSON.parse(partial.body).country, 'SE', 'the existing country is preserved');
+      assert.equal(JSON.parse(partial.body).employees, 8, 'omitted fields are preserved');
     });
   });
 });
@@ -397,11 +407,22 @@ test('T-040: the application pipeline upserts instead of duplicating, and delete
 
       const created = await post('/v1/applications', { companyId: 't040-co', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
       assert.equal(created.status, 201);
-      const id = JSON.parse(created.body).id;
+      const initial = JSON.parse(created.body);
+      assert.equal(initial.status, 'identified', 'new pipeline rows keep the default status');
+      const id = initial.id;
 
       const again = await post('/v1/applications', { companyId: 't040-co', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
       assert.equal(again.status, 200, 'same company x grant is an update, not a new row');
       assert.equal(JSON.parse(again.body).id, id);
+      assert.equal(JSON.parse(again.body).status, 'identified', 'an omitted status preserves the current value');
+
+      const explicitStatus = await post('/v1/applications', {
+        companyId: 't040-co',
+        grantId: 'vgr-digitaliseringscheck',
+        status: 'reviewing',
+      }, {}, targetPort);
+      assert.equal(explicitStatus.status, 200);
+      assert.equal(JSON.parse(explicitStatus.body).status, 'reviewing', 'an explicit status still updates the row');
 
       const list = JSON.parse((await get('/v1/applications?companyId=t040-co', targetPort)).body);
       assert.equal(list.length, 1, 'no duplicate pipeline row');
@@ -410,6 +431,15 @@ test('T-040: the application pipeline upserts instead of duplicating, and delete
       assert.equal(patched.status, 200);
       assert.equal(JSON.parse(patched.body).status, 'submitted');
       assert.ok(JSON.parse(patched.body).submittedAt, 'submitting stamps submittedAt');
+
+      const langPatch = await patch(`/v1/applications/${id}`, { lang: 'en' }, targetPort);
+      assert.equal(langPatch.status, 200);
+      assert.equal(JSON.parse(langPatch.body).lang, 'en', 'PATCH persists the validated lang field');
+
+      const idempotent = await post('/v1/applications', { companyId: 't040-co', grantId: 'vgr-digitaliseringscheck' }, {}, targetPort);
+      assert.equal(idempotent.status, 200);
+      assert.equal(JSON.parse(idempotent.body).status, 'submitted', 'omitting status preserves the progressed pipeline stage');
+      assert.equal(JSON.parse(idempotent.body).lang, 'en', 'omitting lang preserves the existing language');
 
       const unknownGrant = await post('/v1/applications', { companyId: 't040-co', grantId: 'nope' }, {}, targetPort);
       assert.equal(unknownGrant.status, 404);
@@ -511,6 +541,35 @@ test('T-041: every response carries a correlation id and a caller id is reused',
     assert.notEqual(hostile.headers['x-request-id'], 'bad id with spaces');
     assert.match(hostile.headers['x-request-id'], /^[A-Za-z0-9._-]{1,64}$/);
   });
+});
+
+test('T-041: request logs use route templates and omit identifiers', async () => {
+  const previous = process.env.SALESOS_GRANTS_REQUEST_LOG;
+  process.env.SALESOS_GRANTS_REQUEST_LOG = '1';
+  const lines = [];
+  const originalWrite = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...args) => {
+    const text = Buffer.isBuffer(chunk) ? chunk.toString() : String(chunk);
+    if (text.startsWith('{"level":')) {
+      lines.push(text);
+      return true;
+    }
+    return originalWrite(chunk, ...args);
+  };
+  try {
+    await withEphemeralServer({}, async (targetPort) => {
+      const response = await getWithHeaders('/v1/applications/customer-private-991', {}, targetPort);
+      assert.equal(response.status, 404);
+    });
+  } finally {
+    process.stdout.write = originalWrite;
+    if (previous === undefined) delete process.env.SALESOS_GRANTS_REQUEST_LOG;
+    else process.env.SALESOS_GRANTS_REQUEST_LOG = previous;
+  }
+  const logged = lines.map((line) => JSON.parse(line.trim()));
+  assert.equal(logged.length, 1);
+  assert.equal(logged[0].path, '/v1/applications/*');
+  assert.equal(JSON.stringify(logged).includes('customer-private-991'), false);
 });
 
 test('T-041: the error log line carries the correlation id', async () => {

@@ -8,10 +8,12 @@
  * the most recent samples per route, so memory use is constant no matter how
  * long the process runs.
  *
- * Route labels never contain identifiers: `routeLabel()` collapses everything
- * after the second path segment, so a customer id in a URL cannot leak into
- * metrics.
+ * Route labels never contain identifiers: `routeLabel()` maps declared paths
+ * to templates and buckets unknown paths without echoing arbitrary segments,
+ * so a customer id in a URL cannot leak into logs or metrics.
  */
+
+import { ROUTES } from './routes';
 
 /** Samples kept per route. Higher = more accurate percentiles, more memory. */
 export const RESERVOIR_SIZE = 200;
@@ -53,17 +55,31 @@ interface RouteState {
   samples: number[];
 }
 
+const ROUTE_TEMPLATES = [...new Set(ROUTES.map((route) => route.path))].map((route) =>
+  route.split('/').filter(Boolean),
+);
+const STATIC_ROOT_PATHS = new Set(['/', '/app', '/console', '/index.html', '/app.js', '/styles.css']);
+
 /**
- * `/v1/applications/app-123` -> `/v1/applications/*`, `/v1/grants` -> `/v1/grants`,
- * `/some/deep/path` -> `/some/*`. Bounded cardinality, no identifiers in labels.
+ * Map a request path to its declared route template, replacing parameters with
+ * `*`. Unknown paths are bucketed without echoing arbitrary segments, and
+ * static assets share one label, so identifiers cannot enter logs or metrics.
  */
 export function routeLabel(pathname: string): string {
-  const segments = pathname.split('/').filter(Boolean);
-  if (segments.length <= 1) return `/${segments[0] ?? ''}`;
-  if (segments.length === 2) return `/${segments[0]}/${segments[1]}`;
-  // Keep the first two segments so `/v1/*` routes stay distinguishable, and
-  // collapse the rest — which is exactly where ids live.
-  return `/${segments[0]}/${segments[1]}/*`;
+  const pathOnly = pathname.split('?')[0] || '/';
+  const segments = pathOnly.split('/').filter(Boolean);
+  const template = ROUTE_TEMPLATES.find((candidate) =>
+    candidate.length === segments.length && candidate.every((segment, index) =>
+      /^\{[^{}]+\}$/.test(segment) || segment === segments[index],
+    ),
+  );
+  if (template) {
+    return `/${template.map((segment) => /^\{[^{}]+\}$/.test(segment) ? '*' : segment).join('/')}`;
+  }
+  if (STATIC_ROOT_PATHS.has(pathOnly)) return pathOnly;
+  if (pathOnly === '/v1' || pathOnly.startsWith('/v1/')) return '/v1/*';
+  if (pathOnly === '/assets' || pathOnly.startsWith('/assets/')) return '/assets/*';
+  return '*';
 }
 
 export function percentile(sorted: number[], fraction: number): number {

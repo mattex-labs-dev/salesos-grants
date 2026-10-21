@@ -1,7 +1,7 @@
 # Technical debt — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-17
+> **Reviewed:** 2026-10-11
 
 Only debt that **creates bugs, slows development, reduces reliability or increases risk**
 is recorded. Cosmetic debt is not listed; it loses to product value by definition.
@@ -21,14 +21,8 @@ is recorded. Cosmetic debt is not listed; it loses to product value by definitio
 - **What:** profiles, applications and webhooks live in a locked JSON file
   (`src/persist.ts`), which is explicitly **not** the SalesOS/CRM system of record.
 - **Cost:** no multi-instance deployment, no querying, no audit trail beyond a single `.bak`.
-- **Why accepted:** deliberate — a file store keeps the module dependency-free, and HD-014 option B
-  keeps SalesOS as the system of record.
-- **Updated 2026-09-17 (T-051):** HD-014 is DECIDED, and the host-facing path no longer goes
-  through this file at all — `src/host/adapter.ts` is stateless and takes host-owned rows, so the
-  risk of the file store leaking into an integration is now bounded by the host-mode guards
-  (`SALESOS_GRANTS_RUNTIME_WRITES_ENABLED`, default OFF) rather than by convention. The store
-  itself is unchanged and still demo-only; replacing it remains a host-side decision, not a task in
-  this repository.
+- **Why accepted (Human, 2026-10-10):** HD-014 chose a restricted, standalone, single-sidecar deployment with the existing JSON store on a persistent volume. No DB/CRM integration is in scope. This is not a multi-instance store and has no off-host backup by itself.
+- **Boundary:** `src/host/adapter.ts` remains stateless and dormant behind `SALESOS_GRANTS_HOST_ADAPTER_ENABLED` (default OFF). Host-mode guards (`SALESOS_GRANTS_RUNTIME_WRITES_ENABLED`) apply only when host mode is enabled; in standalone mode, writes are allowed to a caller with the shared API key. Treat runtime files as sensitive and require operator-managed, tested off-host backups before storing real operational data.
 
 ## 3. Catalog reload without a restart *(resolved — T-045, 2026-09-11)*
 
@@ -103,13 +97,13 @@ the two dynamic bars) and the directive is now `style-src 'self' https://fonts.g
 block or an inline event handler coming back fails the suite instead of silently breaking the console
 under the policy. Evidence: `docs/integration/T-054.md`.
 
-## T-053 debt — one shared deployment key, held by the browser (accepted, 2026-09-18)
+## T-053 debt — one shared deployment key, held by the browser (accepted for the selected scope)
 
-The console can now present `SALESOS_GRANTS_API_KEY`, which means the shared secret lives in the
-browser (tab storage by default, device storage with consent) for as long as the operator uses the
-console. The tradeoffs, stated rather than implied: the key is bearer-only (no per-user identity,
-no audit trail of *who* did a write, no revocation short of rotating it for everyone), and a
-compromised browser profile exposes it. The mitigations that exist: header-only transport (never a
-URL), same-origin `connect-src`, and a CSP with `script-src 'self'` and no inline/eval, so the XSS
-surface for stealing it is small. The honest fix is real authentication (per-user session, audit,
-revocation) — an HD-014/platform decision that this slice deliberately did not invent.
+The console can present `SALESOS_GRANTS_API_KEY`, which means the shared secret lives in the
+browser (tab storage by default, device storage with consent) while an operator uses the console.
+The key is bearer-only (no per-user identity, no audit trail of *who* did a write, no revocation
+short of rotating it for everyone), and a compromised browser profile exposes it. Mitigations:
+header-only transport (never a URL), same-origin `connect-src`, and a strict CSP. On 2026-10-10 the
+Human explicitly accepted this model for trusted operators on the standalone sidecar. It is not
+suitable for multi-user/tenant access; per-user auth requires a separate Human-approved platform
+change and is not an open item for the selected scope.

@@ -1,11 +1,11 @@
 # SalesOS host adapter contract v1 (T-051)
 
-> **Documentation status:** UP TO DATE (current contract)
-> **Reviewed:** 2026-09-17
-> **Status:** implemented, behind flags that default to OFF. No live host wiring exists.
+> **Documentation status:** UP TO DATE (dormant future integration contract)
+> **Reviewed:** 2026-10-11
+> **Status:** implemented behind default-OFF flags. HD-014 selected standalone operation; no live host wiring is authorized.
 
-_Input: `docs/design/salesos-host-contract.v1.md` (T-026 decision pack) and the
-HD-014 decision of 2026-09-16 (option B: open, with scope from that proposal)._
+_Input: `docs/design/salesos-host-contract.v1.md` (T-026 decision pack), T-051 implementation,
+and the current HD-014 decision (standalone, 2026-10-10). The earlier option-B decision note is superseded._
 
 ## 1. What this is
 
@@ -157,17 +157,12 @@ curl -s localhost:3000/v1/contract         # same descriptor over HTTP
 `--verify` exits non-zero on a failing check; with the adapter capability off it
 reports the adapter check as a **skip**, never a failure.
 
-## 7. What this contract does not decide
+## 7. Current scope and future decisions
 
-- Which host, CRM or database (HD-014 remains open for the live wiring).
-- Whether the sidecar is exposed beyond loopback (HD-007 policy stands).
-- DNS-resolved IP/metadata blocking for outbound webhooks: the **code is in place**
-  (T-032b, `src/engine/webhook-policy.ts`) behind
-  `SALESOS_GRANTS_WEBHOOK_IP_POLICY` — `off` by default, exactly as D-03 required.
-  What remains with the host/deployment decision is whether to switch it on and
-  which hosts to allow-list. T-057 pins non-allowlisted guarded connections to
-  the addresses just checked and refuses redirects; operator-allowlisted internal
-  hosts remain a deliberate exception (see `docs/integration/T-057.md`).
+- **Current decision (HD-014, 2026-10-10):** the product remains a restricted standalone sidecar. The adapter is dormant; do not enable it or add CRM/database writes under this decision.
+- A future integration would still need a new Human-approved host, identity, data, persistence and migration contract; this document alone is not authorization.
+- The public deployment may use the planned host `grants.salesos.se` only through the TLS-terminating proxy and loopback application bind (HD-007/HD-017); real DNS/proxy/firewall operation is not verified here.
+- DNS-resolved IP/metadata blocking is implemented in T-032b behind `SALESOS_GRANTS_WEBHOOK_IP_POLICY`; public startup requires `block-private`. T-057 pins guarded connections and refuses redirects. HD-014 keeps **live dispatch off**, so no receiver or allowlist is currently approved.
 - Data retention and residency: the host owns retention; the module stores nothing
   new in this lane.
 - Model/provider use: none. AI features remain blocked on their own decisions

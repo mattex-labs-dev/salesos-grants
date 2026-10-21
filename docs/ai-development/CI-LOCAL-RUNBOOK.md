@@ -1,21 +1,21 @@
 # CI-LOCAL-RUNBOOK — running the CI matrix without GitHub Actions
 
-_Status: active workaround documentation. Canonical blocker: BL-014 in `BLOCKERS.md`._
-_Last verified: 2026-09-10 (UTC), on `arena/01a08877-salesos-grants` @ `6d77c8e`._
+_Status: active local matrix evidence; canonical blocker: BL-014 in `BLOCKERS.md`._
+_Last local matrix verified: 2026-10-11; six jobs green (Node 20/22 × UTC/Europe-Stockholm/Pacific-Auckland), including the Node 22/UTC coverage step. Current workflow targets the Human-approved isolated `self-hosted, linux, x64` pool; the first hosted run is pending._
 
 ## 1. Why this exists
 
-GitHub Actions in this repository has failed at **job-launch level** since ~2026-09-06:
-every `build-test` matrix job dies after 2–4 seconds with `steps: []` and **no repository
-command ever runs**. That is recorded as **BL-014** (and **BL-003** for the required-check
-follow-up) and is delegated to a GitHub-admin-capable Human/agent. It is **not** a code
-failure — the same commands pass locally.
+GitHub-hosted Actions in this repository failed at **job-launch level**: every `build-test`
+job died with `steps: []` because the account billing/spending limit blocked hosted runners
+(see **BL-014**, plus **BL-003** for required checks). On 2026-10-11 the Human approved an
+isolated/ephemeral self-hosted pool with labels `self-hosted, linux, x64`; `.github/workflows/ci.yml`
+now uses those labels, but the first hosted run has not yet proven that pool is available. The
+failure is not a code-test failure — the same commands pass locally.
 
-Until Actions is repaired, the merge gate in `AGENTS.md` §5 ("build passes, tests pass under
-`TZ=UTC` and `TZ=Pacific/Auckland`") must still be provable. `scripts/ci-local.sh` provides
-that proof: it executes **exactly the steps of `.github/workflows/ci.yml`**
-(`install → build → test → CLI smoke`) for **every** matrix combination, and records
-machine-readable evidence that any agent or human can re-run and diff.
+Until the approved self-hosted runner completes a full workflow, the merge gate in `AGENTS.md`
+§5 ("build passes, tests pass under `TZ=UTC` and `TZ=Pacific/Auckland`") must still be provable
+locally. `scripts/ci-local.sh` executes the workflow's matrix commands for **every** Node/TZ
+combination and records machine-readable evidence that any agent or human can re-run and diff.
 
 ## 2. How any agent runs it
 
@@ -62,7 +62,7 @@ Local runs therefore **complement**, never replace, the required check on `main`
 
 | Requirement | Notes |
 |---|---|
-| `bash` ≥ 4 (uses `mapfile`) | Linux/macOS/WSL/Git-Bash. CI runner is `ubuntu-latest`, so this matches. |
+| `bash` ≥ 4 (uses `mapfile`) | Linux/macOS/WSL/Git-Bash. Hosted workflow now targets a Linux x64 self-hosted runner; its first hosted run will verify availability. |
 | `node` for the current major | Used directly; no download needed. |
 | `npm` (the one shipping with `node`) | Runs `npm ci`, `npm run build`, `npm test`. |
 | network or npx cache | Only when a Node major differs from the current one — the script resolves it with `npx -y node@<major>`. |

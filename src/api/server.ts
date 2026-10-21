@@ -288,7 +288,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         res.writeHead(204, cors);
         res.end();
         if (verbose) {
-          logLine(buildLogLine({ level: 'info', method, path: p, status: 204, durationMs: Date.now() - startedAt, message: requestId }));
+          logLine(buildLogLine({ level: 'info', method, path: metricRoute, status: 204, durationMs: Date.now() - startedAt, message: requestId }));
         }
         return;
       }
@@ -476,11 +476,16 @@ export function createServer(options: ServerOptions = {}): http.Server {
         // T-040: validate before persisting — a bad figure would otherwise be
         // stored and quietly turn every dependent rule into `unknown`.
         validateProfileShape({ ...body, id, name: body.name ?? id });
-        const merged = updateCompany(id, (current) => ({
-          ...(current ?? { id, name: body.name ?? id, country: body.country ?? 'SE' }),
-          ...body,
-          id,
-        }));
+        const merged = updateCompany(id, (current) => {
+          if (!current && (typeof body.country !== 'string' || body.country.trim() === '')) {
+            throw Object.assign(new Error('country is required when creating a company profile'), { status: 400 });
+          }
+          return {
+            ...(current ?? { id, name: body.name ?? id, country: body.country }),
+            ...body,
+            id,
+          };
+        });
         json(res, 200, merged);
         return;
       }
@@ -610,10 +615,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
           return;
         }
         const stamp = new Date().toISOString();
-        const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : 'identified') as PipelineStatus;
         const g = getGrant(grants, body.grantId)!;
         const co = getCompany(body.companyId);
         const mutation = upsertApplicationForGrant(body.companyId, body.grantId, (current) => {
+          const status = body.status ?? current?.status ?? 'identified';
           if (current) {
             return {
               ...current,
@@ -661,6 +666,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
             ...current,
             status,
             notes: body.notes ?? current.notes,
+            lang: bodyLang(body.lang, current.lang),
             requestedSEK: body.requestedSEK ?? current.requestedSEK,
             checklist: body.checklist ?? current.checklist,
             updatedAt: stamp,
@@ -811,7 +817,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
         if (file) {
           sendFile(res, file);
           if (verbose) {
-            logLine(buildLogLine({ level: 'info', method, path: p, status: 200, durationMs: Date.now() - startedAt, message: requestId }));
+            logLine(buildLogLine({ level: 'info', method, path: metricRoute, status: 200, durationMs: Date.now() - startedAt, message: requestId }));
           }
           return;
         }
@@ -819,7 +825,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
 
       json(res, 404, { error: 'not found', path: p });
       if (verbose) {
-        logLine(buildLogLine({ level: 'info', method, path: p, status: 404, durationMs: Date.now() - startedAt, message: requestId }));
+        logLine(buildLogLine({ level: 'info', method, path: metricRoute, status: 404, durationMs: Date.now() - startedAt, message: requestId }));
       }
     } catch (err) {
       const status = (err as { status?: number }).status ?? 500;
@@ -834,13 +840,13 @@ export function createServer(options: ServerOptions = {}): http.Server {
         logLine(buildLogLine({
           level: 'error',
           method,
-          path: p,
+          path: metricRoute,
           status,
           durationMs: Date.now() - startedAt,
           message: `${requestId} ${(err as Error).message}`,
         }));
       } else if (verbose) {
-        logLine(buildLogLine({ level: 'info', method, path: p, status, durationMs: Date.now() - startedAt, message: requestId }));
+        logLine(buildLogLine({ level: 'info', method, path: metricRoute, status, durationMs: Date.now() - startedAt, message: requestId }));
       }
       json(res, status, {
         error: (err as Error).message,
