@@ -1,14 +1,23 @@
 # Svarssedel — vad som behöver ett Human-svar (2026-09-18)
 
-> **Status:** UP TO DATE · **För:** Human (produkt/beslut) · **Från:** Arena, `arena/01a0acb2-salesos-grants`
-> **Kanoniska register:** [`../../HUMAN-DECISIONS.md`](../../HUMAN-DECISIONS.md) (`HD-NNN`) och
-> [`decisions-required.md`](decisions-required.md) (`D-NN`). Denna fil är bara en sammanställning —
-> inget här är beslutat förrän du har skrivit det, och inget får gissas.
+> **Status:** HISTORICAL — HD-014 resolved 2026-10-10; CI runner confirmed 2026-10-11 · **För:** Human (historical decision round)
+> **Kanoniska register:** [`../../HUMAN-DECISIONS.md`](../../HUMAN-DECISIONS.md) (`HD-NNN`) and
+> [`decisions-required.md`](decisions-required.md) (`D-NN`). This 2026-09-18 questionnaire is kept
+> for audit history; do not treat its unanswered rows as current instructions.
 
-Allt kodarbete som **inte** kräver ett svar är gjort: fem slices ligger på **PR #17**
-(T-051 host-adapterkontrakt, T-032b webhook-IP-policy, T-052 publik värd + krashfix, T-053 nyckel i
-konsolen, T-054 strikt stilpolicy). Den självständiga backloggen är tom. Det som återstår är dina
-svar, operatörens åtgärder och infra-lanen.
+Allt kodarbete som **inte** kräver ett svar var gjort när denna historiska sammanställning skrevs.
+
+## Human outcomes (2026-10-10 and 2026-10-11)
+
+- **HD-014 (decision 2026-10-10):** resolved as the restricted standalone sidecar: local persistent JSON volume; shared
+  secret for trusted operators; no CRM writes, per-user identity/tenant layer or live dispatch.
+  See the canonical outcome in `HUMAN-DECISIONS.md` and `docs/HD-014-status-v1.md`.
+- **Hosted CI:** Human approved an existing isolated/ephemeral runner with labels
+  `self-hosted, linux, x64`; `.github/workflows/ci.yml` now targets those labels. This session's
+  GitHub integration returns HTTP 403 for the runner-list endpoint, so actual availability still
+  needs a hosted workflow run; BL-014/BL-003 remain open until it passes.
+
+The unanswered rows below describe the 2026-09-18 state and are retained for traceability only.
 
 ---
 

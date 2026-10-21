@@ -1,7 +1,7 @@
 # Production optimization backlog — `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-17
+> **Reviewed:** 2026-10-11 — standalone scope and CI runner status reconciled.
 
 Every item below was **discovered by comparing documentation against the running code**,
 not invented. Priority uses the value model in the review brief: P0 security/data-loss,
@@ -48,7 +48,7 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
 | Webhook egress | **DONE / capability-gated** | Full URL validation, private/metadata-range policy, checked-address pinning, redirect refusal, dispatch serialization, durable idempotency rereads, and live-dispatch capability guard. |
 | Runtime resilience | **DONE** | Liveness/readiness split, strict catalog parse diagnostics, request/body/keep-alive limits, graceful shutdown, static streaming, and stale-console hydration guards. |
 | AI transport | **DONE / optional** | OpenCode requests now have bounded messages, provider URL validation, timeout, retry policy, and response-shape validation; no provider is enabled by default. |
-| Supply-chain gate | **DONE locally / hosted blocked** | `npm audit --audit-level=high` is now in CI and the local matrix; current production and full trees report zero vulnerabilities. Hosted jobs remain blocked by GitHub account billing before any step executes. |
+| Supply-chain gate | **DONE locally / hosted run pending** | `npm audit --audit-level=high` is in CI and the local matrix; current production and full trees report zero vulnerabilities. The prior GitHub-hosted path was billing-blocked; the workflow now targets the Human-approved isolated `self-hosted, linux, x64` pool. First hosted run remains unverified (BL-014). |
 | Deployment artifact | **DONE / not runtime-verified here** | Multi-stage non-root Dockerfile, runtime env example, liveness healthcheck, and persistent runtime volume guidance added; Docker is unavailable in this environment. |
 | Runtime file confidentiality | **DONE** | The runtime directory is created/tightened to `0700` and state/backup documents are written with `0600`, including existing persistent volumes; regression coverage verifies the mode boundary. |
 | Company-scoped outcome calibration | **DONE** | Match, compare and orchestration now filter local application outcomes by the requested `companyId` before learned score weights are applied; API and orchestration regressions prove no cross-company boost bleed. |
@@ -71,34 +71,38 @@ Status lifecycle: `DISCOVERED → VERIFIED → PRIORITIZED → IN PROGRESS → T
   No agent edits `data/grants/**` (AGENTS.md §3.4).
 - **Customer impact now:** low — T-038 already prevents the row from being recommended.
 
-### P2 — Host adapter contract: the remaining host-side questions (after T-051)
-- **Area:** INTEGRATION · **Status:** CONTRACT SHIPPED (T-051) / host verification pending
-- **Problem:** the contract now exists, and the *host* half is named (`grants.salesos.se`, HD-017,
-  2026-09-18 — implemented code-side in T-052), but *which* CRM or database it will talk to is still
-  undefined, and `INFRA-TARGET-HOST-VERIFY-001` (agent-infra) still has to confirm DNS/TLS/proxy/runners
-  for that host.
+### P2 — Host adapter contract: dormant under the current standalone scope
+- **Area:** INTEGRATION · **Status:** DEFERRED by HD-014 (2026-10-10); no active CRM/DB integration work
+- **Current scope:** the Human selected a restricted standalone sidecar. Do not connect a CRM, invent
+  a vendor/schema, or treat `INFRA-TARGET-HOST-VERIFY-001` as an integration prerequisite. The
+  separate public-host DNS/TLS/proxy/backup checklist remains operator-owned deployment work.
 - **Shipped (T-051, 2026-09-17):** flags (default OFF), typed contract v1 with digest and
   compatibility rule, stateless port, `GET /v1/contract`, host-mode guards, CLI verification.
-- **Remaining (not this repository's lane):** the infra-side host verification, then T-014
-  (persistence/channel) and the *deployment* half of T-032 — switching on the already-shipped IP
-  policy and naming internal hosts, see `docs/deployment/public-host-grants-salesos-se.v1.md` §3.
-  Do not invent a vendor or a schema before that.
+- **Reopen only with:** a new Human decision defining the host, identity/data boundary and persistence
+  contract; the adapter remains dormant in the meantime.
 
-### P1 — GitHub Actions produces no signal (BL-014 / BL-003)
-- **Area:** INFRASTRUCTURE · **Status:** BLOCKED (external, GitHub-admin capable Human/agent)
-- **Problem:** every `build-test` job fails in 2–5 s with zero steps executed (verified again
-  today on `main` run `34484262931` and on PR branches).
-- **Evidence:** `gh run list` (2026-09-11); all runs `completed/failure`, 3–8 s.
+### P1 — Hosted Actions signal and required checks (BL-014 / BL-003)
+- **Area:** INFRASTRUCTURE · **Status:** PENDING first run on the Human-approved runner; external admin
+  configuration still required for branch protection.
+- **History:** GitHub-hosted jobs failed before any step because of an account billing/spending-limit
+  annotation (run `37674536995`, 2026-10-07; `steps: []`). This was an infrastructure launch failure,
+  not a repository test failure.
+- **Current config:** `.github/workflows/ci.yml` targets the confirmed isolated/ephemeral labels
+  `self-hosted, linux, x64`. The runner inventory API returns 403 here, so availability is not
+  independently inspectable; the first hosted workflow run is the operational check.
 - **Value:** merge-time signal and required checks are the governance contract in `AGENTS.md` §5.
-- **Recommended action:** local matrix (`npm run ci:local`, PR #12) as interim evidence; the
-  runner/billing/quota check remains with a GitHub admin. **Not a code defect** — do not "fix"
-  the workflow content again.
+- **Next:** execute the workflow on the approved runner and verify all six matrix jobs green; then
+  have an authorized GitHub admin configure the required contexts. The local Node/TZ matrix is green
+  but does not prove hosted-runner availability.
 
-### P2 — Outbound webhook idempotency and IP policy (T-032 remainder)
-- **Area:** SECURITY / RELIABILITY · **Status:** IMPLEMENTED in the module / deployment policy still operator-owned
-- **Problem resolved:** repeated dispatches and DNS-rebinding/private-target risks were present in the earlier audit.
-- **Resolved (T-044/T-057, 2026-09-24):** `dispatchLog` idempotency, force-only resend, full URL validation, private/metadata-range blocking, checked-address pinning, redirect refusal, per-attempt timeout/retry, and a serialized read-preview-send-record path are implemented and tested. Public startup now requires `block-private`; local demo default remains `off` for compatibility.
-- **Remaining:** production operators must define the webhook allowlist/receiver and keep live dispatch capability-gated. A queue/worker and receiver authentication/signing still require the host/infrastructure decision; no internal target or receiver contract is invented here.
+### P2 — Outbound webhook idempotency and IP policy (T-032 code complete)
+- **Area:** SECURITY / RELIABILITY · **Status:** implemented and tested; real dispatch deferred by HD-014
+- **Resolved (T-044/T-057):** `dispatchLog` idempotency, force-only resend, full URL validation,
+  private/metadata-range blocking, checked-address pinning, redirect refusal, per-attempt timeout/retry,
+  and serialized read-preview-send-record path. Public startup requires `block-private`; local demo
+  default remains `off` for compatibility.
+- **Current scope:** `SALESOS_GRANTS_LIVE_DISPATCH_ENABLED=0`; no receiver, allowlist or queue is approved
+  or required. Enabling real sends requires a new Human decision defining the receiver and operations.
 
 ### P3 — Metrics and dependency health beyond the correlation id
 - **Area:** OBSERVABILITY · **Status:** RESOLVED for local/process scope; centralized export remains open · **Effort:** low-medium

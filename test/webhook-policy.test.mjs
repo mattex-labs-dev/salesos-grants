@@ -139,7 +139,14 @@ test('T-032b: IPv6 ranges, and IPv4 hidden inside an IPv6 literal, are blocked',
     'fe80::1%eth0': 'link-local',
     'ff02::1': 'multicast',
     '2001:db8::1': 'documentation',
+    '2001:1::1': 'reserved',
+    '2001:1ff::1': 'reserved',
+    '3fff:0fff::1': 'documentation',
+    '5f00::1': 'reserved',
+    '64:ff9b:1::c0a8:101': 'reserved',
     '100::1': 'reserved',
+    '100:0:0:1::1': 'reserved',
+    '::192.168.1.1': 'reserved',
     '::ffff:127.0.0.1': 'loopback',
     '::ffff:10.0.0.1': 'private',
     '::ffff:a9fe:a9fe': 'metadata',
@@ -152,7 +159,7 @@ test('T-032b: IPv6 ranges, and IPv4 hidden inside an IPv6 literal, are blocked',
     assert.equal(verdict.blocked, true, `${address} must be blocked`);
     assert.equal(verdict.category, category, `${address} category`);
   }
-  for (const address of ['2606:4700:4700::1111', '2001:4860:4860::8888', '::ffff:8.8.8.8', '2a00:1450:4001:80e::200e', '2002:0808:0808::']) {
+  for (const address of ['2606:4700:4700::1111', '2001:200::1', '2001:4860:4860::8888', '::ffff:8.8.8.8', '2a00:1450:4001:80e::200e', '2002:0808:0808::']) {
     assert.equal(classifyAddress(address).blocked, false, `${address} must stay reachable`);
   }
   assert.equal(isIpLiteral('8.8.8.8'), true);

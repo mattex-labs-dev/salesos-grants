@@ -23,9 +23,11 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as http from 'node:http';
+import { randomBytes } from 'node:crypto';
 import {
   DEFAULT_HSTS,
   createServer,
+  configuredPublicOrigin,
   normalisePublicHost,
   normalisePublicOrigin,
   resolveServerConfig,
@@ -44,6 +46,7 @@ const ENV_KEYS = [
   'SALESOS_GRANTS_HOST',
   'SALESOS_GRANTS_RUNTIME_DIR',
 ];
+const PUBLIC_TEST_KEY = randomBytes(32).toString('base64url');
 const ORIGINAL = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
 let tmpRoot;
 
@@ -171,7 +174,11 @@ test('T-056: a public bind or declared public origin fails closed until every re
   );
   delete process.env.SALESOS_GRANTS_HOST;
 
-  const options = { publicHost: 'grants.salesos.se', apiKey: 'public-test-key', corsOrigin: 'https://grants.salesos.se' };
+  const options = { publicHost: 'grants.salesos.se', apiKey: PUBLIC_TEST_KEY, corsOrigin: 'https://grants.salesos.se' };
+  assert.throws(
+    () => createServer({ ...options, apiKey: 'short-test-key' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /at least 32 UTF-8 bytes/.test(error.message),
+  );
   assert.throws(
     () => createServer(options),
     (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /WEBHOOK_IP_POLICY/.test(error.message),
@@ -183,7 +190,7 @@ test('T-056: a public bind or declared public origin fails closed until every re
     () => createServer({
       publicHost: 'grants.salesos.se',
       publicOrigin: 'https://localhost',
-      apiKey: 'public-test-key',
+      apiKey: PUBLIC_TEST_KEY,
       corsOrigin: 'https://localhost',
     }),
     (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /explicit HTTPS/.test(error.message),
@@ -192,7 +199,7 @@ test('T-056: a public bind or declared public origin fails closed until every re
 
   delete process.env.SALESOS_GRANTS_CORS_ORIGIN;
   assert.throws(
-    () => createServer({ publicHost: 'grants.salesos.se', apiKey: 'public-test-key' }),
+    () => createServer({ publicHost: 'grants.salesos.se', apiKey: PUBLIC_TEST_KEY }),
     (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /CORS_ORIGIN/.test(error.message),
   );
 });
@@ -202,7 +209,7 @@ test('T-052: a configured public host fixes the origin and turns HSTS on', async
   process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   await withServer({
     publicHost: 'grants.salesos.se',
-    apiKey: 'public-test-key',
+    apiKey: PUBLIC_TEST_KEY,
     corsOrigin: 'https://grants.salesos.se',
   }, async (port) => {
     const res = await get(port, '/health', { host: '10.0.0.7:3111' });
@@ -218,7 +225,7 @@ test('T-052: an explicit origin wins, and env/config are read the same way', asy
   clearEnv();
   process.env.SALESOS_GRANTS_PUBLIC_HOST = 'grants.salesos.se';
   process.env.SALESOS_GRANTS_PUBLIC_ORIGIN = 'https://grants.example.org';
-  process.env.SALESOS_GRANTS_API_KEY = 'public-test-key';
+  process.env.SALESOS_GRANTS_API_KEY = PUBLIC_TEST_KEY;
   process.env.SALESOS_GRANTS_CORS_ORIGIN = 'https://grants.example.org';
   process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   const cfg = resolveServerConfig();
@@ -240,7 +247,7 @@ test('T-052: an explicit origin wins, and env/config are read the same way', asy
   });
 });
 
-test('T-052: an unparseable host or origin is ignored, never written into a header', async () => {
+test('T-052: invalid public configuration fails closed and normalized origins are canonical', async () => {
   clearEnv();
   assert.equal(normalisePublicHost('evil.test; script-src *'), undefined);
   assert.equal(normalisePublicHost('grants.salesos.se/path'), 'grants.salesos.se');
@@ -251,19 +258,33 @@ test('T-052: an unparseable host or origin is ignored, never written into a head
   assert.equal(normalisePublicHost('a b'), undefined);
   assert.equal(normalisePublicOrigin('javascript:alert(1)'), undefined);
   assert.equal(normalisePublicOrigin('https://grants.salesos.se/'), 'https://grants.salesos.se');
+  assert.equal(normalisePublicOrigin('https://grants.salesos.se:443/'), 'https://grants.salesos.se');
   assert.equal(normalisePublicOrigin('http://grants.salesos.se'), 'http://grants.salesos.se');
+  assert.equal(
+    configuredPublicOrigin(resolveServerConfig({ publicHost: 'grants.salesos.se:443' })),
+    'https://grants.salesos.se',
+    'an explicit default port compares equal to the canonical origin',
+  );
 
-  // End to end: a hostile value cannot reach the response.
-  await withServer({ publicHost: 'evil.test; script-src *', publicOrigin: 'javascript:alert(1)' }, async (port) => {
-    const res = await get(port, '/', { host: 'grants.salesos.se', 'x-forwarded-proto': 'https' });
-    const csp = res.headers['content-security-policy'];
-    assert.ok(!csp.includes('evil.test'), csp);
-    assert.ok(!csp.includes('javascript:'), csp);
-    assert.equal(directives(csp)['script-src'], "'self'", 'the policy keeps its own script-src');
-    assert.ok(csp.includes('https://grants.salesos.se'), 'the request-derived origin is used instead');
-    const forwarded = await get(port, '/');
-    assert.equal(forwarded.headers['strict-transport-security'], undefined, 'no HSTS from an invalid origin');
-  });
+  assert.throws(
+    () => createServer({ publicHost: 'evil.test; script-src *' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /PUBLIC_HOST/.test(error.message),
+  );
+  process.env.SALESOS_GRANTS_PUBLIC_HOST = 'grants.salesos.se';
+  assert.throws(
+    () => createServer({ publicHost: '' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /PUBLIC_HOST/.test(error.message),
+    'an empty explicit option cannot silently override a declared environment host',
+  );
+  delete process.env.SALESOS_GRANTS_PUBLIC_HOST;
+  assert.throws(
+    () => createServer({ publicOrigin: 'javascript:alert(1)' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /PUBLIC_ORIGIN/.test(error.message),
+  );
+  assert.throws(
+    () => createServer({ corsOrigin: 'https://grants.salesos.se/path' }),
+    (error) => error?.code === 'PUBLIC_EXPOSURE_CONFIG_INVALID' && /CORS_ORIGIN/.test(error.message),
+  );
 });
 
 test('T-052: hostile request headers cannot inject policy text', async () => {
@@ -329,7 +350,7 @@ test('T-052: HSTS can be turned off, and follows the effective origin', async ()
   process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   await withServer({
     publicHost: 'grants.salesos.se',
-    apiKey: 'public-test-key',
+    apiKey: PUBLIC_TEST_KEY,
     corsOrigin: 'https://grants.salesos.se',
   }, async (port) => {
     const res = await get(port, '/health', { 'x-forwarded-proto': 'https' });
@@ -340,7 +361,7 @@ test('T-052: HSTS can be turned off, and follows the effective origin', async ()
   process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   await withServer({
     publicHost: 'grants.salesos.se',
-    apiKey: 'public-test-key',
+    apiKey: PUBLIC_TEST_KEY,
     corsOrigin: 'https://grants.salesos.se',
   }, async (port) => {
     const res = await get(port, '/health');
@@ -372,7 +393,7 @@ test('T-052: frame-ancestors is configurable and the legacy header follows it', 
 
 test('T-052: the policy is also on the 401 and 404 paths, and the API key still rules /v1', async () => {
   clearEnv();
-  process.env.SALESOS_GRANTS_API_KEY = 'test-secret-value';
+  process.env.SALESOS_GRANTS_API_KEY = PUBLIC_TEST_KEY;
   process.env.SALESOS_GRANTS_CORS_ORIGIN = 'https://grants.salesos.se';
   process.env.SALESOS_GRANTS_WEBHOOK_IP_POLICY = 'block-private';
   await withServer({ publicHost: 'grants.salesos.se' }, async (port) => {
@@ -383,7 +404,7 @@ test('T-052: the policy is also on the 401 and 404 paths, and the API key still 
 
     const missing = await get(port, '/v1/not-a-route');
     assert.equal(missing.status, 401, 'the key is checked before routing (unchanged)');
-    const withKey = await get(port, '/v1/not-a-route', { 'x-api-key': 'test-secret-value' });
+    const withKey = await get(port, '/v1/not-a-route', { 'x-api-key': PUBLIC_TEST_KEY });
     assert.equal(withKey.status, 404);
     assert.ok(withKey.headers['content-security-policy']);
   });

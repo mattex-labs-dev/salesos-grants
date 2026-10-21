@@ -1,13 +1,12 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-24 — **T-056/T-057/T-058/T-059/T-060/T-061/T-062/T-063 are DONE** on the direct Human continuation request:
-> public exposure now fails closed unless API key + HTTPS same-origin CORS + private-address webhook
-> blocking are explicit; real dispatch needs its explicit capability in every mode; guarded webhook
-> connects pin the checked DNS address and refuse redirects; stale remote-branch blocker records were
-> reconciled against GitHub; local runtime state now tightens directory/file permissions. Earlier
-> **T-051/T-032b/T-052/T-053/T-054/T-055** remain DONE; no other implementation task is READY
-> without a Human/infra dependency.
+> **Reviewed:** 2026-10-11 — prior hardening slices **T-051/T-032b/T-052/T-053/T-054/T-056–T-063 remain DONE**.
+> Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch are
+> deferred; no CRM, per-user auth or tenant integration is authorized. Human approved the existing
+> isolated/ephemeral runner labels `self-hosted, linux, x64`; `.github/workflows/ci.yml` now targets
+> them, but availability and a green hosted run remain unverified (BL-014/BL-003). The six-job local
+> Node/TZ matrix passes; no branch-protection change is claimed.
 
 > **Plan:** systemkarta, riskavstämning och fasplan ligger i [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md)
 > (uppdaterad 2026-09-27). Det här registret äger uppgiftstillstånd och bevis; planen äger ordning och motiv.
@@ -18,11 +17,21 @@ This is the **authoritative task registry**. The pre-reset detailed register is 
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
 for task selection.
 
-States: `BLOCKED` → `READY` → `IN_PROGRESS` → `REVIEW` → `DONE` (or `DROPPED`).
+States: `BLOCKED` → `READY` → `IN_PROGRESS` → `REVIEW` → `DONE`, or `DEFERRED`/`DROPPED` by an explicit Human decision.
 Do not start a task whose dependencies are not `DONE`, or whose `Blocked by` column references an
 open `BL-`/`HD-` item. BL-014 is a GitHub-admin/runner blocker, not a local-code stop signal; local
 work may continue, but merge confidence and required-check setup remain blocked until BL-014/BL-003
 are closed.
+
+## Current decision update — 2026-10-11
+
+- Human resolved HD-014: restricted standalone sidecar, local persistent JSON volume, shared API key
+  for trusted operators, no CRM write/per-user auth/tenant model, and real dispatch OFF. T-014 and
+  T-032 real-send deployment are **DEFERRED**; a new Human decision is required to reopen them.
+- Human approved existing self-hosted labels `self-hosted, linux, x64` and confirmed the runner
+  pool is isolated/ephemeral for PR code. The workflow now uses those labels; first hosted-run
+  availability/result remains to be verified. BL-014/BL-003 stay open. See `BLOCKERS.md` and T-025.
+- The dated snapshots below are historical; the current queue states in §3 and task details govern.
 
 ---
 
@@ -46,7 +55,7 @@ are closed.
    away unrelated user changes.
 2. Pick the highest-priority READY task in the active queue below; P0 before P1, numeric ID only
    breaks ties.
-3. Do **not** start T-014/T-016/T-017/T-018/T-032 while their blocker/decision is open.
+3. Do **not** start deferred T-014/T-032 without a new Human decision. T-016/T-017 remain blocked on product scope; T-018 still depends on T-014 and real outcomes.
 4. HD-012 and HD-015 are both DECIDED and their batches are encoded. Any **further** Nordic row
    (incl. regional FI) still requires a new sourced sheet + a new HD + Human facts review; HD-015
    Q3 pre-approved English canonical region tokens for the regional FI case only.
@@ -65,31 +74,29 @@ are closed.
 | 0 | **T-062** calibration parity across API, agents and CLI | **P2** | **DONE (2026-09-24)** | Direct continuation after feature-parity review; briefing, match, compare, orchestration and CLI surfaces now reuse one company-scoped outcome-calibration helper. Evidence: `src/engine/outcomes.ts`, `src/api/server.ts`, `src/agents.ts`, `src/cli.ts`. |
 | 0 | **T-063** CLI seed-company validation parity | **P2** | **DONE (2026-09-24)** | Direct continuation after seed-integrity review; host-contract verification now reuses `loadSeedCompanies()` instead of a second unvalidated file reader, so malformed/duplicate seed state cannot be silently skipped by the CLI. Evidence: `src/cli.ts`, `src/persist.ts`, and `test/cli.test.mjs`. |
 | 0 | **T-058** reconcile stale remote-branch blocker documentation | **P3** | **DONE (2026-09-21)** | Direct Human continuation request; `git ls-remote` and merged PR evidence show the two historical BL-018 refs are gone, so current blockers/docs were corrected without touching GitHub settings or branches. |
-| 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **MERGED (`8378017`) — awaiting Human answers** | Every open decision, operator action and admin item in one place with recommended defaults and a copy-paste template: `docs/status/answers-needed-2026-09-18.md`. The module-side backlog is empty; this is what unblocks the next slice. |
+| 0 | **T-055** Human answer sheet (decision round 2026-09-18) | **P1** | **MERGED (`8378017`) — historical** | Human answered HD-014 on 2026-10-10, then approved isolated/ephemeral labels `self-hosted, linux, x64` on 2026-10-11. Workflow updated; the first hosted run remains pending. The old sheet is retained at `docs/status/answers-needed-2026-09-18.md`. |
 | 0 | **T-054** drop `unsafe-inline` from the console's style policy | **P3** | **MERGED (`8378017`)** | The registered T-052/T-053 debt, now closed: styling moved to classes in `web/styles.css` (utilities + 21 width buckets for the two dynamic bars), `style-src 'self' https://fonts.googleapis.com`, and source invariants in `test/console-style-policy.test.mjs` so inline styling cannot creep back. Two documented rendering changes (`.boot` padding preserved; body font now the design font). Evidence: `docs/integration/T-054.md`. |
 | 0 | **T-053** console access key for a key-protected deployment | **P1** | **MERGED (`8378017`)** | The public deployment requires `SALESOS_GRANTS_API_KEY` (T-052 runbook §3), but the console sent no `x-api-key`: every `/v1/*` call 401ed, downloads were headerless anchors, and a 401 was presented as "create the first company profile". Now: unlock view (real form, key in `sessionStorage` by default, on disk only with consent, in-memory fallback), the key on every request and in no URL, downloads through `fetch`+blob, lock control, `apiKeyRequired` in `/health`. 10 tests + 6 mutation checks + a real end-to-end probe (`docs/integration/T-053.md`). |
 | 0 | **T-052** public host serving (`grants.salesos.se`) | **P1** | **MERGED (`8378017`)** | HD-017 DECIDED 2026-09-18. Response policy + `PUBLIC_HOST`/`PUBLIC_ORIGIN`, HSTS, defensive request parsing (fixes a measured remote crash on a malformed `Host` header). Runbook: `docs/deployment/public-host-grants-salesos-se.v1.md`. Infra-side DNS/TLS/proxy remains agent-infra's lane. |
-| 1 | T-032 outbound webhook security | **P1** | BLOCKED (deployment half) | The **code half is done as T-032b** (IP/metadata blocking behind `SALESOS_GRANTS_WEBHOOK_IP_POLICY`, default `off`). What remains is the deployment decision: switch it on, and name the internal hosts in `SALESOS_GRANTS_WEBHOOK_HOSTS`. Needs the host answer (`INFRA-TARGET-HOST-VERIFY-001`). |
-| 2 | T-014 SalesOS persistence/channel integration | **P2** | BLOCKED | Needs HD-014 |
+| 1 | T-032 outbound webhook security | **P1** | **DEFERRED (HD-014, 2026-10-10)** | Code is complete (T-032b/T-044/T-057). Live dispatch is explicitly off; public deployment must still set `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private`. No receiver or allowlist is approved. |
+| 2 | T-014 SalesOS persistence/channel integration | **P2** | **DEFERRED (HD-014, 2026-10-10)** | Human chose standalone operation; no SalesOS/CRM writes or migration are in scope. Reopen only with a new Human decision and host contract. |
 | 3 | T-018 scoring calibration | **P2** | BLOCKED | Needs T-014/real outcomes |
 | 4 | T-016/T-017 languages/AI autofill | **P3** | BLOCKED | Need Human product scope |
 | 5 | (ev.) T-040 regional FI encoding | **P3** | READY-pending-scope | HD-015 Q2/Q3 answered: deferred, and English canonical region tokens approved for when it is done. Needs a fresh source sheet (three parallel 2026 tracks) + region vocabulary in DATA-MODEL before encoding. |
 | 6 | Expired catalog rows (HD-016) | — | DECIDED | HD-016 (2026-09-11): rows stay with honest closed wording; recurring rows are updated when the next round is published and source-dated. Per-row re-verification is the Human's fact gate (AGENTS.md §3.4) — no agent task remains. |
 | 7 | (ev. T-048) CLI smoke coverage for subcommands beyond `list`/`match` | **P3** | DONE (T-048) | Shipped 2026-09-12: `test/cli.test.mjs` covers all ten subcommands; `--days` validated; `--help` complete. |
-| 8 | **T-051** host adapter contract + capability flags | **P2** | **MERGED (`8378017`)** | HD-014 DECIDED 2026-09-16 with reservations that require the flag mechanism and a contract-first adapter. Implemented on `arena/01a0acb2-salesos-grants`; flags OFF by default; no live wiring. Awaiting Human merge review. |
+| 8 | **T-051** host adapter contract + capability flags | **P2** | **MERGED (`8378017`)** | Contract/flags remain implemented with default-OFF behavior. HD-014 selected standalone operation (2026-10-10); the adapter stays dormant, with no live wiring. |
 
 **Register note (2026-09-17):** T-050 was corrected from `IN_PROGRESS` to `DONE` on GitHub evidence
 (PR #15 merged 2026-09-16); the residual `IN_PROGRESS` row was stale, not work in flight.
 
-**Queue after T-051 + T-032b + T-052:** HD-014 is **DECIDED** (option B, 2026-09-16) but the reservations gate live
-wiring on `INFRA-TARGET-HOST-VERIFY-001`, so T-032 (webhook DNS/IP policy) and T-014 (host
-persistence/channel) need that host verification plus an explicit deployment answer before they can
-start; T-018 still needs T-014/real outcomes; T-016/T-017 need product scope; regional FI
-(ev. T-040) needs a fresh source sheet. T-051 delivered the reserved flag mechanism and the
-contract-first adapter boundary; T-032b delivered the outbound-webhook IP/metadata policy as inert
-code behind a default-OFF switch (no deployment assumption). Both are on `PR #17` (stacked: T-032b
-adds to `src/capabilities.ts` from T-051). The next unblocked work is the host verification
-(`INFRA-TARGET-HOST-VERIFY-001`), not more grants-module code.
+**Current queue (2026-10-11):** HD-014 is DECIDED for the restricted standalone model; T-014 and
+real webhook dispatch are deferred. T-051's host adapter remains dormant; public deployment still
+requires `block-private` and an operator-verified TLS/proxy/backup setup. T-018 still needs real
+outcome data; T-016/T-017 need product scope; regional FI needs a fresh source sheet. No new
+integration code is authorized. Hosted CI remains pending (BL-014/BL-003): Human approved
+`self-hosted, linux, x64` and confirmed the pool is isolated/ephemeral for PR code; the workflow uses
+those labels, but a successful hosted run and required-check configuration remain unverified.
 
 ---
 
@@ -113,7 +120,7 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 | T-011 | Docs alignment | DONE | Arena | Human merge review | T-005, T-006 | — | PR #3 | README/DATA-MODEL/ARCHITECTURE aligned to implemented behavior. |
 | T-012 | Dead-code cleanup | DONE | Arena | Human merge review | T-006 | — | PR #3 | Dead code removed; public export surface preserved. |
 | T-013 | Revert unsafe deploy artefacts | DONE | Arena | Human | — | — | PR #1 | Reverted direct-pushed deploy script/service. |
-| T-014 | SalesOS persistence/channel integration | BLOCKED | — | Arena | T-010, T-015, T-026 | HD-014 | — | PR #2 delivered local file runtime; remaining task is host/CRM data channel. |
+| T-014 | SalesOS persistence/channel integration | **DEFERRED** | — | Human decision | T-010, T-015, T-026 | New Human decision | — | HD-014 outcome 2026-10-10: keep standalone; no CRM persistence/channel or migration in current scope. |
 | T-015 | Reminder preview/ICS/webhook local dispatch | DONE | Arena | Human merge review | — | — | PR #2 + PR #6 | Preview/ICS exists; retry semantics delivered in PR #6. |
 | T-016 | More countries/languages beyond sv/en | BLOCKED | — | Arena | T-005, T-006 | Human prioritisation | — | Requires language and country product scope before implementation. |
 | T-017 | AI autofill of `CompanyProfile` | BLOCKED | — | Arena | T-008, T-010 | Human prioritisation + data-provider/legal scope | — | Must preserve unknown semantics; no inferred facts stored silently. |
@@ -124,14 +131,14 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 | T-022 | Task register v2 reset | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Archived old verbose register; compact active queue; added HD-014. |
 | T-023 | Nordic source sheets WP2/WP3 + HD-012 decision pack | DONE | Arena session `01a078e3` | Human merge review | T-020 | — | PR #7 merged to `main` (`18b16f0`) | Norway/Finland source sheets, HD-012 decision pack and Nordic prereq brief are integrated; no `data/grants/` changes. |
 | T-024 | Nordic catalog first-batch encoding | DONE | Arena | Human merge review (merged) | T-023, T-029 | — | PR #9 merged (`de99616`) | HD-012 shortlist encoded as country files: DK Innobooster; NO Innovasjonskontrakter + SkatteFUNN; FI Sprint. |
-| T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub settings | Check repo/org Actions permissions, billing/quota, runner policy, branch protection; rerun green; set required checks. |
-| T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Decision pack added; HD-014 remains open; no production wiring. |
+| T-025 | GitHub Actions/required-check admin repair | BLOCKED | Human/admin-capable AI | Human | T-004 | BL-014, BL-003 | GitHub runner settings | Human approved existing isolated/ephemeral labels `self-hosted, linux, x64`; workflow now uses them. Inventory API is 403; first hosted run and required-check configuration remain pending. |
+| T-026 | SalesOS host/CRM contract decision pack | DONE | Arena | Human merge review | T-010, T-015 | — | PR #4 merged (`a84cd6e`) | Historical decision pack retained; HD-014 later resolved 2026-10-10 for standalone operation, with no CRM wiring. |
 | T-027 | Watchlist research pack for non-selected September leads | DONE | Arena | Human merge review | — | — | PR #4 merged (`a84cd6e`) | Docs-only watchlist; no active grants. |
 | T-028 | Catalog freshness and rollover report | DONE | Arena | Human merge review | T-005 | — | PR #4 merged (`a84cd6e`) | Point-in-time report; no catalog data changes. |
 | T-029 | Nordic full-model prerequisites before first country rows | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-023, HD-012 | — | PR #8 merged (`2dc7f37`) | DKK/NOK, fail-closed currency blocks/rules, IANA window timezone, robust catalog tests; no catalog rows changed. |
 | T-030 | Preserve exact deadline dates in ICS | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | P0 fixed: reminders carry `closesOn`; ICS uses the exact source date with legacy fallback. |
 | T-031 | Runtime-state durability and validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | v1 validation, explicit backup recovery, locked atomic writes and overlap-safe API mutations. |
-| T-032 | Outbound webhook security and idempotency | BLOCKED | — | Arena + security review | T-010, T-015 | HD-014 | — | P1: URL policy, timeout, network retry, idempotency/dedup before production live dispatch. |
+| T-032 | Outbound webhook security and idempotency | **DEFERRED** | — | Human decision | T-010, T-015 | New Human decision | — | HD-014 keeps real dispatch off; code is complete. Public startup still requires `block-private`; no receiver/allowlist is approved. |
 | T-033 | Complete optional catalog-block validation | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | T-029 | — | PR #8 merged (`2dc7f37`) | Optional blocks/ranges/dates/geo sets/URLs fail fast; 31-case matrix; no grant facts changed. |
 | T-034 | Deterministic reports and test-command cleanup | DONE | Arena (explicit Human continuation request) | Human merge review (merged) | — | — | PR #8 merged (`2dc7f37`) | Injected `now` reaches reports/API; legacy signatures remain; smoke runs once under `npm test`. |
 | T-035 | Nordic second-batch source sheet + HD-015 decision pack | DONE | Arena (explicit Human continuation request) | Human merge review | T-023 | — | `arena/01a07d4b-salesos-grants` · PR #9 (docs commit) | Docs-only: NO IPN + FI BF R&D proposed for batch 2; regional FI deferred pending region tokens; DK fail-closed; HD-015 opened. No `data/` changes. |
@@ -155,7 +162,7 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 | T-053 | Console access key for a key-protected deployment | DONE | Arena | Human merge review (merged) | T-052 | — | **PR #17 merged** (`8378017`, 2026-09-18T03:42:51Z) | **P1.** With `SALESOS_GRANTS_API_KEY` set the console was unusable: no `x-api-key` anywhere, headerless `/v1/report` and `calendar.ics` anchors, and a 401 rendered as the misleading "create the first company profile" view. Now: `web/app.js` key store (tab by default, disk only on consent, memory fallback), unlock view as a real form, `authHeaders()` on every request, downloads via `fetch`+blob, lock control, sv/en strings; `/health.apiKeyRequired` (boolean, never the key). An access key is a shared deployment secret, **not** per-user auth — recorded, not glossed over. Evidence: `docs/integration/T-053.md`. |
 | T-052 | Public host serving (`grants.salesos.se`): response policy, proxy contract, remote-crash fix | DONE | Arena | Human merge review (merged) | — | — | **PR #17 merged** (`8378017`, 2026-09-18T03:42:51Z) | **P1, triggered by the Human host answer (HD-017).** Every response now carries one CSP + companion headers (`nosniff`, `Referrer-Policy`, `Permissions-Policy`, HSTS when https), derived from the console's real needs; new `SALESOS_GRANTS_PUBLIC_HOST`/`_PUBLIC_ORIGIN`/`_FRAME_ANCESTORS`/`_HSTS`; `/health.publicOrigin`. **Defect fixed:** a malformed `Host` header threw outside the handler's try/catch — measured as a process exit (code 1) and a hung client; now answered (`400`/`200`) with the process alive. `/%zz` was `500` → now `404`. 12 tests, 7 mutation checks, live probes; no dependency, no schema change. |
 | T-032b | Outbound webhook IP/metadata policy (code half of T-032) | DONE | Arena | Human merge review (merged) | T-041 | — | **PR #17 merged** (`8378017`, 2026-09-18T03:42:51Z) | **P1 security, shipped inert.** `src/engine/webhook-policy.ts` classifies the resolved address (loopback, RFC1918, link-local incl. metadata `169.254.169.254`, CGNAT, ULA, multicast, reserved/documentation/benchmarking, and IPv4 hidden in IPv6 via IPv4-mapped/NAT64/6to4) and refuses blocked targets at `POST /v1/webhooks` (400 with the reason) **and** before every dispatch send (no request is attempted; refused hooks are reported as `blocked: …`). Switch: `SALESOS_GRANTS_WEBHOOK_IP_POLICY` = `off` (default, byte-identical behaviour, no DNS query) \| `block-private`; an unrecognised value stays `off` and is reported in `/health`. `SALESOS_GRANTS_WEBHOOK_HOSTS` is the explicit exemption list. T-057 closes the former DNS-rebinding/redirect transport gap with pinned guarded connections; no dependency or schema change. |
-| T-051 | Host adapter boundary + capability flags | DONE | Arena | Human merge review (merged) | — | — | **PR #17 merged** (`8378017`, 2026-09-18T03:42:51Z) | **P2, first executable step of HD-014 (B).** `src/capabilities.ts` (the reserved `SALESOS_GRANTS_*_ENABLED` flags, all default OFF, strict/fail-closed), `src/host/contract.ts` (typed v1 descriptor + deterministic digest + compatibility rule), `src/host/adapter.ts` (stateless `SalesOSGrantEnginePort`: match/draft/reminders/completeness/aid/strategy), `GET /v1/contract`, `/health` flag reporting, host-mode guards (403 for local demo writes / real dispatch unless explicitly enabled), `cli host-contract [--verify] [--json]`. No live wiring, no migration, no secrets, no grant facts. 240 tests green in four timezones + live probe. |
+| T-051 | Host adapter boundary + capability flags | DONE | Arena | Human merge review (merged) | — | — | **PR #17 merged** (`8378017`, 2026-09-18T03:42:51Z) | Contract and capability mechanism are retained but dormant under HD-014's 2026-10-10 standalone decision; no live wiring, migration or secret is enabled. |
 
 ---
 
@@ -251,11 +258,11 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 ### T-025 — GitHub Actions/required-check admin repair
 
 - **State:** BLOCKED/external · **Owner:** Human/admin-capable AI/model.
-- **Why:** All six `build-test` jobs fail at job-launch/zero-step level on `main` and branches; Arena gets 403 for relevant repo settings.
+- **Why:** The previous GitHub-hosted `ubuntu-latest` path failed before any step due account billing/spending limit. Human approved an existing isolated/ephemeral runner with labels `self-hosted, linux, x64`; `.github/workflows/ci.yml` now targets it. Runner-list API access remains HTTP 403, so the first run is the availability check.
+- **Next:** push the workflow change on this branch and verify a complete six-job run. Do not mark CI green until GitHub reports every matrix job succeeded.
 - **Acceptance criteria:**
-  - [ ] Root cause identified in GitHub/org settings, billing/quota, runner policy or branch protection.
-  - [ ] A rerun on `main` completes all six `build-test (node, tz)` jobs green.
-  - [ ] Required checks are configured under HD-004/HD-010 once a green signal exists.
+  - [ ] A run executes on the approved labels and all six `build-test (node, tz)` jobs complete green.
+  - [ ] Required checks are configured by an authorized GitHub admin once a green signal exists.
   - [ ] BL-014 and then BL-003 are closed with evidence.
 
 ### T-026 — SalesOS host/CRM contract decision pack
@@ -343,9 +350,8 @@ adds to `src/capabilities.ts` from T-051). The next unblocked work is the host v
 
 ### T-032 — Outbound webhook security and idempotency
 
-- **State:** BLOCKED by HD-014 (deployment half only — see T-032b).
-- **Scope after Human policy:** URL/scheme/host policy, request timeout, network retry semantics,
-  stable idempotency key and duplicate-send protection. No live external target or secret in tests.
+- **State:** DEFERRED for real deployment by HD-014 (2026-10-10); code scope is implemented in T-032b/T-044/T-057.
+- **Current policy:** live dispatch remains disabled; public startup requires `block-private`. No receiver/allowlist is approved. Do not enable dispatch without a new Human decision.
 
 ### T-032b — Outbound webhook IP/metadata policy (the code half of T-032)
 

@@ -53,10 +53,21 @@ test('production hardening: liveness stays green while readiness reflects depend
   assert.equal(JSON.parse(ready.body).probe, 'readiness');
 });
 
-test('production hardening: invalid now is a client error, not an accidental current-time query', async () => {
-  const response = await request('GET', '/v1/reminders?now=not-a-timestamp');
-  assert.equal(response.status, 400);
-  assert.match(JSON.parse(response.body).error, /valid ISO timestamp/);
+test('production hardening: now requires a real ISO timestamp with an explicit timezone', async () => {
+  for (const invalidNow of [
+    'not-a-timestamp',
+    '2026-09-04T12:00:00',
+    '2026-02-30T12:00:00Z',
+    '',
+  ]) {
+    const response = await request('GET', `/v1/reminders?now=${encodeURIComponent(invalidNow)}`);
+    assert.equal(response.status, 400, JSON.stringify(invalidNow));
+    assert.match(JSON.parse(response.body).error, /valid ISO timestamp/);
+  }
+
+  const valid = await request('GET', `/v1/freshness?now=${encodeURIComponent('2026-09-04T12:00:00+02:00')}`);
+  assert.equal(valid.status, 200);
+  assert.equal(JSON.parse(valid.body).now, '2026-09-04T10:00:00.000Z', 'offset timestamps normalize to the same instant');
 });
 
 test('production hardening: stateful API traffic has a bounded local request budget', async () => {

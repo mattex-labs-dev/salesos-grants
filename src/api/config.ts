@@ -19,7 +19,10 @@ export interface ServerOptions {
   host?: string;
   /** Exact value for `Access-Control-Allow-Origin` (default `'*'`). Env: `SALESOS_GRANTS_CORS_ORIGIN`. */
   corsOrigin?: string;
-  /** When set, every `/v1/*` route requires header `x-api-key` with this value. Env: `SALESOS_GRANTS_API_KEY`. */
+  /**
+   * When set, every `/v1/*` route requires header `x-api-key` with this value.
+   * Public configurations require at least 32 UTF-8 bytes. Env: `SALESOS_GRANTS_API_KEY`.
+   */
   apiKey?: string;
   /** Max JSON body size in bytes (default 1 MiB). Env: `SALESOS_GRANTS_MAX_BODY_BYTES`. */
   maxBodyBytes?: number;
@@ -64,6 +67,9 @@ export interface ServerOptions {
   webhookResolver?: WebhookResolver;
 }
 
+/** Minimum shared-secret length enforced whenever the HTTP surface is public. */
+export const MIN_PUBLIC_API_KEY_BYTES = 32;
+
 /** Default `maxBodyBytes` (T-010 / HD-007: 1 MB, env-configurable). */
 export const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 /** Default application-level request budget; an edge proxy remains recommended. */
@@ -103,7 +109,8 @@ export const DEFAULT_HSTS = 'max-age=31536000; includeSubDomains';
  * reach `Content-Security-Policy`.
  */
 export function normalisePublicHost(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
+  if (typeof value !== 'string') return undefined;
+  const raw = value.trim();
   if (!raw) return undefined;
   const host = raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase();
   const match = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*)(?::(\d{1,5}))?$/.exec(host);
@@ -114,16 +121,24 @@ export function normalisePublicHost(value: string | undefined): string | undefin
 
 /** Normalise an operator-supplied origin to `<scheme>://<host>` (T-052). */
 export function normalisePublicOrigin(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
+  if (typeof value !== 'string') return undefined;
+  const raw = value.trim();
   if (!raw) return undefined;
   const match = /^(https?):\/\/([^/?#\s]+)\/?$/i.exec(raw);
   if (!match) return undefined;
   const host = normalisePublicHost(match[2]);
-  return host ? `${match[1].toLowerCase()}://${host}` : undefined;
+  if (!host) return undefined;
+  try {
+    // URL.origin applies the browser's canonical host and default-port rules,
+    // keeping PUBLIC_ORIGIN, PUBLIC_HOST and CORS comparisons consistent.
+    return new URL(`${match[1].toLowerCase()}://${host}`).origin;
+  } catch {
+    return undefined;
+  }
 }
 
 function safeFrameAncestors(value: string | undefined): string {
-  const raw = (value ?? '').trim();
+  const raw = typeof value === 'string' ? value.trim() : '';
   if (!raw) return "'none'";
   const tokens = raw.split(/\s+/);
   if (tokens.includes("'none'") && tokens.length !== 1) return "'none'";
@@ -134,7 +149,7 @@ function safeFrameAncestors(value: string | undefined): string {
 }
 
 function safeHsts(value: string | undefined): string | undefined {
-  const raw = (value ?? '').trim();
+  const raw = typeof value === 'string' ? value.trim() : '';
   if (raw.toLowerCase() === 'off') return undefined;
   // Only emit a syntactically constrained policy; an operator typo must not
   // become arbitrary response-header text.
@@ -144,8 +159,9 @@ function safeHsts(value: string | undefined): string | undefined {
 }
 
 function safeCorsOrigin(value: string | undefined): string {
-  const raw = (value ?? '*').trim();
-  if (raw === '*') return raw;
+  if (value === undefined || typeof value !== 'string') return '*';
+  const raw = value.trim();
+  if (!raw || raw === '*') return '*';
   return normalisePublicOrigin(raw) ?? '*';
 }
 
@@ -186,7 +202,7 @@ export function configuredPublicOrigin(cfg: ResolvedServerConfig): string | unde
   if (cfg.publicOrigin) return cfg.publicOrigin;
   if (!cfg.publicHost) return undefined;
   const loopback = /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(cfg.publicHost);
-  return `${loopback ? 'http' : 'https'}://${cfg.publicHost}`;
+  return normalisePublicOrigin(`${loopback ? 'http' : 'https'}://${cfg.publicHost}`);
 }
 
 /**
@@ -242,6 +258,28 @@ export function assertPublicExposureConfiguration(
   cfg: ResolvedServerConfig,
   webhookIpPolicy: WebhookIpPolicy,
 ): void {
+  const rawPublicHost = options.publicHost ?? process.env.SALESOS_GRANTS_PUBLIC_HOST;
+  const rawPublicOrigin = options.publicOrigin ?? process.env.SALESOS_GRANTS_PUBLIC_ORIGIN;
+  const rawCorsOrigin = options.corsOrigin ?? process.env.SALESOS_GRANTS_CORS_ORIGIN;
+  const isConfigured = (value: unknown): boolean =>
+    value !== undefined && value !== null && (typeof value !== 'string' || value.trim() !== '');
+  const hasInvalidExplicitValue = (value: unknown): boolean =>
+    value !== undefined && (typeof value !== 'string' || value.trim() === '');
+
+  if (hasInvalidExplicitValue(options.publicHost) || (isConfigured(rawPublicHost) && !cfg.publicHost)) {
+    throw new PublicExposureConfigurationError('SALESOS_GRANTS_PUBLIC_HOST (or publicHost) must be a valid hostname.');
+  }
+  if (hasInvalidExplicitValue(options.publicOrigin) || (isConfigured(rawPublicOrigin) && !cfg.publicOrigin)) {
+    throw new PublicExposureConfigurationError('SALESOS_GRANTS_PUBLIC_ORIGIN (or publicOrigin) must be a valid HTTP(S) origin.');
+  }
+  if (
+    hasInvalidExplicitValue(options.corsOrigin) ||
+    (isConfigured(rawCorsOrigin) &&
+      !(typeof rawCorsOrigin === 'string' && (rawCorsOrigin.trim() === '*' || normalisePublicOrigin(rawCorsOrigin))))
+  ) {
+    throw new PublicExposureConfigurationError('SALESOS_GRANTS_CORS_ORIGIN (or corsOrigin) must be `*` or a valid HTTP(S) origin.');
+  }
+
   const bindHost = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
   const origin = configuredPublicOrigin(cfg);
   // Inspect both inputs, not just the effective origin. PUBLIC_ORIGIN wins for
@@ -255,6 +293,11 @@ export function assertPublicExposureConfiguration(
 
   if (!cfg.apiKey) {
     throw new PublicExposureConfigurationError('SALESOS_GRANTS_API_KEY (or apiKey) is required.');
+  }
+  if (Buffer.byteLength(cfg.apiKey, 'utf8') < MIN_PUBLIC_API_KEY_BYTES) {
+    throw new PublicExposureConfigurationError(
+      `SALESOS_GRANTS_API_KEY (or apiKey) must contain at least ${MIN_PUBLIC_API_KEY_BYTES} UTF-8 bytes.`,
+    );
   }
   if (!origin || !effectivePublicOrigin || !origin.startsWith('https://')) {
     throw new PublicExposureConfigurationError(

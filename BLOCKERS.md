@@ -1,9 +1,7 @@
 # BLOCKERS.md — active blockers for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-24 — only BL-003/BL-014 remain open (external). PR #20 reproduced the billing blocker; **BL-018 is closed:**
-> `git ls-remote --heads origin` now shows neither historical squash-orphan branch
-> (`arena/01a0a9fb-salesos-grants`, `task/T-050-opencode-go-client`).
+> **Reviewed:** 2026-10-11 — BL-003/BL-014 remain open pending a successful hosted run and required-check configuration. Human supplied `self-hosted, linux, x64` and confirmed the runner pool is isolated/ephemeral for PR code; the runner-list API still returns 403 to this integration. The workflow now targets those labels, but no run has verified availability yet. HD-014 is DECIDED for standalone operation (T-014 deferred). **BL-018 is closed:** both historical squash-orphan refs are absent.
 
 **2026-09-18 — PR #17 was merged with a merge commit, deliberately.** The squash merges that
 created the former BL-018 show why: a merge commit kept `arena/01a0acb2-salesos-grants` a genuine
@@ -17,8 +15,8 @@ and are referenced here, not duplicated.
 
 | ID | Blocks | Description | Unblocked by | Status |
 |---|---|---|---|---|
-| BL-003 | safe autonomous merges / required checks on `main` | T-004's CI workflow has landed on `main` and is locally verified, but GitHub Actions is still broken at runner/job-launch level (BL-014) and the integration cannot inspect or set branch protection (`/branches/main/protection` → 403). Required checks cannot be safely finalized until a green `main` run exists. | BL-014 resolved + Human/admin/other-AI marks the six `build-test (node, tz)` contexts required under HD-004 | **OPEN — awaiting GitHub admin/Actions fix after BL-014** |
-| BL-014 | green CI signal on `main`; HD-004 required checks | **GitHub Actions still fails before job start: PR #20 run `35924682399` created all six matrix jobs, each completed in ~2 seconds with `steps: []`; GitHub annotations explicitly say recent account payments failed or the spending limit must be increased. Local content and the dependency audit are verified green.** | Human/admin-capable AI resolves account billing/spending limit or runner policy, then reruns the workflow and configures required checks once green | **OPEN — external billing/runner blocker, not a local-code stop signal** |
+| BL-003 | safe autonomous merges / required checks on `main` | T-004's CI workflow is locally verified. Historical GitHub-hosted jobs were blocked at launch by account billing; the workflow now targets the Human-approved isolated self-hosted pool, but its first hosted run is pending. This integration cannot inspect or set branch protection (`/branches/main/protection` → 403), so required checks cannot be finalized yet. | BL-014 resolved by a green six-job hosted run; then an authorized Human/admin marks the six `build-test (node, tz)` contexts required under HD-004 | **OPEN — runner verification and GitHub admin configuration pending** |
+| BL-014 | green CI signal on `main`; HD-004 required checks | **Historical GitHub-hosted jobs could not launch:** run `37674536995` (2026-10-07) created all six matrix jobs, each completed in ~3 seconds with `steps: []`; GitHub annotation says account payments failed or the spending limit must be increased. Human confirmed the existing ephemeral/isolated runner labels `self-hosted, linux, x64` on 2026-10-11. `.github/workflows/ci.yml` now targets those labels. The runner-list API still returns 403 to this integration, so runner availability and the first hosted run remain unverified. Local Node/TZ matrix is green. | Run the workflow on the approved runner; if all six matrix jobs pass, have an authorized GitHub admin configure the required checks on `main` | **OPEN — external runner/admin blocker until a green hosted run** |
 
 ## Closed
 
@@ -47,4 +45,4 @@ and are referenced here, not duplicated.
 - PR #4 is merged on `main` (`a84cd6e`), so T-021/T-022/T-026/T-027/T-028 are integrated. PR #7 is merged (`18b16f0`): T-023 + HD-012 DECIDED.
 - PR #8 is merged on `main` (`2dc7f37`): T-030/T-029/T-031/T-033/T-034 are DONE and BL-015 is closed.
 - T-024 (first Nordic batch) is encoded on `arena/01a07d4b-salesos-grants` for Human facts review; no second-batch Nordic row may be encoded without a new sourced sheet + Human facts review.
-- No implementation task is READY. T-014/T-032 need HD-014; T-018 needs T-014/real outcomes; T-016/T-017 still need explicit product scope/prioritisation.
+- No implementation task is READY. HD-014 is DECIDED for restricted standalone operation; T-014 is deferred and T-032 real-send deployment stays off. T-018 still needs real outcome data; T-016/T-017 need explicit product scope. BL-003/BL-014 remain external CI runner/admin blockers.

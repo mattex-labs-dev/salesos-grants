@@ -66,7 +66,7 @@ const LANG: RouteParam = {
 const NOW: RouteParam = {
   name: 'now',
   in: 'query',
-  description: 'ISO-8601 timestamp used instead of the wall clock, for deterministic deadline output.',
+  description: 'ISO-8601 date-time with an explicit timezone (Z or ±HH:MM), used instead of the wall clock for deterministic deadline output.',
   schema: { type: 'string' },
 };
 
@@ -111,7 +111,7 @@ export const ROUTES: readonly RouteDefinition[] = [
   {
     method: 'GET', path: '/v1/metrics', operationId: 'getMetrics', tag: 'ops', apiKey: true,
     summary: 'Per-route request counts, error counts and latency percentiles.',
-    description: 'Route labels are collapsed after two path segments, so identifiers cannot leak into metrics.',
+    description: 'Labels use declared route templates, replacing path parameters with `*`; unknown routes and static assets are bucketed without echoing identifiers into logs or metrics.',
     responses: [JSON_OK('Metrics snapshot.')],
   },
   {
@@ -175,14 +175,14 @@ export const ROUTES: readonly RouteDefinition[] = [
     method: 'PUT', path: '/v1/companies/{companyId}', operationId: 'putCompany', tag: 'companies', apiKey: true,
     summary: 'Create or merge a company profile.',
     params: [{ name: 'companyId', in: 'path', required: true, description: 'Company identifier.', schema: { type: 'string' } }],
-    requestBody: { required: true, description: 'Partial company profile; merged over the stored one.' },
+    requestBody: { required: true, description: 'Partial profile merged over an existing company. `country` is required when this call creates the profile; omitted fields on an existing profile are preserved.' },
     responses: [JSON_OK('The merged profile.'), BAD_REQUEST, FORBIDDEN],
   },
   {
     method: 'POST', path: '/v1/companies/{companyId}', operationId: 'postCompany', tag: 'companies', apiKey: true,
     summary: 'Create or merge a company profile (alias of PUT).',
     params: [{ name: 'companyId', in: 'path', required: true, description: 'Company identifier.', schema: { type: 'string' } }],
-    requestBody: { required: true, description: 'Partial company profile; merged over the stored one.' },
+    requestBody: { required: true, description: 'Partial profile merged over an existing company. `country` is required when this call creates the profile; omitted fields on an existing profile are preserved.' },
     responses: [JSON_OK('The merged profile.'), BAD_REQUEST, FORBIDDEN],
   },
   {
@@ -248,15 +248,15 @@ export const ROUTES: readonly RouteDefinition[] = [
   {
     method: 'POST', path: '/v1/applications', operationId: 'upsertApplication', tag: 'pipeline', apiKey: true,
     summary: 'Create or update the pipeline row for a company/grant pair.',
-    description: 'Idempotent per company/grant: a second call updates the existing row and answers 200 instead of creating a duplicate.',
+    description: 'Idempotent per company/grant: a second call updates the existing row and answers 200 instead of creating a duplicate. When updating, omitted `status` and `lang` preserve their current values; a new row defaults to `identified` and the requested response language.',
     requestBody: { required: true, description: '`companyId` and `grantId` are required; `status`, `notes`, `requestedSEK`, `checklist` and `lang` are optional.' },
     responses: [{ status: 201, description: 'Created.' }, JSON_OK('Updated.'), BAD_REQUEST, NOT_FOUND('Company or grant'), FORBIDDEN],
   },
   {
     method: 'PATCH', path: '/v1/applications/{applicationId}', operationId: 'patchApplication', tag: 'pipeline', apiKey: true,
-    summary: 'Update status, notes, requested amount or checklist of one pipeline row.',
+    summary: 'Update status, notes, requested amount, checklist or language of one pipeline row.',
     params: [{ name: 'applicationId', in: 'path', required: true, description: 'Application identifier.', schema: { type: 'string' } }],
-    requestBody: { required: true, description: 'Partial application record.' },
+    requestBody: { required: true, description: 'Partial application record. `status`, `lang`, `notes`, `requestedSEK` and `checklist` are validated when supplied.' },
     responses: [JSON_OK('Updated.'), BAD_REQUEST, NOT_FOUND('Application'), FORBIDDEN],
   },
   {

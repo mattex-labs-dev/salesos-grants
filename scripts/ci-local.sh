@@ -2,10 +2,10 @@
 #
 # scripts/ci-local.sh -- run the `.github/workflows/ci.yml` `build-test` matrix locally.
 #
-# Why this exists (BL-014): GitHub Actions has failed at job-launch level since
-# ~2026-09-06 -- every matrix job dies after 2-4 s with `steps: []` and no repository
-# command ever runs. Until a GitHub-admin-capable Human/agent fixes the runner, this
-# script is the reproducible, agent-runnable substitute for the CI signal.
+# Why this exists (BL-014): GitHub-hosted jobs failed at job-launch level because of
+# account billing/spending limits. The Human approved an isolated self-hosted Linux x64
+# pool and ci.yml now targets it, but the first hosted run is still pending. This script
+# remains the reproducible local matrix and does not prove hosted-runner availability.
 #
 # Design rules:
 #   * Zero dependencies beyond bash + node/npm + coreutils.
@@ -114,6 +114,8 @@ SUMMARY_JSON="${RUN_DIR}/summary.json"
 
 CURRENT_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 HOST_NODE="$(node -v)"
+HOST_PATH="${PATH}"
+CURRENT_NODE_BIN_DIR="$(dirname "$(command -v node)")"
 
 echo "ci-local: repo        ${REPO_ROOT}"
 echo "ci-local: host node   ${HOST_NODE} (npm $(npm -v))"
@@ -126,7 +128,7 @@ echo
 resolve_node_bin() {
   local major="$1"
   if [ "${major}" = "${CURRENT_MAJOR}" ]; then
-    echo "ok:$(dirname "$(command -v node)")"
+    echo "ok:${CURRENT_NODE_BIN_DIR}"
     return
   fi
   local bin
@@ -184,12 +186,18 @@ for major in ${NODE_MAJORS}; do
       fi
     }
 
-    # Steps mirror ci.yml: Install -> audit -> lint -> typecheck -> build -> test -> CLI smoke.
-    # PATH is prepended with the matrix Node, the same effect as actions/setup-node.
-    export PATH="${NODE_BIN_DIR}:${PATH}"
+    # Steps mirror ci.yml: install -> audit -> lint -> typecheck -> build -> test ->
+    # coverage (Node 22 / UTC only) -> CLI smoke. PATH matches actions/setup-node.
+    export PATH="${NODE_BIN_DIR}:${HOST_PATH}"
     export TZ="${tz}"
+    RUNTIME_NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
+    echo "--- runtime: $(node -v)" >>"${LOG}"
+    if [ "${RUNTIME_NODE_MAJOR}" != "${major}" ]; then
+      echo "--- runtime: expected Node ${major}, got Node ${RUNTIME_NODE_MAJOR}" >>"${LOG}"
+      result="FAIL"
+    fi
 
-    if [ "${DO_INSTALL}" -eq 1 ]; then
+    if [ "${result}" = "PASS" ] && [ "${DO_INSTALL}" -eq 1 ]; then
       if ! run_step "install" npm ci --no-audit --no-fund; then
         install="FAIL"; result="FAIL"
       fi
@@ -237,6 +245,12 @@ for major in ${NODE_MAJORS}; do
       fi
     fi
 
+    if [ "${result}" = "PASS" ] && [ "${major}" = "22" ] && [ "${tz}" = "UTC" ]; then
+      if ! run_step "coverage" npm run coverage; then
+        result="FAIL"
+      fi
+    fi
+
     if [ "${result}" = "PASS" ]; then
       if ! run_step "cli-smoke" bash -c \
           'node lib/cli.js list >/dev/null && node lib/cli.js match data/companies/example-sme.json --lang sv >/dev/null'; then
@@ -244,9 +258,19 @@ for major in ${NODE_MAJORS}; do
       fi
     fi
 
-    # TAP parity: the set of test results must not depend on the process timezone.
-    if grep -qE '^(ok|not ok) ' "${LOG}"; then
-      grep -E '^(ok|not ok) ' "${LOG}" | sed -E 's/\([0-9.]+ms\)//' | sort >"${job_dir}/tap.txt"
+    # TAP parity: compare the npm test block only; coverage reruns tests in node22/UTC.
+    # The result set must not depend on the process timezone or duplicate CI steps.
+    if grep -q '^TAP version ' "${LOG}"; then
+      awk '
+        /^TAP version / { if (seen) exit; seen=1; active=1; next }
+        active && /^(ok|not ok) / {
+          if (match($0, /test\/[^ ]+$/)) {
+            test_path=substr($0, RSTART, RLENGTH)
+            sub(/ - .*/, " - " test_path)
+          }
+          print
+        }
+      ' "${LOG}" | sort >"${job_dir}/tap.txt"
       h="$(sha256sum "${job_dir}/tap.txt" | awk '{print $1}')"
       printf '%s %s\n' "${h}" "node${major}/${tz}" >>"${TMP_DIR}/parity.txt"
       PARITY_HASHES="${PARITY_HASHES}${h}\n"

@@ -1,9 +1,10 @@
 # Optimization progress — `salesos-grants`
 
-> **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-17
+> **Documentation status:** HISTORICAL SESSION REPORT — current state is in `docs/STATUS.md` and `BLOCKERS.md`.
+> **Last reviewed:** 2026-10-11
+> HD-014 was resolved for standalone operation on 2026-10-10. Human approved the isolated/ephemeral `self-hosted, linux, x64` pool and the workflow was updated; hosted-run verification is still pending. Do not treat the 2026-09-17 queue below as current.
 
-Session branch: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (merge of PR #12; the tree also carries PR #13 = T-038…T-046).
+Session branch at time of report: `arena/01a0930f-salesos-grants` · base: `main` @ `6ac147d` (merge of PR #12; the tree also carries PR #13 = T-038…T-046).
 
 ## Current highest priority (2026-09-17)
 

@@ -1,9 +1,22 @@
+> **2026-10-21 integration boundary clarification:** Grants stays standalone and is also an optional SalesOS module through an already implemented SalesOS-owned proxy; tenant/profile activation is default OFF, host-mode writes and live outbound remain OFF. See HUMAN-DECISIONS.md HD-014.
+
 # STATUS — `salesos-grants`
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-09-28
+> **Reviewed:** 2026-10-11
+
+## 2026-10-10–11 — standalone scope decision and CI runner selection
+
+| Item | State |
+|---|---|
+| Branch | `arena/1b208969-salesos-grants`; no branch switch or destructive operation. |
+| Human decision | HD-014 was DECIDED on 2026-10-10: restricted standalone sidecar, local persistent JSON volume, shared API key from the host secret store for trusted operators; no CRM writes, per-user identity/RBAC, tenant model or live dispatch. T-014/T-032 real-send deployment are deferred. |
+| Scope | No auth, database or SalesOS integration was invented. The existing host adapter remains disabled. Runtime data may be sensitive; operator-owned off-host backup/restore is required before real operational use. |
+| CI | Human approved existing isolated/ephemeral labels `self-hosted, linux, x64`; `.github/workflows/ci.yml` now targets them. Runner inventory API returns 403, so availability is unverified until a hosted run. Historical run `37674536995` failed before steps with the billing/spending-limit annotation. BL-014/BL-003 remain open pending a green run and required-check setup; branch protection is unchanged. |
+| Verification | `npm run verify` — 336/336 tests, lint/typecheck/build green, `npm audit` 0 vulnerabilities; `npm run openapi:check` in sync (30 paths); local Node 20/22 × UTC/Stockholm/Auckland matrix 6/6 with matching TAP and coverage on Node 22/UTC; `git diff --check` clean. `scripts/ci-local.sh` now isolates each Node path, verifies its runtime major, and matches CI's coverage step. No hosted run has yet verified runner availability. |
+| Not verified | Actual DNS/TLS/proxy deployment, off-host backup/restore, self-hosted runner provisioning, or production traffic. |
 
 ## 2026-09-28 (forts. 3) — brand the console with the design package (UX-002 / C-6)
 

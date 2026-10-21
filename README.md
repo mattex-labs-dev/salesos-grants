@@ -202,33 +202,35 @@ från ett installerat paket, där `docs/` inte följer med. `npm run openapi:che
 och `test/openapi.test.mjs` fäller bygget om specen, tabellen och dispatchern i
 `src/api/server.ts` inte beskriver samma yta. Tabellen ovan är läsguiden; specen är kontraktet.
 
-Datumkänsliga endpoints accepterar en ISO-tidsstämpel i `now` för reproducerbara körningar.
-Samma instant används genom hela `orchestrate`-svaret, inklusive datumraden i `/v1/strategy`
-och `/v1/report`; utan parametern används aktuell tid som tidigare.
+Datumkänsliga endpoints accepterar en ISO-8601-datumtid med explicit tidszon (`Z` eller `±HH:MM`)
+i `now` för reproducerbara körningar; tidszonlösa och ogiltiga kalenderdatum ger `400` i stället för
+att tolkas olika beroende på serverns lokala tidszon. Samma instant används genom hela
+`orchestrate`-svaret, inklusive datumraden i `/v1/strategy` och `/v1/report`; utan parametern
+används aktuell tid som tidigare.
 
 ### API-säkerhet (T-010 / HD-007: intern sidecar)
 
 - Felkoder: felaktig JSON → `400`, icke-objekt-body eller ofullständig `company`-profil (`id`/`name`/`country`) → `400`, ogiltig `now`/`days` → `400`, saknad/fel `x-api-key` → `401`, okänt bidrag/företag → `404`, för stor body → `413`, överskriden requestbudget → `429` med `Retry-After`.
 - Body-gräns: 1 MiB som standard, via `SALESOS_GRANTS_MAX_BODY_BYTES` (byte; ogiltiga eller större än 50 MiB faller tillbaka till standard).
 - Rate limiting: `/v1/*` har en in-processgräns på 600 requests per källadress och rullande minut (`SALESOS_GRANTS_RATE_LIMIT_PER_MINUTE`), med `429`/`Retry-After`. Det ersätter inte en reverse-proxy/WAF-gräns och gäller inte health/static.
-- Profilvalidering (T-040): `company`-profiler och `PUT/POST /v1/companies` valideras till formen — fel typ på nyckeltal (t.ex. `"8"` i stället för `8`) ger `400` i stället för att lagras och tyst försämra varje regel till `unknown`. Okända fält släpps igenom.
-- Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request.
+- Profilvalidering (T-040): `company`-profiler och `PUT/POST /v1/companies` valideras till formen — fel typ på nyckeltal (t.ex. `"8"` i stället för `8`) ger `400` i stället för att lagras och tyst försämra varje regel till `unknown`. `country` krävs när en `PUT/POST /v1/companies/{id}` skapar en profil; deluppdateringar av en befintlig profil behåller utelämnade fält. Okända fält släpps igenom.
+- Loggning (T-040/T-041): serversidan loggar **endast** 5xx som JSON-rader på `stderr` (`level`, `ts`, `method`, `path`, `status`, `message`); 4xx är förväntad klientfel och hålls tysta. `path` är en route-template (t.ex. `/v1/companies/*`), aldrig ett rått ID. Sätt `SALESOS_GRANTS_REQUEST_LOG=1` för en rad per request; även dessa rader använder samma säkra route-label.
 - Korrelations-id (T-041): varje svar bär `x-request-id`. Skickar klienten med ett eget (enkelt token, 1–64 tecken) återanvänds det; annars genereras ett. Samma id står i loggrader → ett kundärende kan matchas mot en loggrad.
 - Utgående webhooks (T-041): sätt `SALESOS_GRANTS_WEBHOOK_HOSTS=hook1.example.com,hook2.example.com` för att begränsa vilka värdar en prenumeration får peka på (rekommenderas så fort sidotjänsten når interna nät). Tom variabel = dagens beteende (endast scheme-kontroll).
-- Mätvärden (T-046): mätpunkten registreras innan någon tidig retur, så preflight (`OPTIONS`), avvisade requestmål och `429` räknas också. `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Etiketterna är grova (`/v1/<resurs>` eller `/v1/<resurs>/*`) och kan därför aldrig innehålla kund-id. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
+- Mätvärden (T-046): mätpunkten registreras innan någon tidig retur, så preflight (`OPTIONS`), avvisade requestmål och `429` räknas också. `GET /v1/metrics` ger latens/volym per rutt ur minnet (p95 över de senaste 200 proverna per rutt, högst 100 ruttetiketter). Kända rutter använder deklarerade templates (`/v1/<resurs>/*`); okända paths och tillgångar hamnar i säkra buckets utan råa segment. Varken ID:n eller query-värden läcker in i etiketter. Samma `x-api-key`-regel som övriga `/v1/*`. Ingen persistens — värdena nollas vid omstart.
 - Katalogomladdning (T-045): `data/grants/*.json` läses om när filerna ändras (mtime+storlek, kontrollintervall `SALESOS_GRANTS_CATALOG_REFRESH_MS`, standard 2000 ms, `0` = lås katalogen till starttillfället). En redigering som **inte** klarar valideringen behåller förra fungerande katalog och syns som `catalogState: error` i `/health` — tjänsten går aldrig ner av en redigering.
-- Utgående webhook-IP-policy (T-032b/T-056/T-057): sätt `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` för att neka prenumerationer vars värd löser ut i loopback, RFC1918, länk-lokal (inkl. molnmetadata `169.254.169.254`), CGNAT, ULA, multicast eller reserverade/documentation-nät — kontrollerat både när prenumerationen skapas (`400` med orsak) och före varje utskick (den blockerade värdadressen kontaktas aldrig). Vid ett godkänt, icke-allowlistat utskick pinnas anslutningen till den kontrollerade DNS-adressen och 30x-redirects följs inte, så en DNS-rebinding eller redirect kan inte byta till en ny okontrollerad destination. `off` är fortsatt lokal-demo-standard och gör ingen DNS-fråga, men **vägras vid publik bindning/publikt origin**: då är `block-private` ett startkrav. En värd som uttryckligen står i `SALESOS_GRANTS_WEBHOOK_HOSTS` är undantagen från IP-klassificeringen — den har operatören pekat ut med avsikt — men får fortfarande inga automatiska redirects. Ett okänt värde lämnar policyn av och rapporteras i `/health`.
+- Utgående webhook-IP-policy (T-032b/T-056/T-057): sätt `SALESOS_GRANTS_WEBHOOK_IP_POLICY=block-private` för att neka prenumerationer vars värd löser ut i loopback, RFC1918, länk-lokal (inkl. molnmetadata `169.254.169.254`), CGNAT, ULA, multicast eller reserverade/documentation-nät. IPv6-kontrollen inkluderar bland annat `2001::/23`, `3fff::/20`, `5f00::/16`, lokal NAT64 och deprecated IPv4-compatible-format, utöver mappade/NAT64-embeddade privata IPv4-adresser. Detta kontrolleras både när prenumerationen skapas (`400` med orsak) och före varje utskick (den blockerade värdadressen kontaktas aldrig). Vid ett godkänt, icke-allowlistat utskick pinnas anslutningen till den kontrollerade DNS-adressen och 30x-redirects följs inte, så en DNS-rebinding eller redirect kan inte byta till en ny okontrollerad destination. `off` är fortsatt lokal-demo-standard och gör ingen DNS-fråga, men **vägras vid publik bindning/publikt origin**: då är `block-private` ett startkrav. En värd som uttryckligen står i `SALESOS_GRANTS_WEBHOOK_HOSTS` är undantagen från IP-klassificeringen — den har operatören pekat ut med avsikt — men får fortfarande inga automatiska redirects. Ett okänt värde lämnar policyn av och rapporteras i `/health`.
 - Utskicksidempotens (T-044): varje (`prenumeration`, `bidrag`, `stängningsdatum`) skickas en gång och sparas i runtime-state (`dispatchLog`, senaste 2000 posterna). Misslyckade utskick **registreras inte**, så nästa körning försöker igen.
 - Utskicksretry: högst tre försök per prenumeration med kort backoff (0/50/150 ms) och 5 s per-försök-timeout. Både retry-bara HTTP-statusar (429/500/502/503/504) **och transportfel** (t.ex. `ECONNRESET`, timeout) försöker om inom samma budget; sista felet rapporteras i resultatet. 4xx utom 429 försöker aldrig om. DNS-upplöst IP-filtrering ligger kvar bakom HD-014.
-- Publik värd (T-052/T-056): sätt `SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se` (eller `SALESOS_GRANTS_PUBLIC_ORIGIN=https://grants.salesos.se`) så beskriver svarspolicyn den publika adressen även när processen själv ser HTTP bakom en proxy. Varje svar får då en CSP (`script-src 'self'`, `style-src 'self' https://fonts.googleapis.com` — **ingen** `unsafe-inline` sedan T-054, `connect-src 'self' <origin>`, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` och — när ursprunget är https — HSTS (`SALESOS_GRANTS_HSTS=off` stänger av, `SALESOS_GRANTS_FRAME_ANCESTORS` ändrar inbäddning). `/health` rapporterar `publicOrigin`. **Säker startprofil:** en publik origin eller icke-loopback-bind vägras om `SALESOS_GRANTS_API_KEY` saknas, om CORS är `*`/inte exakt samma origin, eller om webhook-IP-policyn inte är `block-private`. Driftsättning för `grants.salesos.se`: [`docs/deployment/public-host-grants-salesos-se.v1.md`](docs/deployment/public-host-grants-salesos-se.v1.md).
+- Publik värd (T-052/T-056): sätt `SALESOS_GRANTS_PUBLIC_HOST=grants.salesos.se` (eller `SALESOS_GRANTS_PUBLIC_ORIGIN=https://grants.salesos.se`) så beskriver svarspolicyn den publika adressen även när processen själv ser HTTP bakom en proxy. Varje svar får då en CSP (`script-src 'self'`, `style-src 'self' https://fonts.googleapis.com` — **ingen** `unsafe-inline` sedan T-054, `connect-src 'self' <origin>`, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` och — när ursprunget är https — HSTS (`SALESOS_GRANTS_HSTS=off` stänger av, `SALESOS_GRANTS_FRAME_ANCESTORS` ändrar inbäddning). `/health` rapporterar `publicOrigin`. **Säker startprofil:** en publik origin eller icke-loopback-bind vägras om `SALESOS_GRANTS_API_KEY` saknas eller är kortare än 32 UTF-8-byte, om CORS är `*`/inte exakt samma origin, eller om webhook-IP-policyn inte är `block-private`. Ogiltig explicit `PUBLIC_HOST`, `PUBLIC_ORIGIN` eller `CORS_ORIGIN` avvisas också vid start i stället för att tyst falla tillbaka till en permissiv standard. Driftsättning för `grants.salesos.se`: [`docs/deployment/public-host-grants-salesos-se.v1.md`](docs/deployment/public-host-grants-salesos-se.v1.md).
 - CORS: `Access-Control-Allow-Origin: *` är endast lokal-demo-standard. Vid publik start måste `SALESOS_GRANTS_CORS_ORIGIN` exakt vara `https://din-domän`; en wildcard startar inte processen.
 - Felhantering i konsolen: varje asynkron DOM-hanterare går genom `guard()` i `web/app.js`, så ett misslyckat anrop (validerings-`400`, `500`, nätverksfel) visas som serverns meddelande i toasten i stället för att tystna som en ohanterad promise.
 - Konsolen med API-nyckel (T-053): när `SALESOS_GRANTS_API_KEY` är satt visar konsolen en **upplåsningsvy** i stället för att varje anrop ska 401:a. Nyckeln sparas i flikens `sessionStorage` som standard och på enheten (`localStorage`) bara om du kryssar i "Kom ihåg på den här enheten"; fungerar även när webbläsarlagring är blockerad (minnesfallback). Den skickas alltid som `x-api-key`-huvud, aldrig i en URL, och rapport-/kalenderhämtningarna går nu via `fetch` så att huvudet följer med. En nyckel är en **delad driftshemlighet, inte per-användaridentitet** — det är HD-007:s modell; riktig autentisering är ett eget beslut.
-- API-nyckel (valfri): sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna.
+- API-nyckel: sätt `SALESOS_GRANTS_API_KEY=<hemlighet>` — då kräver alla `/v1/*` headern `x-api-key`. `/` och `/health` är alltid öppna. Vid publik exponering krävs minst 32 UTF-8-byte; skapa en slumpmässig nyckel i en secret manager (längd ensam garanterar inte slumpmässighet).
 - Värdkontrakt (T-051): `GET /v1/contract` returnerar den typade beskrivningen, digest och de effektiva kapacitetsflaggorna; `/health` rapporterar `hostMode`, `capabilities`, `capabilityEnvVars` samt `invalidCapabilityValues` (en felstavad flagga syns i stället för att tigas bort). Fel som bär en typad kod får `code` (och i förekommande fall `capability`/`envVar`) i svarskroppen; äldre fel behåller sin `{ "error": ... }`-form.
 - Bindning: loopback som standard (`127.0.0.1:3000`, port via `PORT`) — rekommenderat även i produktion, med proxyn på samma värd. Exponera med `node lib/cli.js server --port 3000 --host 0.0.0.0` **endast** om proxyn kör på en annan maskin, och brandvägga då porten; `SALESOS_GRANTS_HOST` eller (rekommenderat) en reverse proxy.
 
-### Värdintegration (T-051 / HD-014 option B)
+### Host adapter (T-051; dormant under HD-014)
 
 `salesos-grants` kan bäddas in i en värdprodukt (SalesOS, PropertyX, LegalOS) på två sätt, med
 **samma svar** (djuptestat i `test/host-adapter.test.mjs`): in-process via den stateless porten
@@ -260,8 +262,10 @@ curl -s localhost:3000/v1/contract       # samma beskrivning över HTTP
 Kontraktet är versionerat (`salesos-grants.host-adapter` v1.0.0) med ett deterministiskt
 SHA-256-digest och regeln *samma major, värdfamiljens minor ≤ tjänstens minor*. Fullständig
 specifikation, datagräns och ändringsregler: [`docs/design/salesos-host-adapter.v1.md`](docs/design/salesos-host-adapter.v1.md).
-Live-koppling mot CRM/databas är fortfarande **inte** gjord — den väntar på
-`INFRA-TARGET-HOST-VERIFY-001` och granskad merge (HD-014).
+**Humanens beslut 2026-10-10 (HD-014):** tjänsten ska tills vidare vara en begränsad, fristående
+sidotjänst. Ingen CRM-/databasskrivning, per-användarautentisering, tenant-isolering eller live-
+dispatch är godkänd. Host-adaptern är kvar som en avstängd framtida kopplingspunkt; ändra inte
+flaggorna för att kringgå beslutet. Se [`docs/HD-014-status-v1.md`](docs/HD-014-status-v1.md).
 
 ### Lokal runtime-state (T-031)
 
@@ -276,8 +280,11 @@ med `0600`; ett befintligt persistent volume stramas åt vid varje skrivning.
 Korrupt, ofullständig eller okänd-version state ger ett uttryckligt 500-fel — den
 behandlas aldrig som en legitim tom pipeline. När felet anger att backup finns kan
 en lokal operatör återställa explicit med biblioteksexporten `recoverRuntime()`.
-En giltig primärfil skrivs inte över av recovery. Detta är fortfarande **lokal/demo-
-persistens**, inte ersättning för SalesOS/CRM:s auktoritativa data (HD-014).
+En giltig primärfil skrivs inte över av recovery. Enligt HD-014 är detta den godkända
+persistensen för den **begränsade fristående sidotjänsten**, inte ett SalesOS/CRM-system
+of record eller en multi-instance-lösning. Filen kan innehålla känsliga företags- och
+ansökningsuppgifter: begränsa volymåtkomst och ordna/testa operatörsägda off-host-backuper
+innan verkliga uppgifter lagras.
 
 Svar är alltid tvåspråkiga där det är innehåll (`{ "sv": ..., "en": ... }`) och
 enkelpråkiga där `lang` valts.
