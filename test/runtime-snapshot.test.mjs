@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -11,9 +12,11 @@ function fixture(run) {
   fs.chmodSync(base,0o700);
   const runtime=path.join(base,'runtime');
   fs.mkdirSync(runtime,{mode:0o700});
-  const file=path.join(base,'backup.json');
-  const invoke=(...args)=>spawnSync(process.execPath,[script,...args],{encoding:'utf8'});
-  try {return run({base,runtime,file,invoke});}
+  const file=path.join(base,'backup.enc.json');
+  const keyFile=path.join(base,'snapshot.key');
+  fs.writeFileSync(keyFile,crypto.randomBytes(32),{mode:0o600,flag:'wx'});
+  const invoke=(...args)=>spawnSync(process.execPath,[script,...args,'--key-file',keyFile],{encoding:'utf8'});
+  try {return run({base,runtime,file,keyFile,invoke});}
   finally {fs.rmSync(base,{recursive:true,force:true});}
 }
 const filled={
@@ -31,6 +34,7 @@ test('runtime snapshot preserves populated state and verifies identical recovery
   assert.equal(create.status,0,create.stderr);
   assert.match(create.stdout,/SNAPSHOT_PASS/);
   assert.equal(fs.statSync(file).mode & 0o777,0o600);
+  assert.ok(!fs.readFileSync(file,'utf8').includes('Example AB'),'no plaintext customer data');
   const verify=invoke('verify','--file',file);
   assert.equal(verify.status,0,verify.stderr);
   const dest=path.join(base,'restored');
@@ -65,7 +69,7 @@ test('detects tampered snapshot hash, unsafe state file and symlink',()=>fixture
   fs.writeFileSync(primary,JSON.stringify(filled),{mode:0o600});
   assert.equal(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
   const payload=JSON.parse(fs.readFileSync(file,'utf8'));
-  payload.stateText=payload.stateText.replace('Example AB','Modified AB');
+  payload.ciphertext=payload.ciphertext.replace(/^./,payload.ciphertext[0]==='A'?'B':'A');
   fs.writeFileSync(file,JSON.stringify(payload),{mode:0o600});
   assert.notEqual(invoke('verify','--file',file).status,0);
   fs.rmSync(file);
@@ -74,4 +78,32 @@ test('detects tampered snapshot hash, unsafe state file and symlink',()=>fixture
   fs.rmSync(primary);
   fs.symlinkSync('/etc/passwd',primary);
   assert.notEqual(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
+}));
+
+test('missing, wrong, insecure or linked key must fail closed',()=>fixture(({base,runtime,file,keyFile,invoke})=>{
+  const primary=path.join(runtime,'state.json');
+  fs.writeFileSync(primary,JSON.stringify(filled),{mode:0o600});
+  assert.equal(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
+  const wrong=path.join(base,'wrong.key');
+  fs.writeFileSync(wrong,crypto.randomBytes(32),{mode:0o600});
+  const raw=(...args)=>spawnSync(process.execPath,[script,...args],{encoding:'utf8'});
+  assert.notEqual(raw('verify','--file',file,'--key-file',wrong).status,0);
+  fs.chmodSync(keyFile,0o644);
+  assert.notEqual(invoke('verify','--file',file).status,0);
+  fs.chmodSync(keyFile,0o600);
+  fs.unlinkSync(keyFile);
+  fs.symlinkSync(wrong,keyFile);
+  assert.notEqual(invoke('verify','--file',file).status,0);
+  fs.unlinkSync(keyFile);
+  assert.notEqual(invoke('verify','--file',file).status,0);
+}));
+
+test('authenticated snapshot metadata must not be editable',()=>fixture(({runtime,file,invoke})=>{
+  const primary=path.join(runtime,'state.json');
+  fs.writeFileSync(primary,JSON.stringify(filled),{mode:0o600});
+  assert.equal(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
+  const envelope=JSON.parse(fs.readFileSync(file,'utf8'));
+  envelope.createdAt='2010-01-01T00:00:00.000Z';
+  fs.writeFileSync(file,JSON.stringify(envelope),{mode:0o600});
+  assert.notEqual(invoke('verify','--file',file).status,0);
 }));

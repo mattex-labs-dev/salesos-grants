@@ -6,7 +6,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { loadRuntime } = require('../lib/persist.js');
-const FORMAT = 'salesos-grants-runtime-snapshot/v1';
+const FORMAT = 'salesos-grants-runtime-snapshot/v2';
 function stop(msg) { throw new Error(msg); }
 function hash(text) { return crypto.createHash('sha256').update(text).digest('hex'); }
 function regularOrMissing(p) {
@@ -28,6 +28,41 @@ function safeDirectory(p, mustExist) {
   const st = fs.lstatSync(p);
   if (!st.isDirectory() || st.isSymbolicLink()) stop('unsafe directory: ' + p);
   if ((st.mode & 0o077) !== 0) stop('directory must have mode 0700: ' + p);
+}
+// The encryption key is supplied in a 0600 regular file under a 0700
+// directory, outside of Git and offsite snapshot artifacts. Never print it.
+function readKey(file) {
+  if (!file || !regularOrMissing(file)) stop('snapshot requires an existing --key-file');
+  safeDirectory(path.dirname(file),true);
+  const key=fs.readFileSync(file);
+  if(key.length!==32) stop('snapshot key must be exactly 32 binary bytes');
+  return key;
+}
+function encrypt(data,key) {
+  const nonce=crypto.randomBytes(12);
+  const createdAt=new Date().toISOString();
+  const cipher=crypto.createCipheriv('aes-256-gcm',key,nonce);
+  cipher.setAAD(Buffer.from(JSON.stringify([FORMAT,2,createdAt]),'utf8'));
+  const ciphertext=Buffer.concat([cipher.update(JSON.stringify(data),'utf8'),cipher.final()]);
+  return {format:FORMAT,version:2,createdAt,
+    nonce:nonce.toString('hex'),tag:cipher.getAuthTag().toString('hex'),
+    ciphertext:ciphertext.toString('base64')};
+}
+function decrypt(envelope,key) {
+  if (!envelope || envelope.format!==FORMAT || envelope.version!==2 ||
+      !/^[0-9a-f]{24}$/.test(envelope.nonce) ||
+      !/^[0-9a-f]{32}$/.test(envelope.tag) ||
+      typeof envelope.ciphertext!=='string' ||
+      typeof envelope.createdAt!=='string') stop('unsupported or damaged encrypted snapshot');
+  try {
+    const decipher=crypto.createDecipheriv('aes-256-gcm',key,Buffer.from(envelope.nonce,'hex'));
+    decipher.setAAD(Buffer.from(JSON.stringify([FORMAT,2,envelope.createdAt]),'utf8'));
+    decipher.setAuthTag(Buffer.from(envelope.tag,'hex'));
+    const clear=Buffer.concat([decipher.update(Buffer.from(envelope.ciphertext,'base64')),decipher.final()]);
+    return JSON.parse(clear.toString('utf8'));
+  } catch (_) {
+    stop('snapshot authentication failed (wrong key or tampered ciphertext)');
+  }
 }
 function validateTexts(stateText, backupText, allowEmpty) {
   if (stateText === null && backupText !== null) stop('missing primary with recovery file: manual recovery required');
@@ -67,7 +102,7 @@ function validateTexts(stateText, backupText, allowEmpty) {
   }
 }
 function snapshotValid(obj, allowEmpty) {
-  if (!obj || obj.format !== FORMAT || obj.version !== 1) stop('unsupported snapshot format');
+  if (!obj || obj.version !== 1) stop('unsupported snapshot payload version');
   if (typeof obj.stateText !== 'string' && obj.stateText !== null) stop('invalid state text');
   if (typeof obj.backupText !== 'string' && obj.backupText !== null) stop('invalid backup text');
   if (obj.stateSHA256 !== (obj.stateText === null ? null : hash(obj.stateText))) stop('primary SHA256 mismatch');
@@ -76,10 +111,12 @@ function snapshotValid(obj, allowEmpty) {
   if (JSON.stringify(counts) !== JSON.stringify(obj.counts)) stop('snapshot metadata counts mismatch');
   return counts;
 }
-function readSnapshot(file,allowEmpty) {
+function readSnapshot(file,allowEmpty,key) {
   if (!regularOrMissing(file)) stop('snapshot does not exist');
-  const obj = JSON.parse(fs.readFileSync(file,'utf8'));
-  const counts = snapshotValid(obj,allowEmpty);
+  if (fs.statSync(file).size > 100_000_000) stop('snapshot exceeds size limit');
+  const envelope=JSON.parse(fs.readFileSync(file,'utf8'));
+  const obj=decrypt(envelope,key);
+  const counts=snapshotValid(obj,allowEmpty);
   return {obj,counts};
 }
 function parse(argv) {
@@ -87,7 +124,7 @@ function parse(argv) {
   const opts={};
   for(let i=0;i<rest.length;i++) {
     if(rest[i]==='--allow-empty') opts.allowEmpty=true;
-    else if(['--runtime-dir','--file','--destination'].includes(rest[i])) {
+    else if(['--runtime-dir','--file','--destination','--key-file'].includes(rest[i])) {
       if (!rest[i+1]) stop('missing argument: '+rest[i]);
       opts[rest[i].slice(2)]=path.resolve(rest[++i]);
     } else stop('unknown option '+rest[i]);
@@ -97,6 +134,7 @@ function parse(argv) {
 function main() {
   process.umask(0o077);
   const {command,opts}=parse(process.argv.slice(2));
+  const key=readKey(opts['key-file'] || process.env.SALESOS_GRANTS_SNAPSHOT_KEY_FILE);
   if (command==='create') {
     if(!opts['runtime-dir'] || !opts.file) stop('create requires --runtime-dir and --file');
     const dir=opts['runtime-dir'], out=opts.file;
@@ -116,17 +154,18 @@ function main() {
       stateText:texts[0],backupText:texts[1],
       stateSHA256:texts[0]===null?null:hash(texts[0]),
       backupSHA256:texts[1]===null?null:hash(texts[1]),counts};
-    const raw=JSON.stringify(obj)+'\n';
+    const envelope=encrypt(obj,key);
+    const raw=JSON.stringify(envelope)+'\n';
     // O_EXCL avoids overwriting existing backup, even with an unexpected symlink.
     fs.writeFileSync(out,raw,{flag:'wx',mode:0o600});
     console.log('SNAPSHOT_PASS', JSON.stringify(counts),'SHA256='+hash(raw));
   } else if(command==='verify') {
     if(!opts.file) stop('verify requires --file');
-    const {counts}=readSnapshot(opts.file,!!opts.allowEmpty);
+    const {counts}=readSnapshot(opts.file,!!opts.allowEmpty,key);
     console.log('SNAPSHOT_VERIFY_PASS',JSON.stringify(counts));
   } else if(command==='restore') {
     if(!opts.file || !opts.destination) stop('restore requires --file and --destination');
-    const {obj,counts}=readSnapshot(opts.file,!!opts.allowEmpty);
+    const {obj,counts}=readSnapshot(opts.file,!!opts.allowEmpty,key);
     const dir=opts.destination;
     // Do not accept an existing live directory. Even an empty one could be a mount.
     if(fs.existsSync(dir)) stop('destination already exists; restore only into a new path');
@@ -139,6 +178,6 @@ function main() {
       if(JSON.stringify(actual)!==JSON.stringify(counts)) stop('restored counts mismatch');
     } catch(e) { fs.rmSync(dir,{recursive:true,force:true}); throw e; }
     console.log('SNAPSHOT_RESTORE_PASS',JSON.stringify(counts));
-  } else stop('usage: create --runtime-dir DIR --file FILE | verify --file FILE | restore --file FILE --destination NEWDIR [--allow-empty]');
+  } else stop('usage: create --runtime-dir DIR --file FILE --key-file KEY | verify --file FILE --key-file KEY | restore --file FILE --destination NEWDIR --key-file KEY [--allow-empty]');
 }
 try { main(); } catch(e) { console.error('SNAPSHOT_FAIL:',e.message); process.exitCode=1; }
