@@ -111,6 +111,29 @@ function snapshotValid(obj, allowEmpty) {
   if (JSON.stringify(counts) !== JSON.stringify(obj.counts)) stop('snapshot metadata counts mismatch');
   return counts;
 }
+// Publish a complete, fsync'd snapshot under a new name, without ever
+// overwriting existing data. The hardlink is an atomic no-clobber step on
+// the same filesystem; a crash before it leaves only a private temp file.
+function publishSnapshot(file, raw) {
+  const parent=path.dirname(file);
+  const temporary=path.join(parent,'.grants-snapshot-partial-'+
+    process.pid+'-'+crypto.randomBytes(12).toString('hex'));
+  let fd;
+  try {
+    fd=fs.openSync(temporary,'wx',0o600);
+    fs.writeFileSync(fd,raw,{encoding:'utf8'});
+    fs.fsyncSync(fd);
+    fs.closeSync(fd);
+    fd=undefined;
+    fs.linkSync(temporary,file);
+    fs.unlinkSync(temporary);
+    const dirfd=fs.openSync(parent,'r');
+    try { fs.fsyncSync(dirfd); } finally { fs.closeSync(dirfd); }
+  } finally {
+    if(fd!==undefined) fs.closeSync(fd);
+    if(fs.existsSync(temporary)) fs.unlinkSync(temporary);
+  }
+}
 function readSnapshot(file,allowEmpty,key) {
   if (!regularOrMissing(file)) stop('snapshot does not exist');
   if (fs.statSync(file).size > 100_000_000) stop('snapshot exceeds size limit');
@@ -156,8 +179,8 @@ function main() {
       backupSHA256:texts[1]===null?null:hash(texts[1]),counts};
     const envelope=encrypt(obj,key);
     const raw=JSON.stringify(envelope)+'\n';
-    // O_EXCL avoids overwriting existing backup, even with an unexpected symlink.
-    fs.writeFileSync(out,raw,{flag:'wx',mode:0o600});
+    // Publish atomically with O_EXCL+hardlink and fsync; never replace live data.
+    publishSnapshot(out,raw);
     console.log('SNAPSHOT_PASS', JSON.stringify(counts),'SHA256='+hash(raw));
   } else if(command==='verify') {
     if(!opts.file) stop('verify requires --file');
