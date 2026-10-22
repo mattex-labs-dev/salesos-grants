@@ -44,3 +44,10 @@ The tool is a **local encrypt/verify/restore primitive, not an operational backu
 Run `node --test test/runtime-snapshot.test.mjs` and `bash scripts/ci-local.sh --strict-skip` before a source merge. The synthetic tests verify populated company/application/webhook/dispatch recovery, AES authentication against tampering/wrong keys, permissions and fail-closed behavior.
 
 **Production approval still required:** configure a restricted key management system and off-host encrypted retention, a consistent snapshot/write-quiesce boundary, restore/retention monitoring, populated-state drill and scoped operational authorization before enabling `runtimeWrites`, `hostAdapter` or `liveDispatch`. No production credentials, data, secrets or services are affected by this source change.
+
+
+## Atomic durable publication of the backup file
+
+Snapshot creation now writes a private 0600 temporary file in the destination directory, flushes the full ciphertext with fsync, publishes the completed snapshot using a no-clobber hardlink and synchronizes the parent directory. The final filename is never written incrementally, and an existing filename or symlink is never replaced. The local test checks parseable/valid ciphertext, repeat-write rejection and cleanup of temporary files.
+
+If a machine crashes before the hardlink step, an incomplete private .grants-snapshot-partial-* file may remain; never restore from it. Remove leftovers only after verifying no active writer is running. The final named snapshot still requires operator-managed off-host encrypted retention, separately recoverable key escrow, rotation, retention alerts and a consistent application write barrier before Grants customer data is enabled. This update does not schedule, copy, delete or restore any live data.

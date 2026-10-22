@@ -107,3 +107,21 @@ test('authenticated snapshot metadata must not be editable',()=>fixture(({runtim
   fs.writeFileSync(file,JSON.stringify(envelope),{mode:0o600});
   assert.notEqual(invoke('verify','--file',file).status,0);
 }));
+
+
+test('atomic publication preserves existing backup and cleans partial files',()=>fixture(({base,runtime,file,invoke})=>{
+  fs.writeFileSync(path.join(runtime,'state.json'),JSON.stringify(filled),{mode:0o600});
+  assert.equal(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
+  const first=fs.readFileSync(file);
+  assert.doesNotThrow(()=>JSON.parse(first.toString('utf8')));
+  assert.equal(fs.statSync(file).mode & 0o777,0o600);
+  assert.equal(invoke('verify','--file',file).status,0);
+  assert.notEqual(invoke('create','--runtime-dir',runtime,'--file',file).status,0);
+  assert.deepEqual(fs.readFileSync(file),first);
+  assert.deepEqual(fs.readdirSync(base).filter(x=>x.startsWith('.grants-snapshot-partial-')),[]);
+  const link=path.join(base,'link-backup.enc.json');
+  fs.symlinkSync(file,link);
+  assert.notEqual(invoke('create','--runtime-dir',runtime,'--file',link).status,0);
+  assert.equal(fs.readlinkSync(link),file);
+  assert.deepEqual(fs.readdirSync(base).filter(x=>x.startsWith('.grants-snapshot-partial-')),[]);
+}));
