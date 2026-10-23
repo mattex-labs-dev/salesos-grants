@@ -51,3 +51,46 @@ Run `node --test test/runtime-snapshot.test.mjs` and `bash scripts/ci-local.sh -
 Snapshot creation now writes a private 0600 temporary file in the destination directory, flushes the full ciphertext with fsync, publishes the completed snapshot using a no-clobber hardlink and synchronizes the parent directory. The final filename is never written incrementally, and an existing filename or symlink is never replaced. The local test checks parseable/valid ciphertext, repeat-write rejection and cleanup of temporary files.
 
 If a machine crashes before the hardlink step, an incomplete private .grants-snapshot-partial-* file may remain; never restore from it. Remove leftovers only after verifying no active writer is running. The final named snapshot still requires operator-managed off-host encrypted retention, separately recoverable key escrow, rotation, retention alerts and a consistent application write barrier before Grants customer data is enabled. This update does not schedule, copy, delete or restore any live data.
+
+## Legacy off-host archive incident and conservative audit (2026-10-23)
+
+The pre-existing MATTEX user timer for Grants runtime archives failed on
+2026-10-23. Its legacy SSH find argument handling concatenated adjacent
+filenames; the resulting SHA-256 verification command had no valid file.
+Earlier timer output claimed success for a 118-byte archive containing
+only the empty runtime directory. That is not evidence of populated
+application state recovery. The current runtime may be intentionally
+empty, and this finding does not establish data loss.
+
+A **source-only read-only** audit helper is now provided:
+scripts/ops/audit-grants-runtime-archive.py. It examines archive metadata
+without extracting files, reading customer state contents or touching the
+live runtime. It rejects path traversal, links, unsafe entry types,
+duplicate entries and unreasonable sizes. Even if a tar contains an
+expected state.json file, it returns an explicitly insufficient result,
+because metadata alone does not prove an authenticated, successful restore.
+
+The helper's parse_archive_listing() accepts **only exact NUL-separated,
+NUL-terminated, strictly allowlisted archive filenames**. Remote
+enumeration tools should use binary NUL records, not shell-separated
+filenames or SSH argument fragments. Unit tests reproduce the previously
+concatenated filename failure and ensure it is rejected.
+
+For a read-only audit of an already copied legacy archive on MATTEX:
+
+    python3 scripts/ops/audit-grants-runtime-archive.py PATH_TO_LEGACY_ARCHIVE
+
+Expected results are
+EMPTY_OR_NONSTATE_ARCHIVE_NOT_RESTORABLE_AS_POPULATED_STATE
+or STATE_FILE_PRESENT_CONTENT_UNVERIFIED. Both intentionally return a
+non-zero exit code. An unsafe/unreadable file is BLOCKED. Neither result
+authorizes a backup GO decision. Run regression tests via:
+
+    python3 -B -m unittest discover -s test -p test_grants_offhost_archive_audit.py
+
+Existing automated timer code has NOT been modified or restarted by this
+source change. Before operator-approved timer changes, migrate to the
+authenticated encrypted snapshot mechanism documented above; prove
+consistent live write-quiesce, separate key recovery, off-host retention
+and a scratch restore with populated synthetic data. Track operator
+actions in the existing Grants off-host backup incident.
