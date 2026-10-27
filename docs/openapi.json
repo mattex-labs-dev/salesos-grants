@@ -5,7 +5,7 @@
     "version": "0.3.0",
     "description": "Generated from the route table in `src/api/routes.ts` by `scripts/openapi.mjs`.\nDo not edit by hand: `npm run openapi:check` fails when this file and the table disagree.\n\nResponse payload shapes are described by the typed library exports and by `GET /v1/contract`;\nthis document is the transport contract (methods, paths, parameters, auth, status codes).",
     "license": {
-      "name": "MIT"
+      "name": "UNLICENSED"
     }
   },
   "servers": [
