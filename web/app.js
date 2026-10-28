@@ -3,6 +3,7 @@
   const I18N = {
     'brand.sub': { sv: 'Agentkonsol', en: 'Agent console' },
     'nav.home': { sv: 'Översikt', en: 'Overview' },
+    'nav.platform': { sv: 'SalesOS plattform', en: 'SalesOS platform' },
     'nav.catalog': { sv: 'Kartläggaren', en: 'Mapper' },
     'nav.match': { sv: 'Matcharen', en: 'Matcher' },
     'nav.draft': { sv: 'Skrivaren', en: 'Writer' },
@@ -416,6 +417,7 @@
           state.view === id || (id === 'catalog' && state.view === 'grant') ? ' aria-current="page"' : ''}>
           <span class="glyph" aria-hidden="true">${n}</span>${esc(label)}</a>`).join('')}
       <div class="nav-foot">
+        <a class="platform-return" href="https://salesos.se/" target="_blank" rel="noopener noreferrer">${esc(T('nav.platform'))}</a>
         <div class="lang">
           <button type="button" class="${state.lang === 'sv' ? 'on' : ''}" data-lang="sv" aria-pressed="${state.lang === 'sv'}" lang="sv">SV</button>
           <button type="button" class="${state.lang === 'en' ? 'on' : ''}" data-lang="en" aria-pressed="${state.lang === 'en'}" lang="en">EN</button>
