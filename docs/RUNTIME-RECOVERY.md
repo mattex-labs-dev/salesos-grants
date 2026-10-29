@@ -46,6 +46,14 @@ Run `node --test test/runtime-snapshot.test.mjs` and `bash scripts/ci-local.sh -
 **Production approval still required:** configure a restricted key management system and off-host encrypted retention, a consistent snapshot/write-quiesce boundary, restore/retention monitoring, populated-state drill and scoped operational authorization before enabling `runtimeWrites`, `hostAdapter` or `liveDispatch`. No production credentials, data, secrets or services are affected by this source change.
 
 
+## Operated backup path (2026-10-29)
+
+The scheduled procedure built on this primitive — the repaired enumeration, the
+manifest, the freshness check, the alert events and the restore drill — is
+documented in [`RUNTIME-BACKUP-OPERATIONS.md`](RUNTIME-BACKUP-OPERATIONS.md).
+That runbook is the operational entry point; this file remains the authority on
+the encryption format and its limits.
+
 ## Atomic durable publication of the backup file
 
 Snapshot creation now writes a private 0600 temporary file in the destination directory, flushes the full ciphertext with fsync, publishes the completed snapshot using a no-clobber hardlink and synchronizes the parent directory. The final filename is never written incrementally, and an existing filename or symlink is never replaced. The local test checks parseable/valid ciphertext, repeat-write rejection and cleanup of temporary files.
