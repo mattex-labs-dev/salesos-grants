@@ -24,6 +24,10 @@ version is an honest statement that recovery and deployment gates are still open
   - `restore-drill.cjs` — populated synthetic restore with six negative controls
     (tampered ciphertext, wrong key, dropped record, no plaintext, no overwrite,
     empty runtime refused).
+  - `backup-retention.cjs` — an applied retention policy (keep newest N and/or N
+    days), dry-run by default, which never deletes the newest archive, never
+    deletes one whose bytes no longer match the manifest, and refuses to run
+    against a directory it does not manage.
   - Structured `ALERT` events on every failure path, to stderr always and to an
     operator-supplied `--alert-command` sink.
 - `docs/RUNTIME-BACKUP-OPERATIONS.md` — systemd units, alert sink, verification, restore
@@ -40,10 +44,16 @@ version is an honest statement that recovery and deployment gates are still open
   executed arbitrary branch code on the self-hosted runner while its isolation was still
   unverified. Pushes now run for `main` and `v*` tags; branches keep signal via
   `pull_request`.
-- **CI coverage of two previously CI-invisible checks**: the npm package boundary
-  (`npm pack --dry-run`: no `web/`, `docs/`, `test/`, `src/`, `data/companies/`,
-  `reports/`; `lib/index.js` present) and the populated restore drill on the Node 22 /
-  UTC leg, so a merge carries `RESTORE_DRILL_PASS` in its own logs.
+- **CI coverage of two previously CI-invisible checks**: the npm package boundary and the
+  populated restore drill on the Node 22 / UTC leg, so a merge carries
+  `RESTORE_DRILL_PASS` in its own logs.
+- **`scripts/check-package-boundary.mjs`** is now the single implementation of the
+  packaging rule, called from both `ci.yml` and `scripts/ci-local.sh`; the previous
+  inline copy in the workflow and the missing copy in the local matrix are gone.
+- **`scripts/ci-local.sh` mirrors `ci.yml` again.** It hardcodes the step order, so the
+  two new CI steps had silently diverged from the local matrix — a local PASS would not
+  have meant what it claimed. Verified: 6/6 jobs, 401 tests, identical TAP across
+  Node 20/22 and three timezones.
 - `compose.production.yml` healthcheck now probes `/health/ready` (catalog and runtime
   state loaded) instead of `/health/live`, and sets `no-new-privileges`.
 - `BLOCKERS.md` corrected against evidence: BL-014's runner-availability half is closed
@@ -55,6 +65,11 @@ version is an honest statement that recovery and deployment gates are still open
 
 - Off-host backup enumeration could concatenate two filenames into a single path and then
   "succeed" against an archive it never actually verified (issue #6).
+
+### Fixed
+
+- `scripts/ci-local.sh` had drifted from `ci.yml` after the previous change, because it
+  duplicates the step list. It now runs the same nine steps.
 
 ### Not yet done — tracked, not hidden
 

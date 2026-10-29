@@ -28,6 +28,8 @@ Three defects, three fixes:
 | `scripts/ops/verify-remote.cjs` | Prove a remote archive list is authentic, unaltered and populated | 0 pass · 1 fail · 2 usage |
 | `scripts/ops/freshness-check.cjs` | Fail when the newest backup is too old, missing, corrupt or future-dated | 0 fresh · 1 stale · 2 usage |
 | `scripts/ops/restore-drill.cjs` | Prove populated-state restore end-to-end, locally, with negative controls | 0 pass · 1 fail · 2 usage |
+| `scripts/ops/backup-retention.cjs` | Apply a retention policy: keep the newest N (and optionally N days), delete the rest, dry-run by default | 0 satisfied · 1 anomaly reported · 2 usage |
+| `scripts/check-package-boundary.mjs` | Assert the published tarball carries no private surface and does carry the entry points | 0 pass · 1 leak · 2 cannot check |
 
 All four are dependency-free Node CJS files that run against the built `lib/`, so run `npm ci && npm run build` first (or use the Docker image, which already contains `lib/`).
 
@@ -108,6 +110,36 @@ logger -t grants-alert -p user.crit
 cat >> /var/log/grants-alerts.jsonl
 ```
 
+## 5b. Retention
+
+Snapshots accumulate; a full disk stops backups, and a stopped backup is invisible
+without §6. Policy is applied, never hand-run with `rm`:
+
+```bash
+# Preview first — this is the default and deletes nothing.
+node scripts/ops/backup-retention.cjs --out-dir /secure/grants-snapshots --keep 30
+
+# Then apply. --keep-days also protects anything younger than the age floor.
+node scripts/ops/backup-retention.cjs \
+  --out-dir /secure/grants-snapshots \
+  --keep 30 --keep-days 14 --apply \
+  --alert-command '/usr/local/bin/grants-alert'
+```
+
+What it refuses to delete, in order of precedence:
+
+1. **The newest snapshot, always** — `--keep 0` is rejected outright.
+2. **Anything whose bytes no longer match the manifest** (SHA-256 or size). A
+   mismatch is evidence of tampering or corruption, and pruning evidence is how an
+   incident becomes unexplainable. It is reported as a critical anomaly and the
+   command exits `1`.
+3. **Anything that is not a regular file**, and any `.grants-snapshot-partial-*`
+   leftover (that is an operator decision after confirming no writer is active).
+4. **Unmanaged `.enc.json` files**, unless `--prune-orphans` is passed.
+
+It also refuses to run at all against a directory with no `manifest.json`, or with
+a corrupt one: retention on unreadable evidence is guessing.
+
 ## 6. Freshness check (the missing-run detector)
 
 The backup timer must be paired with a check that fails when it *stops*:
@@ -176,7 +208,7 @@ Keep the `RESTORE_DRILL_PASS` line as release evidence.
 
 Unchanged from `RUNTIME-RECOVERY.md`, restated so nobody assumes otherwise:
 
-- **No scheduling, retention or rotation** — the operator owns the timer and the pruning policy.
+- **No scheduling or rotation** — the operator owns the timer and the key ceremony. (Retention *is* implemented: `scripts/ops/backup-retention.cjs`, §5b.)
 - **No off-host replication** — copying is a separate, verified step (§7).
 - **No key escrow** — `G-T10`, mandatory before real customer data.
 - **No write barrier** — the snapshot refuses an active lock but does not quiesce concurrent writers.
