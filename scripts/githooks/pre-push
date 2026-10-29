@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Installed by `npm run hooks:install` (sets core.hooksPath=scripts/githooks).
+# Refuses direct pushes to main; see scripts/ops/push-guard.mjs and docs/MERGE-GATE.md.
+set -euo pipefail
+repo_root="$(git rev-parse --show-toplevel)"
+exec node "$repo_root/scripts/ops/push-guard.mjs" --stdin

@@ -1,7 +1,7 @@
 {
   "name": "@salesos/grants",
   "version": "0.3.0",
-  "description": "SalesOS Grants module – grant catalog, eligibility matching and application drafting for companies (SV/EN). Bidragskatalog, matchning och ansökningsunderlag.",
+  "description": "SalesOS Grants module \u2013 grant catalog, eligibility matching and application drafting for companies (SV/EN). Bidragskatalog, matchning och ans\u00f6kningsunderlag.",
   "license": "UNLICENSED",
   "type": "commonjs",
   "main": "lib/index.js",
@@ -27,6 +27,9 @@
     "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 test/*.test.mjs",
     "verify": "npm run lint && npm run typecheck && npm run audit && npm test",
     "ci:local": "bash scripts/ci-local.sh",
+    "gate": "node scripts/ops/merge-gate.mjs",
+    "gate:merge": "node scripts/ops/merge-gate.mjs --merge",
+    "hooks:install": "git config core.hooksPath scripts/githooks && echo \"pre-push hook installed (core.hooksPath=scripts/githooks)\"",
     "start": "node lib/cli.js server",
     "cli": "node lib/cli.js"
   },

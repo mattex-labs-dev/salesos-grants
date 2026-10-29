@@ -5,6 +5,11 @@
 > no recorded artifact identity — which made a real rollback impossible and made "which
 > code is deployed?" unanswerable. Both were audit findings (`G-T12`, `F-REL-1`).
 
+> **Merge gate (2026-10-29):** branch protection is unavailable on this plan (`BL-003`), so merges are
+> gated locally by `npm run gate -- --pr N --merge`, which refuses unless every `build-test (node, tz)`
+> context is green on the pull request's current head commit. See [`MERGE-GATE.md`](MERGE-GATE.md) for
+> the rules, the verdicts, and — importantly — what it cannot enforce.
+
 ## 1. Gates
 
 A release may be approved only when **every** gate below has an artifact. A gate without

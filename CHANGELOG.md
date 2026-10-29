@@ -9,6 +9,18 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **Merge gate replaces the unavailable branch protection** (`BL-003`, Human direction
+  2026-10-29: *"resolve this locally"*). Branch protection is not part of this plan and
+  `/branches/main/protection` returns 403, which is how PR #11 came to be merged 91
+  seconds after its CI failed. `scripts/ops/merge-gate.mjs` closes the gap by
+  verification: it derives the six `build-test (node, tz)` contexts from `ci.yml` and
+  refuses a merge unless all six are `success` on the pull request's **current head
+  commit**. Stale evidence, missing rows, duplicated rows, queued or skipped jobs and
+  unrelated red jobs all fail closed; an unreadable response is `BLOCKED`, never `PASS`.
+  `scripts/ops/push-guard.mjs` and the `pre-push` hook additionally refuse direct pushes
+  to `main`. Both are tested (21 tests) and were exercised against the live API — see
+  [`docs/MERGE-GATE.md`](docs/MERGE-GATE.md), which also states what they *cannot* stop.
+
 - **Operable backup path** (`scripts/ops/`), closing the codeable half of the recovery
   findings from the 2026-10-29 audit:
   - `remote-enumeration.cjs` — NUL-delimited parsing with strict per-name validation. The
