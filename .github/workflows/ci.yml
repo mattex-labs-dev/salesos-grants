@@ -1,10 +1,18 @@
 name: CI
 
-# T-004: run on every branch push (task branches get signal too) + PRs to main.
+# T-004: PRs to main, pushes to main, release tags and manual dispatch.
 # Matrix: Node {20, 22} (policy HD-003/HD-009; 18 is EOL) x TZ —
 # the suite must be identical under any process timezone (T-002 / R-10).
+#
+# T-064 (2026-10-29 audit, DEC-005): `push:` used to have no branch filter, so a
+# push to ANY branch executed that branch's code on the self-hosted runner. With
+# runner isolation still unverified (BL-014/BL-019) that is an avoidable
+# supply-chain path into the developer network. Task branches keep full signal
+# through `pull_request`; `main` and tags keep the merge/release signal.
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -51,7 +59,33 @@ jobs:
       - name: Coverage (Node 22, UTC only)
         if: matrix.node-version == 22 && matrix.tz == 'UTC'
         run: npm run coverage
+      # Release evidence: the populated-state restore drill runs where coverage
+      # runs, so every merge carries a RESTORE_DRILL_PASS line in its logs instead
+      # of relying on a claim that recovery was tested (audit G-T06).
+      - name: Restore drill evidence (Node 22, UTC only)
+        if: matrix.node-version == 22 && matrix.tz == 'UTC'
+        run: node scripts/ops/restore-drill.cjs
       - name: CLI smoke
         run: |
           node lib/cli.js list >/dev/null
           node lib/cli.js match data/companies/example-sme.json --lang sv >/dev/null
+      # T-065 (2026-10-29 audit, G-D10): the published package boundary was only
+      # checked by scripts/ci-local.sh, which CI does not run. A tarball that ships
+      # web/, docs/, test/ or src/ is a packaging defect that no other step catches.
+      - name: Package boundary (npm pack)
+        run: |
+          npm pack --dry-run --json > /tmp/pack.json
+          node -e '
+            const files = require("/tmp/pack.json")[0].files.map((f) => f.path);
+            const forbidden = ["web/", "docs/", "test/", "src/", "data/companies/", "reports/"];
+            const leaked = files.filter((p) => forbidden.some((f) => p.startsWith(f)));
+            if (leaked.length) {
+              console.error("package leaks:", leaked.join(", "));
+              process.exit(1);
+            }
+            if (!files.includes("lib/index.js")) {
+              console.error("package is missing lib/index.js");
+              process.exit(1);
+            }
+            console.log("package boundary ok: " + files.length + " files");
+          '
