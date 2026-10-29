@@ -4,6 +4,21 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-29 — recovery hardening delivered (audit `G-T04`–`G-T08`)
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/445c46b3-salesos-grants`, based on `main` @ `5fa6d1f`. No branch switch, no force-push, no rebase; history re-applied on top of the remote tip instead. |
+| Why | The 2026-10-29 audit found production **NO-GO**: no proven restore of populated data, no backup alerting, no key escrow (issue #6's timer failure was silent, and earlier "PASS" runs held 118-byte archives with zero state). |
+| **Repair** | `scripts/ops/remote-enumeration.cjs` replaces the source-less SSH/`find` enumeration with NUL-delimited parsing plus strict per-name validation. The incident signature (`…tar.gzgrants-runtime-…tar.gz`) is a **failing test first**, then rejected. |
+| **Operated path** | `backup-run.cjs` creates *and verifies* an encrypted snapshot, writes a manifest (counts, bytes, SHA-256, createdAt), refuses a placeholder key and never overwrites. `verify-remote.cjs` proves a remote list is authentic, unaltered and populated. `freshness-check.cjs` fails on stale/missing/corrupt/future-dated. Every failure path emits a structured `ALERT` event on stderr and to `--alert-command`. |
+| **Restore proof** | `restore-drill.cjs`: populated synthetic runtime → snapshot → verify → restore into a new directory → identical counts for all four collections and identical bytes, plus negative controls (tampered ciphertext, wrong key, dropped record detected, no plaintext, no overwrite, empty runtime refused). `RESTORE_DRILL_PASS`, 15/15 checks. |
+| **Container** | New separate `image.yml` (build, non-root assert, no secrets in history, no `test/`/`docs/`/`src/` in the runtime layer, probes, auth, and a **fail-closed** assertion that the image refuses to start without the public controls). Kept out of `ci.yml` so the six `build-test` contexts are unchanged. `compose.production.yml` now healthchecks `/health/ready` and sets `no-new-privileges`. |
+| Verification | `npm test` **393 pass / 0 fail** (was 348); lint/typecheck/`npm audit`/`openapi:check` green; coverage 94.7/83.6/94.2 against gates 90/80/90. |
+| Not verified | Image build: runner `grants-zbook-isolated-02` has the docker CLI but **no daemon access** (run `40859652175`) → `BL-019`. No timer, alert sink, escrow or host drill yet → `BL-020`. Nothing was deployed and no live state was touched. |
+| Safety | `runtimeWrites`, `liveDispatch` and `hostAdapter` remain `0` by default; the drill uses synthetic data only and never touches a real runtime. |
+
+
 > **Documentation status:** UP TO DATE
 > **Reviewed:** 2026-10-11
 

@@ -1,0 +1,150 @@
+{
+  "queue_id": "ecosystem-audit-2026-10-29",
+  "generated_at": "2026-10-29T00:00:00Z",
+  "repository": "mattex-labs-dev/salesos-grants",
+  "baseline_sha": "5fa6d1f5f33c94a592608388ec24aeff417a9052",
+  "baseline_state": {
+    "tests": { "executed": 348, "passed": 348, "failed": 0 },
+    "coverage": { "lines": 95.27, "branches": 85.35, "functions": 93.73 },
+    "ci": { "last_run_id": 40798658162, "result": "success", "jobs_passed": 6, "runner": "grants-zbook-isolated-02" },
+    "verdict": "NO-GO"
+  },
+  "execution_rules": {
+    "one_writing_agent_per_branch": true,
+    "reports_only_branch": "arena/445c46b3-salesos-grants",
+    "off_limits_branches": ["feat/official-grants-sources", "main"],
+    "human_approval_required_for": ["merge to main", "HEL1 change", "enabling runtimeWrites", "branch deletion", "secret handling"],
+    "prohibited": ["force-push", "git reset --hard", "rebase onto main", "docker prune", "deleting runtime data", "printing secrets"]
+  },
+  "items": [
+    {
+      "seq": 1, "task_id": "G-T01", "priority": "P1", "title": "Refresh stale blocker/status registers",
+      "agent": "Arena", "branch": "arena/445c46b3-salesos-grants (reports) or docs/register-refresh",
+      "parallel_with": ["G-T04", "G-T08", "G-T03"], "depends_on": [],
+      "deliverable": "BLOCKERS.md/TASKS.md/docs/STATUS.md/scripts/ci-local.sh header corrected; BL-014 runner half closed with run ids",
+      "acceptance": "no document contradicts the green 6/6 runs; BL-003 retains only the required-check remainder",
+      "effort_days": [0.2, 0.4], "complexity": 1, "release_gate": null, "milestone": "M0"
+    },
+    {
+      "seq": 2, "task_id": "G-T04", "priority": "P0", "title": "Repair off-host backup enumeration; fail closed on bad source",
+      "agent": "Codex", "branch": "fix/backup-enumeration-repair",
+      "parallel_with": ["G-T01", "G-T08", "G-T03"], "depends_on": [],
+      "deliverable": "source-controlled tested helper; rejects concatenated/empty entries; fails closed on SHA mismatch",
+      "acceptance": "concatenated-name bug reproduced as failing test then green; empty output fails loudly; unit tests + ci-local green",
+      "effort_days": [1.0, 1.5], "complexity": 3, "release_gate": "B1", "milestone": "M1", "critical_path": true
+    },
+    {
+      "seq": 3, "task_id": "G-T08", "priority": "P1", "title": "Container build + image smoke in CI; digest; rollback doc",
+      "agent": "OpenCode", "branch": "ci/docker-build-smoke",
+      "parallel_with": ["G-T04", "G-T01", "G-T03"], "depends_on": [],
+      "deliverable": "ci.yml docker build + /health/live,/health/ready,/v1/grants 401-200 smoke + compose config + digest; rollback runbook",
+      "acceptance": "image smoke green in CI; runs as non-root; fail-closed proven in-container; digest recorded per release",
+      "effort_days": [1.5, 2.5], "complexity": 3, "release_gate": "B3", "milestone": "M1", "critical_path": false
+    },
+    {
+      "seq": 4, "task_id": "G-T03", "priority": "P1", "title": "Runner isolation verification + required checks",
+      "agent": "Human/admin (API 403 to agents)", "branch": "n/a (repo settings) + ci/trigger-narrowing",
+      "parallel_with": ["G-T04", "G-T08", "G-T01"], "depends_on": [],
+      "deliverable": "isolation evidence; six build-test(node,tz) contexts required; up-to-date branch required; on:push narrowed to main+tags",
+      "acceptance": "red-check PR cannot merge (negative test attempted); isolation properties each evidenced",
+      "effort_days": [0.5, 0.7], "complexity": 2, "release_gate": "B4", "milestone": "M1", "critical_path": false, "blocked_on": "X-03/X-04"
+    },
+    {
+      "seq": 5, "task_id": "G-T05", "priority": "P0", "title": "Adopt encrypted snapshot format in scheduled backup path",
+      "agent": "OpenCode", "branch": "feat/backup-encrypted-format",
+      "parallel_with": ["G-T08", "G-T09"], "depends_on": ["G-T04"],
+      "deliverable": "scheduler uses runtime-snapshot.cjs; empty/dir-only archives rejected unless --allow-empty",
+      "acceptance": "empty runtime without flag fails loudly; populated synthetic archive verifies; no plaintext tar of state",
+      "effort_days": [0.5, 1.0], "complexity": 2, "release_gate": "B1", "milestone": "M1", "critical_path": true
+    },
+    {
+      "seq": 6, "task_id": "G-T06", "priority": "P0", "title": "Populated synthetic restore drill",
+      "agent": "Codex", "branch": "test/populated-restore-drill",
+      "parallel_with": ["G-T08", "G-T09", "G-T10-start"], "depends_on": ["G-T05"],
+      "deliverable": "scripts/ops/restore-drill.cjs + runbook + signed drill log",
+      "acceptance": "identical counts for companies/applications/webhooks/dispatchLog; corruption and wrong-key rejected; repeatable by a second operator",
+      "effort_days": [1.0, 1.5], "complexity": 3, "release_gate": "B1", "milestone": "M1", "critical_path": true
+    },
+    {
+      "seq": 7, "task_id": "G-T07", "priority": "P0", "title": "Backup alerting + freshness monitoring",
+      "agent": "OpenCode + human for sink", "branch": "feat/backup-alerting",
+      "parallel_with": ["G-T09"], "depends_on": ["G-T05"],
+      "deliverable": "success/failure events, missing-run detection, size/freshness assertion, documented alert path",
+      "acceptance": "deliberate failure alerts within one cycle; skipped run detected; too-small archive detected",
+      "effort_days": [1.0, 2.0], "complexity": 3, "release_gate": "B2", "milestone": "M1", "critical_path": false
+    },
+    {
+      "seq": 8, "task_id": "G-T10", "priority": "P0", "title": "Snapshot key escrow + rotation",
+      "agent": "Human-led, Codex assists", "branch": "docs/key-escrow-runbook",
+      "parallel_with": [], "depends_on": ["G-T06"],
+      "deliverable": "two-custodian offline escrow procedure, rotation runbook, restore-from-escrow proof",
+      "acceptance": "restore succeeds on a machine that never saw the original key; post-rotation old archive still restorable",
+      "effort_days": [1.0, 1.0], "complexity": 3, "release_gate": "B6", "milestone": "M1", "critical_path": true
+    },
+    {
+      "seq": 9, "task_id": "G-T09", "priority": "P1", "title": "HEL1 public host: DNS/TLS/proxy/cutover",
+      "agent": "Human executes, agent verifies", "branch": "docs/public-host-verification",
+      "parallel_with": [], "depends_on": ["G-T08"],
+      "deliverable": "verification record per docs/deployment/public-host-grants-salesos-se.v1.md",
+      "acceptance": "smoke matrix recorded; backend unreachable from internet; cert renewal verified; CSP connect-src correct",
+      "effort_days": [1.0, 2.0], "complexity": 3, "release_gate": "B5", "milestone": "M1", "critical_path": false, "blocked_on": "X-05"
+    },
+    {
+      "seq": 10, "task_id": "M4-RC", "priority": "P1", "title": "Release candidate: reproducible build, staging validation, rollback rehearsal",
+      "agent": "Arena + Human", "branch": "chore/release-candidate",
+      "parallel_with": [], "depends_on": ["G-T06", "G-T08", "G-T09", "G-T10", "G-T03", "G-T12"],
+      "deliverable": "pinned digest, changelog, tag, staging validation, rollback rehearsed",
+      "acceptance": "same digest from two clean builds; staging gates repeated; rollback reinstated previous digest with health verified",
+      "effort_days": [2.0, 2.5], "complexity": 3, "release_gate": "R1-R10", "milestone": "M4", "critical_path": true
+    },
+    {
+      "seq": 11, "task_id": "M5-ROLLOUT", "priority": "P1", "title": "Controlled production rollout; enable writes only after gates",
+      "agent": "Human", "branch": "n/a",
+      "parallel_with": [], "depends_on": ["M4-RC"],
+      "deliverable": "production deploy of pinned digest, smoke matrix, 24h monitoring confirmation, scoped writes approval",
+      "acceptance": "all smoke checks recorded; backup alert verified live; writes enabled only with dated approval + immediate first real snapshot restore",
+      "effort_days": [0.4, 0.6], "complexity": 2, "release_gate": "GO", "milestone": "M5", "critical_path": true
+    },
+    {
+      "seq": 12, "task_id": "G-T12", "priority": "P2", "title": "Release process: changelog, semver tag, digest recording",
+      "agent": "OpenCode", "branch": "chore/release-process",
+      "parallel_with": ["G-T11", "G-T13", "G-T16"], "depends_on": [],
+      "deliverable": "CHANGELOG.md, v-tags, digest+run-id recorded in docs/STATUS.md",
+      "acceptance": "every deploy traceable to a digest; 1.0.0 only after all gates",
+      "effort_days": [0.3, 0.5], "complexity": 1, "release_gate": null, "milestone": "M2"
+    },
+    {
+      "seq": 13, "task_id": "G-T13", "priority": "P2", "title": "Harvest PRODUCTION-TODO; retire 14 zero-content branches",
+      "agent": "Arena (human-approved)", "branch": "chore/branch-retirement",
+      "parallel_with": ["G-T11", "G-T12"], "depends_on": [],
+      "deliverable": "harvested doc; archive tags; 14 branches deleted",
+      "acceptance": "<=2 non-main branches remain besides PR #12; every deletion has an archive tag",
+      "effort_days": [0.5, 0.5], "complexity": 2, "release_gate": null, "milestone": "M2"
+    },
+    {
+      "seq": 14, "task_id": "G-T16", "priority": "P2", "title": "SalesOS proxy end-to-end verification",
+      "agent": "Codex", "branch": "test/salesos-proxy-e2e",
+      "parallel_with": ["G-T11", "G-T12"], "depends_on": [], "blocked_on": "X-01",
+      "deliverable": "E2E: contract digest match + match/draft parity across the SalesOS boundary",
+      "acceptance": "digest asserted post-install; results identical to POST /v1/match",
+      "effort_days": [1.5, 2.5], "complexity": 3, "release_gate": null, "milestone": "M3"
+    },
+    {
+      "seq": 15, "task_id": "G-T11", "priority": "P2", "title": "Complete PR #12 official-sources importer",
+      "agent": "Human fact-verification + Arena", "branch": "feat/official-grants-sources (author-owned)",
+      "parallel_with": ["G-T12", "G-T13", "G-T16"], "depends_on": [],
+      "deliverable": "verified source URLs + eligibility with dated checkedOn; read-only boundary test; staging persistence decided",
+      "acceptance": "every imported row cites a live human-verified URL and date; tool cannot write the catalog",
+      "effort_days": [2.0, 4.0], "complexity": 3, "release_gate": null, "milestone": "M2", "note": "off the GO critical path deliberately"
+    }
+  ],
+  "blocked_items": [
+    { "id": "X-01", "title": "salesos PR #72/#126/#87/#94/#97/#103 audit", "blocker": "HTTP 403", "effect": "ecosystem PR #72 rule unsatisfied; NO-GO stands" },
+    { "id": "X-02", "title": "SSO/identity/tenancy decision", "blocker": "human decision superseding HD-014", "effect": "no multi-customer claim possible" },
+    { "id": "X-03", "title": "Runner isolation evidence", "blocker": "403 actions/runners" },
+    { "id": "X-04", "title": "Branch protection read/write", "blocker": "403 branches/main/protection" },
+    { "id": "X-05", "title": "MATTEX/ZBOOK/HEL1 access", "blocker": "no network route" },
+    { "id": "X-06", "title": "HEL1 abandoned-resource discovery", "blocker": "no route" },
+    { "id": "X-07", "title": "12 sibling repositories", "blocker": "403 / 404" }
+  ]
+}

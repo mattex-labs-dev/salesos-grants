@@ -1,0 +1,73 @@
+# Changelog — `@salesos/grants`
+
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow
+SemVer, with the deliberate rule that **`1.0.0` is not published until every release gate in
+[`docs/RELEASE-PROCESS.md`](docs/RELEASE-PROCESS.md) is satisfied with evidence** — a `0.x`
+version is an honest statement that recovery and deployment gates are still open.
+
+## [Unreleased]
+
+### Added
+
+- **Operable backup path** (`scripts/ops/`), closing the codeable half of the recovery
+  findings from the 2026-10-29 audit:
+  - `remote-enumeration.cjs` — NUL-delimited parsing with strict per-name validation. The
+    2026-10-23 incident signature (two archive names concatenated into one path) is
+    rejected rather than repaired.
+  - `backup-run.cjs` — one command for a timer: create **and verify** an AES-256-GCM
+    snapshot, write a manifest (record counts, bytes, SHA-256, timestamp), refuse a
+    placeholder key, never overwrite an existing archive.
+  - `verify-remote.cjs` — prove an off-host archive list is authentic, unaltered
+    (manifest size + SHA-256), decryptable and populated.
+  - `freshness-check.cjs` — fail when the newest backup is stale, missing, corrupt or
+    future-dated (the missing-run detector).
+  - `restore-drill.cjs` — populated synthetic restore with six negative controls
+    (tampered ciphertext, wrong key, dropped record, no plaintext, no overwrite,
+    empty runtime refused).
+  - Structured `ALERT` events on every failure path, to stderr always and to an
+    operator-supplied `--alert-command` sink.
+- `docs/RUNTIME-BACKUP-OPERATIONS.md` — systemd units, alert sink, verification, restore
+  and drill runbook.
+- `.github/workflows/image.yml` — container build and smoke: non-root assertion, no secrets
+  in image history, no `test/`/`docs/`/`src/` in the runtime layer, probe and `x-api-key`
+  checks, an in-container assertion that the image **refuses to start** without the public
+  controls, and `docker compose config` topology validation.
+- `CHANGELOG.md`, `docs/RELEASE-PROCESS.md`.
+
+### Changed
+
+- **CI trigger narrowed.** `on.push` no longer runs on every branch, which previously
+  executed arbitrary branch code on the self-hosted runner while its isolation was still
+  unverified. Pushes now run for `main` and `v*` tags; branches keep signal via
+  `pull_request`.
+- **CI coverage of two previously CI-invisible checks**: the npm package boundary
+  (`npm pack --dry-run`: no `web/`, `docs/`, `test/`, `src/`, `data/companies/`,
+  `reports/`; `lib/index.js` present) and the populated restore drill on the Node 22 /
+  UTC leg, so a merge carries `RESTORE_DRILL_PASS` in its own logs.
+- `compose.production.yml` healthcheck now probes `/health/ready` (catalog and runtime
+  state loaded) instead of `/health/live`, and sets `no-new-privileges`.
+- `BLOCKERS.md` corrected against evidence: BL-014's runner-availability half is closed
+  with run ids; BL-003 narrowed to the admin-only remainder; **BL-019** (docker daemon
+  unreachable for the runner user) and **BL-020** (operated backup not yet installed)
+  added.
+
+### Fixed
+
+- Off-host backup enumeration could concatenate two filenames into a single path and then
+  "succeed" against an archive it never actually verified (issue #6).
+
+### Not yet done — tracked, not hidden
+
+- Backup timers are not installed on any host, no alert sink is wired, no key escrow
+  exists and no drill has run against a real runtime volume (`BL-020`).
+- The container image has not been built anywhere: the CI runner has the docker CLI but no
+  daemon access (`BL-019`).
+- Required status checks are still unconfigured; `main` protection is unverifiable with the
+  integration token (`BL-003`).
+
+## [0.3.0] — prior state at the 2026-10-29 audit baseline
+
+Baseline commit `5fa6d1f5f33c94a592608388ec24aeff417a9052`. 348 tests, coverage
+95.27 / 85.35 / 93.73, CI 6/6 green on `grants-zbook-isolated-02`. No git tags existed
+before this changelog was introduced, so this entry is descriptive rather than a tag
+reference.

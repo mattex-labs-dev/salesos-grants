@@ -35,6 +35,33 @@ are closed.
 
 ---
 
+## Current decision update — 2026-10-29 (recovery hardening delivered, operational proof pending)
+
+The 2026-10-29 audit (`reports/ecosystem-audit-2026-10-29/`) marked this product
+**NO-GO for production** on recovery grounds: no proven restore of populated data,
+no alerting, no key escrow. The codeable half of that is now delivered on
+`arena/445c46b3-salesos-grants` and verified locally:
+
+| Delivered | Evidence |
+|---|---|
+| Repaired off-host enumeration (the 2026-10-23 root cause): NUL-delimited parsing, strict per-name validation, concatenation rejected not repaired | `scripts/ops/remote-enumeration.cjs`; `test/ops-remote-enumeration.test.mjs` (15 tests) |
+| Scheduled backup runner: encrypted snapshot create **and verify**, manifest with counts/size/SHA-256, placeholder-key refusal, no overwrite | `scripts/ops/backup-run.cjs`; `test/ops-backup-run.test.mjs` (16 tests) |
+| Off-host archive verification: enumeration + manifest size/SHA + authenticated decrypt + populated-state assertion | `scripts/ops/verify-remote.cjs`; tests T-BKP-6..10 |
+| Freshness / missing-run detection with alert events | `scripts/ops/freshness-check.cjs`; `test/ops-freshness.test.mjs` (8 tests) |
+| Populated synthetic restore drill with negative controls (tamper, wrong key, dropped record, no plaintext, no overwrite) | `scripts/ops/restore-drill.cjs`; `test/ops-restore-drill.test.mjs`; `node scripts/ops/restore-drill.cjs` → `RESTORE_DRILL_PASS`, 15/15 checks |
+| Operator runbook | `docs/RUNTIME-BACKUP-OPERATIONS.md` |
+| Container CI (separate workflow, `build-test` contract untouched) + readiness healthcheck + `no-new-privileges` | `.github/workflows/image.yml`; `compose.production.yml` |
+
+Test total moved **348 → 393** (45 new). Lint, typecheck, `npm audit`, `openapi:check`
+and the coverage gates are unchanged and green.
+
+**What is still open, and why it is not code:**
+`BL-020` (install the timers, wire a real alert sink, escrow the key, drill on the
+host — needs host access and approval), `BL-019` (docker daemon unreachable for the
+runner user, so the image is inspection-verified only), `BL-003` (required checks
+need a GitHub admin), and `BL-014` isolation evidence. **`runtimeWrites` must stay
+`0`** until `BL-020` closes with `RESTORE_DRILL_PASS` from the real environment.
+
 ## 1. Analysis snapshot (2026-09-08, post-PR #9 merge)
 
 | Area | Finding |

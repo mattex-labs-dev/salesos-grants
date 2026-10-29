@@ -1,0 +1,185 @@
+# Grants runtime backup operations — runbook
+
+> **Documentation status:** UP TO DATE — created 2026-10-29 (audit `G-T04`–`G-T07`).
+> **Scope:** the *operated* backup path for the standalone `salesos-grants` sidecar.
+> **Companion:** [`RUNTIME-RECOVERY.md`](RUNTIME-RECOVERY.md) documents the encryption primitive and its limits; this file documents the scheduled procedure built on top of it.
+
+## 1. Why this exists
+
+The 2026-10-23 incident (issue #6) was not a cryptography failure. It was an **operational** one:
+
+| What happened | Why it was invisible |
+|---|---|
+| The off-host timer built a remote `find -printf` command through a shell layer, so two adjacent filenames were concatenated into one path (`…tar.gzgrants-runtime-…tar.gz`). The following SHA-256 step had no valid file and the unit exited 1. | Nothing alerted. |
+| Earlier runs reported `OFF_HOST_BACKUP_PASS` for a **118-byte archive containing only the `runtime/` directory and zero state files**. | "Archive exists" was treated as "backup succeeded". |
+| The whole runtime tarred as plaintext, outside the product's authenticated encrypted format. | No manifest, no record counts, no size expectation. |
+
+Three defects, three fixes:
+
+1. **Enumeration** → `scripts/ops/remote-enumeration.cjs` (NUL-delimited, per-name validation, fail closed).
+2. **Format** → `scripts/ops/backup-run.cjs` uses `scripts/runtime-snapshot.cjs` (AES-256-GCM), never a plaintext tar.
+3. **Silence** → every failure path emits a structured `ALERT` event, and `scripts/ops/freshness-check.cjs` asserts backup *age*, not just existence.
+
+## 2. The four scripts
+
+| Script | Job | Exit codes |
+|---|---|---|
+| `scripts/ops/backup-run.cjs` | Create **and immediately verify** one encrypted snapshot; append a manifest entry; alert on failure | 0 pass · 1 fail · 2 usage |
+| `scripts/ops/verify-remote.cjs` | Prove a remote archive list is authentic, unaltered and populated | 0 pass · 1 fail · 2 usage |
+| `scripts/ops/freshness-check.cjs` | Fail when the newest backup is too old, missing, corrupt or future-dated | 0 fresh · 1 stale · 2 usage |
+| `scripts/ops/restore-drill.cjs` | Prove populated-state restore end-to-end, locally, with negative controls | 0 pass · 1 fail · 2 usage |
+
+All four are dependency-free Node CJS files that run against the built `lib/`, so run `npm ci && npm run build` first (or use the Docker image, which already contains `lib/`).
+
+## 3. One-time setup (operator, on the backup host)
+
+```bash
+umask 077
+install -d -m 0700 /secure/grants-keyring
+install -d -m 0700 /secure/grants-snapshots
+
+# 32 binary bytes. Never a passphrase, never in Git, never beside the archives.
+openssl rand -out /secure/grants-keyring/snapshot.key 32
+chmod 0600 /secure/grants-keyring/snapshot.key
+```
+
+The key must be escrowed **separately** (two custodians, offline) — see `G-T10`. The backup runner refuses a key file that looks like the `.env.production.example` placeholder, because that mistake would otherwise produce archives nobody can ever decrypt.
+
+## 4. Scheduled backup
+
+`/etc/systemd/system/grants-backup.service`:
+
+```ini
+[Unit]
+Description=salesos-grants encrypted runtime snapshot
+After=docker.service
+
+[Service]
+Type=oneshot
+User=grants-backup
+Group=grants-backup
+WorkingDirectory=/opt/salesos-grants
+# The runtime volume must be readable at its real path, or point --runtime-dir at
+# a read-only bind mount. The snapshot script refuses locks and in-flight writes.
+ExecStart=/usr/bin/node scripts/ops/backup-run.cjs \
+  --runtime-dir /var/lib/salesos-grants/runtime \
+  --key-file /secure/grants-keyring/snapshot.key \
+  --out-dir /secure/grants-snapshots \
+  --label scheduled \
+  --alert-command '/usr/local/bin/grants-alert'
+```
+
+`/etc/systemd/system/grants-backup.timer`:
+
+```ini
+[Unit]
+Description=Daily salesos-grants backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+`Persistent=true` matters: a missed run after downtime must still happen.
+
+**Do not** recover the old timer's behaviour by wrapping these commands in an inline SSH/`find` pipeline. If the archive must live on another host, copy the finished archive with a transport that preserves the name exactly (`rsync --protect-args`, or `scp` with a literal path), then run `verify-remote.cjs` there.
+
+## 5. Alerting
+
+The runner emits one JSON object per event to **stderr always** (so `journalctl` shows it even with no sink configured) and additionally to `--alert-command`, which receives the JSON on stdin.
+
+| Event | Severity | Meaning |
+|---|---|---|
+| `backup_failed` | critical | No usable snapshot was produced tonight. |
+| `backup_verification_failed` | critical | An archive exists but did not authenticate or match the manifest. |
+| `backup_missing_or_stale` | critical | No run, no manifest, corrupt manifest or age beyond the limit. |
+| `backup_record_count_collapsed` | critical | A previously populated runtime backed up as **zero** records. |
+
+Minimal sink (anything works — mail, ntfy, Slack webhook, pager):
+
+```bash
+#!/bin/sh
+# /usr/local/bin/grants-alert — reads one JSON event on stdin
+logger -t grants-alert -p user.crit
+cat >> /var/log/grants-alerts.jsonl
+```
+
+## 6. Freshness check (the missing-run detector)
+
+The backup timer must be paired with a check that fails when it *stops*:
+
+```ini
+# grants-freshness.timer — runs 6 h after the backup window
+OnCalendar=*-*-* 08:30:00
+ExecStart=/usr/bin/node scripts/ops/freshness-check.cjs \
+  --out-dir /secure/grants-snapshots \
+  --max-age-hours 26 \
+  --alert-command '/usr/local/bin/grants-alert'
+```
+
+`26` allows a nightly backup plus a delayed/missed window. Tighten it once the schedule is proven stable.
+
+## 7. Verification of copied archives
+
+Wherever the off-host copy lands:
+
+```bash
+# Enumerate with -print0. Never newline-split a filename list.
+find /backup/grants -maxdepth 1 -name '*.enc.json' -print0 > /tmp/grants-list.nul
+
+node scripts/ops/verify-remote.cjs \
+  --list-nul /tmp/grants-list.nul \
+  --out-dir /backup/grants \
+  --key-file /secure/grants-keyring/snapshot.key \
+  --expect-min-records 1 \
+  --alert-command '/usr/local/bin/grants-alert'
+```
+
+A pass means: every name is a single valid archive name, every archive has a manifest entry, the size and SHA-256 match the bytes on disk, the AES-GCM tag authenticates, and the payload holds at least one record. Any deviation fails the whole run.
+
+## 8. Restore procedure
+
+Restores are always into a **new** directory; live state is never replaced in place.
+
+```bash
+# 1. Prove the archive first
+node scripts/runtime-snapshot.cjs verify \
+  --file /backup/grants/grants-runtime-<stamp>.enc.json \
+  --key-file /secure/grants-keyring/snapshot.key
+
+# 2. Restore beside, never over
+node scripts/runtime-snapshot.cjs restore \
+  --file /backup/grants/grants-runtime-<stamp>.enc.json \
+  --key-file /secure/grants-keyring/snapshot.key \
+  --destination /var/lib/salesos-grants/runtime-restored-<date>
+
+# 3. Compare counts against the manifest entry for that file, then switch over
+#    by pointing the service at the restored directory during a maintenance window.
+```
+
+## 9. Drill (run before enabling writes, and quarterly after)
+
+```bash
+node scripts/ops/restore-drill.cjs
+# → DRILL_PASS lines for 15 checks + RESTORE_DRILL_PASS {...counts...}
+```
+
+The drill is self-contained: it builds a populated synthetic runtime, snapshots it, verifies, restores into a new directory, compares all four record counts and the restored bytes, and then **proves the negative controls work** — tampered ciphertext rejected, wrong key rejected, a dropped record *detected*, plaintext absent from the archive, empty runtime refused without `--allow-empty`, and no overwrite of an existing destination.
+
+Keep the `RESTORE_DRILL_PASS` line as release evidence.
+
+## 10. What this still does NOT do
+
+Unchanged from `RUNTIME-RECOVERY.md`, restated so nobody assumes otherwise:
+
+- **No scheduling, retention or rotation** — the operator owns the timer and the pruning policy.
+- **No off-host replication** — copying is a separate, verified step (§7).
+- **No key escrow** — `G-T10`, mandatory before real customer data.
+- **No write barrier** — the snapshot refuses an active lock but does not quiesce concurrent writers.
+- **No restore automation** — cutover to a restored directory is a manual, approved operation.
+
+Enabling `SALESOS_GRANTS_RUNTIME_WRITES_ENABLED=1` still requires the release gates in [`../reports/ecosystem-audit-2026-10-29/release-readiness-matrix.md`](../reports/ecosystem-audit-2026-10-29/release-readiness-matrix.md) to be satisfied with evidence.
