@@ -15,6 +15,11 @@
 
 ---
 
+> **Execution has started.** The codeable half of the recovery findings is implemented and
+> CI-verified on `arena/445c46b3-salesos-grants` — see [`EXECUTION-LOG.md`](EXECUTION-LOG.md).
+> Verdicts below are unchanged where evidence is still missing: recovery is *proven in a
+> drill*, not yet *operated on a host*, and the image has never been built (`BL-019`).
+
 ## Start here
 
 | Document | Purpose |
@@ -23,6 +28,7 @@
 | [`MASTER-STATUS.md`](MASTER-STATUS.md) | Exact verified state of the one auditable repository |
 | [`RISKS-AND-BLOCKERS.md`](RISKS-AND-BLOCKERS.md) | Ranked P0 risks + the 7 access blockers |
 | [`NEXT-EXECUTION-BATCH.md`](NEXT-EXECUTION-BATCH.md) | Ready-to-start work in dependency order + first 20 actions |
+| [`EXECUTION-LOG.md`](EXECUTION-LOG.md) | What was actually implemented after the audit, what that proved, and what was deliberately left undone |
 | [`AUDIT-SCOPE-LIMITATIONS.md`](AUDIT-SCOPE-LIMITATIONS.md) | Definition-of-Done scorecard; what this audit **cannot** tell you |
 
 ## Evidence and verification

@@ -30,6 +30,24 @@
 
 The coverage dip is expected and acceptable: ~700 new lines of ops code are now measured, and the thresholds still hold with margin.
 
+### CI validation of the workflow changes (real runner, not inspection)
+
+| Commit | Run | Result |
+|---|---|---|
+| `4f20c52` | `40860183327` (PR), `40860174249` (push) | 6/6 SUCCESS |
+| `41574f7` | `40860864956` | 6/6 SUCCESS |
+| `b880cfb` | `40861629191` | 6/6 SUCCESS |
+
+Job detail for the Node 22 / UTC leg of `40861629191` (runner `grants-zbook-isolated-02`):
+steps 1–13 all `success`, including the two new ones —
+**11 "Restore drill evidence (Node 22, UTC only)"** and **13 "Package boundary (npm pack)"**.
+So `RESTORE_DRILL_PASS` and the packaging assertion are now produced by CI on every PR,
+rather than asserted in a document.
+
+The narrowed `on.push` (main + `v*` tags only) is confirmed working: this branch's later
+commits were validated by `pull_request` events, exactly as intended, and no branch push
+executed code on the runner.
+
 ---
 
 ## 2. Verified facts discovered while executing (these change the plan)
