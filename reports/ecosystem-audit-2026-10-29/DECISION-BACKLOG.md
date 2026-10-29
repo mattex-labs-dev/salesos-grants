@@ -77,3 +77,20 @@ Recorded decisions and open questions. **None of these blocked the audit** — e
 - **Alternatives:** (a) tag `v0.4.0` at RC, `1.0.0` only when all gates pass (recommended); (b) jump to `1.0.0` at RC.
 - **Recommended:** (a) — honest signalling that recovery/deployment gates are still open.
 - **Work can continue independently:** yes.
+
+## DEC-006 — `BL-003` is mitigated locally rather than left open (2026-10-29)
+
+**Context.** Required checks on `main` need branch protection, which this plan does not
+include (`/branches/main/protection` → 403). The Human's instruction was to resolve it
+locally rather than wait for a subscription.
+
+**Decision.** Build a merge gate that verifies evidence at the point of merge, and state
+its limits instead of overstating it. Rejected alternatives: (a) leaving `BL-003` open
+with no local control — the PR #11 accident would simply recur; (b) a git hook alone —
+hooks are per-clone and trivially bypassed; (c) hard-coding the six context names —
+they would silently go stale the next time the matrix changed.
+
+**Consequences.** Every merge performed by an agent on this repo must go through
+`npm run gate -- --pr N --merge` and paste the verdict. The gate is not a security
+control against a determined actor; it is a check that makes the known accident hard.
+`BL-003` stays open in its server-side form so the debt remains visible.

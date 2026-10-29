@@ -4,6 +4,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-29 (forts. 2) — `BL-003` resolved locally: merges are gated by evidence
+
+| Item | State |
+|---|---|
+| Trigger | Human direction: branch protection is unavailable on this plan — *"resolve this locally"*. Confirmed: `/branches/main/protection` returns 403, and PR #11 was merged 91 s after its CI failed. |
+| **Merge gate** | `scripts/ops/merge-gate.mjs` (`npm run gate -- --pr N [--merge]`) reads the matrix **out of `ci.yml`** and requires all six `build-test (node, tz)` contexts to be `success` on the PR's current head commit. `PASS` / `FAIL` / `BLOCKED` with exit 0/1/2. |
+| **Push guard** | `scripts/ops/push-guard.mjs` + `scripts/githooks/pre-push` refuse direct pushes to `main`, including the renamed-ref and deletion forms; `npm run hooks:install` installs it. |
+| Verification | 21 tests (`T-MG-1..13`, `T-PG-1..8`). Live against the API: merged PR #14 → `BLOCKED`; `main` mid-run → `FAIL` naming the two unfinished jobs; `3820837` → `PASS` 6/6. Hook executed against `refs/heads/main` → `PUSH_GUARD_REFUSED`, exit 1. |
+| Honest limit | It cannot stop a web-UI merge, a `--no-verify` push, a clone without the hook, or an admin force-push. Only server-side branch protection does that; it is a plan limitation, not a code defect. Documented in `docs/MERGE-GATE.md`. |
+| Blocker | `BL-003` → **MITIGATED LOCALLY — server half OPEN (plan limitation)**. |
+
 ## 2026-10-29 (forts.) — local/CI parity restored, retention added, branches retired
 
 | Item | State |
