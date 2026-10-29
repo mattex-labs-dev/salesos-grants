@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# Host installer for the salesos-grants backup jobs (BL-020).
+#
+# Dry run by default. Every action is printed, nothing is written until --apply,
+# and the preflight runs BEFORE any unit is enabled — installing timers against a
+# host with a world-readable key is worse than not installing them, because it
+# creates the appearance of a backup.
+#
+# Usage:
+#   sudo deploy/install-host.sh                 # show the plan, change nothing
+#   sudo deploy/install-host.sh --apply         # create user/dirs, install units
+#   sudo deploy/install-host.sh --apply --enable
+#                                               # ...and start the timers
+#   deploy/install-host.sh --check              # preflight only, unprivileged
+#
+# The script never generates the key and never touches an existing one: key
+# creation and escrow are a ceremony with two custodians (runbook §3, G-T10).
+set -euo pipefail
+
+APP_DIR="${GRANTS_APP_DIR:-/opt/salesos-grants}"
+UNIT_DIR="/etc/systemd/system"
+ENV_DIR="/etc/salesos-grants"
+ENV_FILE="$ENV_DIR/backup.env"
+KEY_DIR="/secure/grants-keyring"
+SNAP_DIR="/secure/grants-snapshots"
+RUN_USER="grants-backup"
+
+APPLY=0
+ENABLE=0
+CHECK_ONLY=0
+for arg in "$@"; do
+  case "$arg" in
+    --apply) APPLY=1 ;;
+    --enable) ENABLE=1 ;;
+    --check) CHECK_ONLY=1 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    *) echo "install-host: unknown argument $arg" >&2; exit 2 ;;
+  esac
+done
+
+say() { printf '%s\n' "$*"; }
+plan() { printf '  %s\n' "$*"; }
+fail() { printf 'INSTALL_FAIL: %s\n' "$*" >&2; exit 1; }
+
+[ -d "$APP_DIR" ] || fail "application directory $APP_DIR does not exist (clone the repo there first)"
+[ -d "$APP_DIR/deploy/systemd" ] || fail "$APP_DIR/deploy/systemd is missing — is $APP_DIR the repository?"
+
+# ------------------------------------------------------------------ preflight ---
+say "== preflight =="
+if ! node "$APP_DIR/scripts/ops/host-preflight.cjs" --app-dir "$APP_DIR" --env-file "$ENV_FILE"; then
+  fail "preflight reported failures; fix them before installing (this is the point of the preflight)"
+fi
+
+if [ "$CHECK_ONLY" = "1" ]; then
+  say "INSTALL_CHECK_ONLY: preflight only, nothing installed"
+  exit 0
+fi
+
+if [ "$APPLY" != "1" ]; then
+  say ""
+  say "== plan (dry run; pass --apply to execute) =="
+  plan "system group + user:   $RUN_USER (no shell, no login)"
+  plan "directories:           $KEY_DIR (0700), $SNAP_DIR (0700), $ENV_DIR (0750)"
+  plan "environment file:      $ENV_FILE (0600 root:$RUN_USER)"
+  plan "units -> $UNIT_DIR:    $(cd "$APP_DIR/deploy/systemd" && ls *.service *.timer | tr '\n' ' ')"
+  [ "$ENABLE" = "1" ] && plan "enable + start:        grants-backup.timer grants-freshness.timer grants-retention.timer"
+  [ "$ENABLE" = "0" ] && plan "enable:                NOT requested (pass --enable)"
+  say ""
+  say "Nothing was changed. Units are NOT enabled by --apply alone: a host with no"
+  say "key and no first backup would only produce nightly failures."
+  say "INSTALL_DRYRUN"
+  exit 0
+fi
+
+[ "$(id -u)" = "0" ] || fail "--apply needs root"
+
+say ""
+say "== applying =="
+if ! getent group "$RUN_USER" >/dev/null; then
+  say "  creating group $RUN_USER"
+  groupadd --system "$RUN_USER"
+fi
+if ! id "$RUN_USER" >/dev/null 2>&1; then
+  say "  creating user $RUN_USER"
+  useradd --system --gid "$RUN_USER" --home-dir /var/lib/salesos-grants --no-create-home \
+    --shell /usr/sbin/nologin "$RUN_USER"
+fi
+
+install -d -m 0700 -o root -g "$RUN_USER" "$KEY_DIR"
+install -d -m 0700 -o "$RUN_USER" -g "$RUN_USER" "$SNAP_DIR"
+install -d -m 0750 -o root -g "$RUN_USER" "$ENV_DIR"
+
+if [ ! -f "$ENV_FILE" ]; then
+  say "  installing $ENV_FILE from deploy/systemd/backup.env.example"
+  install -m 0600 -o root -g "$RUN_USER" "$APP_DIR/deploy/systemd/backup.env.example" "$ENV_FILE"
+  say "  REVIEW IT: paths and the alert command must be real before the first run"
+else
+  say "  keeping existing $ENV_FILE"
+fi
+
+# The runtime directory must exist and be readable by the job user; the runtime
+# itself is owned by the service, so only the traversal permissions are adjusted.
+if [ -d /var/lib/salesos-grants/runtime ]; then
+  say "  runtime directory present"
+else
+  fail "/var/lib/salesos-grants/runtime does not exist — install the application first, not the backup of it"
+fi
+
+for unit in "$APP_DIR"/deploy/systemd/*.service "$APP_DIR"/deploy/systemd/*.timer; do
+  name="$(basename "$unit")"
+  say "  installing $name"
+  install -m 0644 -o root -g root "$unit" "$UNIT_DIR/$name"
+done
+
+say "  reloading systemd"
+systemctl daemon-reload
+
+# Re-run the preflight now that the units and env file exist: P-11/P-12 can only be
+# answered after installation, and a "pass" from before it would be misleading.
+say ""
+say "== post-install preflight =="
+node "$APP_DIR/scripts/ops/host-preflight.cjs" --app-dir "$APP_DIR" --env-file "$ENV_FILE" || true
+
+if [ "$ENABLE" = "1" ]; then
+  for timer in grants-backup.timer grants-freshness.timer grants-retention.timer; do
+    say "  enabling $timer"
+    systemctl enable --now "$timer"
+  done
+  systemctl list-timers 'grants-*' --no-pager || true
+else
+  say ""
+  say "Units installed but NOT enabled. Enable them only after:"
+  say "  1. $ENV_FILE is reviewed,"
+  say "  2. the key exists at \$GRANTS_KEY_FILE (0600, 32 bytes) and is escrowed,"
+  say "  3. one manual run succeeds: systemctl start grants-backup.service"
+  say "  4. node scripts/ops/escrow-verify.cjs --custodian <name> ... passes for both custodians."
+  say "Then: systemctl enable --now grants-backup.timer grants-freshness.timer grants-retention.timer"
+fi
+
+say "INSTALL_OK"

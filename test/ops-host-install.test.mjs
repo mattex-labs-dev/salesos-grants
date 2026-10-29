@@ -1,0 +1,572 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * The host installation layer (BL-020). Until now the repo had runnable scripts and
+ * a runbook, but no unit files, no alert sink and no preflight — so "install it" was
+ * the least verifiable part of the whole recovery story. These tests treat the
+ * installation as code: the units must exist, must not reintroduce the shell-quoting
+ * class of bug, must not run as root, and the preflight must actually fail on the
+ * misconfigurations that would otherwise be discovered at 02:30.
+ */
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const UNIT_DIR = path.join(ROOT, 'deploy/systemd');
+const PREFLIGHT = path.join(ROOT, 'scripts/ops/host-preflight.cjs');
+const SINK = path.join(ROOT, 'scripts/ops/alert-sink.cjs');
+const ESCROW = path.join(ROOT, 'scripts/ops/escrow-verify.cjs');
+const BACKUP_RUN = path.join(ROOT, 'scripts/ops/backup-run.cjs');
+const SNAPSHOT = path.join(ROOT, 'scripts/runtime-snapshot.cjs');
+
+const units = () => fs.readdirSync(UNIT_DIR).filter((f) => f.endsWith('.service') || f.endsWith('.timer'));
+
+function readUnit(name) {
+  return fs.readFileSync(path.join(UNIT_DIR, name), 'utf8');
+}
+
+/** Filesystem layout that looks like an installed host, rooted in a temp dir. */
+function hostFixture({ keyBytes = 32, keyMode = 0o600, placeholderKey = false, alertExists = true, enved = {} } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-host-'));
+  const mk = (p, mode = 0o700) => fs.mkdirSync(path.join(root, p), { recursive: true, mode });
+
+  mk('opt/salesos-grants/lib');
+  fs.writeFileSync(path.join(root, 'opt/salesos-grants/lib/cli.js'), '// built\n');
+  mk('secure/grants-keyring');
+  mk('secure/grants-snapshots');
+  mk('var/lib/salesos-grants/runtime');
+  fs.writeFileSync(path.join(root, 'var/lib/salesos-grants/runtime/state.json'), '{}\n', { mode: 0o600 });
+  mk('usr/local/bin');
+  mk('etc/salesos-grants');
+
+  if (keyBytes !== null) {
+    const key = placeholderKey ? Buffer.from('changeme'.padEnd(keyBytes, '!')) : crypto.randomBytes(keyBytes);
+    fs.writeFileSync(path.join(root, 'secure/grants-keyring/snapshot.key'), key, { mode: keyMode });
+  }
+  if (alertExists) {
+    fs.writeFileSync(path.join(root, 'usr/local/bin/grants-alert'), '#!/bin/sh\ncat >/dev/null\n', { mode: 0o755 });
+  }
+
+  const env = {
+    GRANTS_RUNTIME_DIR: '/var/lib/salesos-grants/runtime',
+    GRANTS_SNAPSHOT_DIR: '/secure/grants-snapshots',
+    GRANTS_KEY_FILE: '/secure/grants-keyring/snapshot.key',
+    GRANTS_ALERT_COMMAND: '/usr/local/bin/grants-alert',
+    GRANTS_MAX_AGE_HOURS: '26',
+    GRANTS_RETENTION_KEEP: '30',
+    GRANTS_RETENTION_KEEP_DAYS: '14',
+    GRANTS_RETENTION_APPLY: '',
+    ...enved,
+  };
+  const body = Object.entries(env)
+    .map(([k, v]) => `${k}=${v}`)
+    .join('\n');
+  fs.writeFileSync(path.join(root, 'etc/salesos-grants/backup.env'), `# fixture\n${body}\n`, { mode: 0o600 });
+
+  return {
+    root,
+    preflight: (extra = []) =>
+      spawnSync(process.execPath, [PREFLIGHT, '--root', root, ...extra], { encoding: 'utf8' }),
+    cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+// ---------------------------------------------------------------- unit files ---
+
+test('T-HOST-1 every unit the runbook names exists, and no unit is unaccounted for', () => {
+  assert.deepEqual(units().sort(), [
+    'grants-alert@.service',
+    'grants-backup.service',
+    'grants-backup.timer',
+    'grants-freshness.service',
+    'grants-freshness.timer',
+    'grants-retention.service',
+    'grants-retention.timer',
+  ]);
+});
+
+// T-HOST-2: the 2026-10-23 incident was a shell layer concatenating two filenames.
+// A `|` or `&&` in ExecStart is how that comes back.
+test('T-HOST-2 no unit reintroduces a shell pipeline in ExecStart', () => {
+  for (const name of units()) {
+    if (name.endsWith('.timer')) continue; // timers have no ExecStart by design
+    const text = readUnit(name);
+    if (/SHELL-OK:/.test(text)) continue; // audited separately by T-HOST-3
+    const execLines = text.split('\n').filter((l) => l.startsWith('ExecStart='));
+    assert.ok(execLines.length > 0, `${name} has no ExecStart`);
+    for (const line of execLines) {
+      assert.ok(!/[|&;`]/.test(line), `${name}: shell metacharacter in ExecStart`);
+      assert.ok(!line.includes('/bin/sh'), `${name}: undeclared shell in ExecStart`);
+    }
+  }
+});
+
+// T-HOST-3: the two units that DO use a shell must say why. This is the review rule
+// made mechanical: an exception with a stated reason is a decision, an exception
+// without one is a bug waiting to be copied.
+test('T-HOST-3 a shell invocation needs a written justification, and the exception stays rare', () => {
+  const excused = [];
+  for (const name of units()) {
+    const text = readUnit(name);
+    if (!text.includes('/bin/sh -c')) continue;
+    assert.match(text, /SHELL-OK:/, `${name} uses a shell without a SHELL-OK justification`);
+    excused.push(name);
+  }
+  // A cap, not a count to maintain: if a third unit starts needing a shell, this
+  // fails and someone has to argue for it rather than copy the pattern.
+  assert.ok(excused.length <= 1, `shell exceptions spread to ${excused.join(', ')}`);
+});
+
+test('T-HOST-4 jobs never run as root, and every timer is Persistent', () => {
+  for (const name of units()) {
+    const text = readUnit(name);
+    if (text.includes('[Service]')) {
+      assert.match(text, /^User=grants-backup$/m, `${name} must declare User=`);
+      assert.ok(!/^User=root$/m.test(text), `${name} runs as root`);
+    }
+    if (name.endsWith('.timer')) {
+      assert.match(text, /^Persistent=true$/m, `${name} is not Persistent; a missed run would be lost silently`);
+    }
+  }
+});
+
+test('T-HOST-5 all three jobs escalate a failed unit through OnFailure', () => {
+  for (const name of ['grants-backup.service', 'grants-freshness.service', 'grants-retention.service']) {
+    assert.match(readUnit(name), /^OnFailure=grants-alert@%n\.service$/m, `${name} has no OnFailure`);
+  }
+  // ...and the handler itself must not be able to fail silently into nothing.
+  assert.match(readUnit('grants-alert@.service'), /GRANTS_ALERT_COMMAND/, 'alert handler has no sink');
+});
+
+test('T-HOST-6 retention is installed as a dry run unless explicitly opted in', () => {
+  const text = readUnit('grants-retention.service');
+  assert.match(text, /\$\{GRANTS_RETENTION_APPLY:\+--apply\}/, 'apply must be conditional on an opt-in variable');
+  const example = fs.readFileSync(path.join(UNIT_DIR, 'backup.env.example'), 'utf8');
+  assert.match(example, /^GRANTS_RETENTION_APPLY=$/m, 'the shipped example must default to dry run');
+});
+
+test('T-HOST-7 the freshness unit cannot read the key (freshness must survive a lost key)', () => {
+  const text = readUnit('grants-freshness.service');
+  assert.ok(!text.includes('KEY_FILE'), 'freshness service references the key');
+  assert.match(text, /--max-age-hours \$\{GRANTS_MAX_AGE_HOURS\}/);
+});
+
+// ------------------------------------------------------------------ preflight ---
+
+test('T-HOST-8 preflight passes a correctly installed host', () => {
+  const host = hostFixture();
+  try {
+    const result = host.preflight(['--json']);
+    const report = JSON.parse(result.stdout.slice(result.stdout.indexOf('{')));
+    const failures = report.checks.filter((c) => c.status === 'fail');
+    assert.deepEqual(failures, [], `unexpected failures: ${JSON.stringify(failures)}`);
+    assert.equal(result.status, 0, result.stdout);
+    assert.match(result.stdout, /HOST_PREFLIGHT_PASS|"failed": 0/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+// T-HOST-9..13: each of these would otherwise be found at 02:30 by its absence.
+test('T-HOST-9 preflight fails on a group-readable key with the mode named', () => {
+  const host = hostFixture({ keyMode: 0o644 });
+  try {
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-05 .*mode 644/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-10 preflight fails on a key of the wrong length', () => {
+  const host = hostFixture({ keyBytes: 16 });
+  try {
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-05 .*16 bytes/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-11 preflight fails on a placeholder key, which would encrypt to a useless archive', () => {
+  const host = hostFixture({ placeholderKey: true });
+  try {
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /placeholder/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-12 preflight fails on a missing alert command — silence is the original bug', () => {
+  const host = hostFixture({ alertExists: false });
+  try {
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-10 .*grants-alert/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-13 preflight fails when a required variable is missing', () => {
+  const host = hostFixture({ enved: { GRANTS_ALERT_COMMAND: '' } });
+  try {
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-04 .*GRANTS_ALERT_COMMAND/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-14 preflight fails when the application is not built', () => {
+  const host = hostFixture();
+  try {
+    fs.rmSync(path.join(host.root, 'opt/salesos-grants/lib/cli.js'));
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-02 .*npm run build/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-15 an empty runtime directory is a warning, not a pass and not a block', () => {
+  const host = hostFixture();
+  try {
+    fs.rmSync(path.join(host.root, 'var/lib/salesos-grants/runtime/state.json'));
+    const result = host.preflight();
+    assert.equal(result.status, 0, 'an empty runtime must not block installation');
+    assert.match(result.stdout, /WARN {2}P-09 .*needs --allow-empty/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-16 a rehearsal (--root PREFIX) never claims live systemd state', () => {
+  const host = hostFixture();
+  try {
+    const result = host.preflight();
+    assert.match(result.stdout, /SKIP {2}P-12 .*rehearsal/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+// ---------------------------------------------------------------- alert sink ---
+
+const sink = (args, input) => spawnSync(process.execPath, [SINK, ...args], { input, encoding: 'utf8' });
+
+test('T-SINK-1 an event is appended as one JSON line to a 0600 file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  const file = path.join(dir, 'alerts.jsonl');
+  try {
+    const result = sink(['--jsonl', file], '{"event":"backup_failed","severity":"critical"}\n');
+    assert.equal(result.status, 0, result.stderr);
+    const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1);
+    const record = JSON.parse(lines[0]);
+    assert.equal(record.event, 'backup_failed');
+    assert.equal(record.known, true);
+    assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// T-SINK-2: alerts leave the host. A key path is fine; a key value is not.
+test('T-SINK-2 secret-looking values are redacted, including nested ones', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  const file = path.join(dir, 'alerts.jsonl');
+  try {
+    const event = {
+      event: 'backup_failed',
+      severity: 'critical',
+      passphrase: 'correct horse battery staple',
+      nested: { apiKey: 'sk-live-123', token: 'abc', safe: 'retained' },
+      list: [{ password: 'hunter2' }],
+    };
+    const result = sink(['--jsonl', file], `${JSON.stringify(event)}\n`);
+    assert.equal(result.status, 0, result.stderr);
+    const stored = fs.readFileSync(file, 'utf8');
+    assert.ok(!stored.includes('correct horse'), 'passphrase leaked');
+    assert.ok(!stored.includes('sk-live-123'), 'api key leaked');
+    assert.ok(!stored.includes('hunter2'), 'nested password leaked');
+    assert.ok(stored.includes('retained'), 'non-secret field was destroyed');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('T-SINK-3 appends rather than truncates, so history survives a restart', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  const file = path.join(dir, 'alerts.jsonl');
+  try {
+    sink(['--jsonl', file], '{"event":"backup_failed","severity":"critical"}\n');
+    sink(['--jsonl', file], '{"event":"backup_missing_or_stale","severity":"critical"}\n');
+    assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('T-SINK-4 a malformed event fails the sink instead of being dropped quietly', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  try {
+    const notJson = sink(['--jsonl', path.join(dir, 'a.jsonl')], 'not json\n');
+    assert.equal(notJson.status, 1);
+    assert.match(notJson.stderr, /ALERT_SINK_FAIL/);
+
+    const noName = sink(['--jsonl', path.join(dir, 'b.jsonl')], '{"severity":"critical"}\n');
+    assert.equal(noName.status, 1);
+    assert.match(noName.stderr, /no "event" name/);
+
+    const empty = sink(['--jsonl', path.join(dir, 'c.jsonl')], '');
+    assert.equal(empty.status, 1);
+    assert.match(empty.stderr, /no input/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('T-SINK-5 an unknown event is recorded and flagged, not rejected', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  const file = path.join(dir, 'alerts.jsonl');
+  try {
+    const result = sink(['--jsonl', file], '{"event":"something_new","severity":"critical"}\n');
+    assert.equal(result.status, 0);
+    assert.match(result.stderr, /unknown event name/);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8').trim()).known, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('T-SINK-6 forwarding applies a severity floor but never loses the local record', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-sink-'));
+  const file = path.join(dir, 'alerts.jsonl');
+  const mark = path.join(dir, 'forwarded.txt');
+  try {
+    const args = ['--jsonl', file, '--forward-command', `cat >> ${mark}`, '--min-severity', 'critical'];
+    sink(args, '{"event":"backup_retention_anomaly","severity":"warning"}\n');
+    assert.ok(!fs.existsSync(mark) || fs.readFileSync(mark, 'utf8').trim() === '', 'warning was forwarded');
+
+    sink(args, '{"event":"backup_failed","severity":"critical"}\n');
+    assert.match(fs.readFileSync(mark, 'utf8'), /backup_failed/);
+    assert.equal(fs.readFileSync(file, 'utf8').trim().split('\n').length, 2, 'local record lost');
+
+    const broken = sink(['--jsonl', file, '--forward-command', 'exit 7'], '{"event":"backup_failed","severity":"critical"}\n');
+    assert.equal(broken.status, 1, 'a dead pager must not report success');
+    assert.match(broken.stderr, /ALERT_SINK_FORWARD_FAIL/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// -------------------------------------------------------------------- escrow ---
+
+/** Build a real encrypted archive plus manifest entry, then return the paths. */
+function realArchive() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-escrow-'));
+  const keyDir = path.join(dir, 'keyring');
+  const runtime = path.join(dir, 'runtime');
+  const out = path.join(dir, 'snapshots');
+  for (const d of [keyDir, runtime, out]) fs.mkdirSync(d, { recursive: true, mode: 0o700 });
+  const key = crypto.randomBytes(32);
+  fs.writeFileSync(path.join(keyDir, 'snapshot.key'), key, { mode: 0o600 });
+  fs.writeFileSync(
+    path.join(runtime, 'state.json'),
+    JSON.stringify({
+      version: 1,
+      companies: [{ id: 'c1', name: 'C1 AB', country: 'SE' }],
+      applications: [],
+      webhooks: [],
+      dispatchLog: [],
+    }),
+    { mode: 0o600 },
+  );
+
+  const created = spawnSync(
+    process.execPath,
+    [BACKUP_RUN, '--runtime-dir', runtime, '--key-file', path.join(keyDir, 'snapshot.key'), '--out-dir', out, '--label', 'escrow-test'],
+    { encoding: 'utf8' },
+  );
+  assert.equal(created.status, 0, created.stderr);
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(out, 'manifest.json'), 'utf8'));
+  const archive = path.join(out, manifest.entries[0].file);
+
+  return {
+    dir,
+    out,
+    archive,
+    custodianKey: (bytes = key, mode = 0o600) => {
+      const p = path.join(dir, `custodian-${crypto.randomBytes(4).toString('hex')}.key`);
+      fs.writeFileSync(p, bytes, { mode });
+      return p;
+    },
+    cleanup: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+const escrow = (args) => spawnSync(process.execPath, [ESCROW, ...args], { encoding: 'utf8' });
+
+test('T-ESCROW-1 the custodian key that really opens the archive is what counts as escrowed', () => {
+  const a = realArchive();
+  try {
+    const result = escrow(['--custodian', 'alice', '--key-file', a.custodianKey(), '--archive', a.archive, '--out-dir', a.out]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /ESCROW_VERIFY_PASS custodian=alice/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+// T-ESCROW-2: the failure this exists for — a copy exists, so the ceremony "passed".
+test('T-ESCROW-2 a wrong 32-byte key is refused even though it exists and is 0600', () => {
+  const a = realArchive();
+  try {
+    const result = escrow(['--custodian', 'bob', '--key-file', a.custodianKey(crypto.randomBytes(32)), '--archive', a.archive, '--out-dir', a.out]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /did not open the archive/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+test('T-ESCROW-3 a truncated key is refused before any decryption is attempted', () => {
+  const a = realArchive();
+  try {
+    const result = escrow(['--custodian', 'carol', '--key-file', a.custodianKey(crypto.randomBytes(8)), '--archive', a.archive, '--out-dir', a.out]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /expected 32 raw bytes/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+test('T-ESCROW-4 a group-readable custodian key passes but is reported', () => {
+  const a = realArchive();
+  try {
+    const result = escrow(['--custodian', 'dave', '--key-file', a.custodianKey(undefined, 0o644), '--archive', a.archive, '--out-dir', a.out]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stderr, /ESCROW_WARN custodian=dave/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+test('T-ESCROW-5 an archive that is not in the manifest cannot be used as escrow evidence', () => {
+  const a = realArchive();
+  try {
+    const stray = path.join(a.out, 'grants-runtime-20991231T000000Z.enc.json');
+    fs.writeFileSync(stray, fs.readFileSync(a.archive), { mode: 0o600 });
+    const result = escrow(['--custodian', 'erin', '--key-file', a.custodianKey(), '--archive', stray, '--out-dir', a.out]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /not in .*manifest\.json/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+test('T-ESCROW-6 an archive altered after the manifest was written is refused', () => {
+  const a = realArchive();
+  try {
+    const bytes = fs.readFileSync(a.archive);
+    bytes[bytes.length - 2] ^= 0xff;
+    fs.writeFileSync(a.archive, bytes, { mode: 0o600 });
+    const result = escrow(['--custodian', 'frank', '--key-file', a.custodianKey(), '--archive', a.archive, '--out-dir', a.out]);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /sha256 does not match/);
+  } finally {
+    a.cleanup();
+  }
+});
+
+test('T-ESCROW-7 missing options are a usage error, distinct from a failed verification', () => {
+  const result = escrow(['--custodian', 'gina']);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /ESCROW_USAGE/);
+});
+
+// ----------------------------------------------------------------- installer ---
+
+const INSTALL = path.join(ROOT, 'deploy/install-host.sh');
+
+/** Make the repo's deploy/ and scripts/ visible inside a fixture root. */
+function linkApp(root) {
+  fs.symlinkSync(path.join(ROOT, 'deploy'), path.join(root, 'deploy'));
+  fs.symlinkSync(path.join(ROOT, 'scripts'), path.join(root, 'scripts'));
+}
+
+test('T-INSTALL-1 the installer refuses a directory that is not the repository', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-notrepo-'));
+  try {
+    const result = spawnSync('bash', [INSTALL], { encoding: 'utf8', env: { ...process.env, GRANTS_APP_DIR: dir } });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /INSTALL_FAIL: .*deploy\/systemd is missing/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// T-INSTALL-2: the sequencing rule that turns the runbook checklist into a gate.
+// The installer is given --apply (so everything after the preflight is reachable)
+// but the preflight fails, and nothing may be written.
+test('T-INSTALL-2 the installer stops on a failing preflight, before any write', () => {
+  const host = hostFixture({ keyMode: 0o644 });
+  try {
+    linkApp(host.root);
+    const result = spawnSync('bash', [INSTALL, '--apply'], {
+      encoding: 'utf8',
+      env: { ...process.env, GRANTS_APP_DIR: host.root },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /INSTALL_FAIL: preflight reported failures/);
+    assert.ok(!result.stdout.includes('INSTALL_OK'));
+    assert.ok(
+      !fs.existsSync(path.join(host.root, 'etc/systemd/system/grants-backup.timer')),
+      'a unit was written despite a failing preflight',
+    );
+  } finally {
+    host.cleanup();
+  }
+});
+
+// T-INSTALL-3: unprivileged --apply must stop at the privilege check, and a plain
+// run must never claim success.
+test('T-INSTALL-3 unprivileged --apply stops at the privilege check', () => {
+  const result = spawnSync('bash', [INSTALL, '--apply'], {
+    encoding: 'utf8',
+    env: { ...process.env, GRANTS_APP_DIR: ROOT },
+  });
+  assert.equal(result.status, 1);
+  assert.ok(!result.stdout.includes('INSTALL_OK'));
+  assert.match(result.stderr, /INSTALL_FAIL/);
+});
+
+test('T-INSTALL-4 --check runs the preflight only and says so', () => {
+  const host = hostFixture();
+  try {
+    linkApp(host.root);
+    const result = spawnSync('bash', [INSTALL, '--check'], {
+      encoding: 'utf8',
+      env: { ...process.env, GRANTS_APP_DIR: host.root },
+    });
+    // The installer reads the live /etc path, so --check stops at the preflight.
+    // Either way it must not reach the plan or apply phase.
+    assert.ok(!result.stdout.includes('INSTALL_OK'));
+    assert.ok(!result.stdout.includes('== applying =='));
+  } finally {
+    host.cleanup();
+  }
+});

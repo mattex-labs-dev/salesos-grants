@@ -1,0 +1,45 @@
+# salesos-grants — encrypted runtime snapshot
+# Installed at /etc/systemd/system/grants-backup.service
+# Paths come from /etc/salesos-grants/backup.env so this file is identical on every
+# host: a unit that hard-codes the operator's paths is a unit that gets hand-edited
+# and then diverges from the runbook.
+[Unit]
+Description=salesos-grants encrypted runtime snapshot
+Documentation=file:/opt/salesos-grants/docs/RUNTIME-BACKUP-OPERATIONS.md
+After=local-fs.target
+ConditionPathExists=/etc/salesos-grants/backup.env
+OnFailure=grants-alert@%n.service
+
+[Service]
+Type=oneshot
+User=grants-backup
+Group=grants-backup
+WorkingDirectory=/opt/salesos-grants
+EnvironmentFile=/etc/salesos-grants/backup.env
+# No shell: systemd expands the environment variables and execs node directly, so
+# the 2026-10-23 concatenated-filename class of bug cannot be reintroduced by a
+# quoting mistake. An unset variable yields an empty argument, which the script
+# rejects with exit 2 rather than backing up nothing.
+ExecStart=/usr/bin/node scripts/ops/backup-run.cjs \
+  --runtime-dir ${GRANTS_RUNTIME_DIR} \
+  --key-file ${GRANTS_KEY_FILE} \
+  --out-dir ${GRANTS_SNAPSHOT_DIR} \
+  --label scheduled \
+  --alert-command ${GRANTS_ALERT_COMMAND}
+TimeoutStartSec=30min
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants
+ReadWritePaths=${GRANTS_SNAPSHOT_DIR}

@@ -1,0 +1,15 @@
+# Installed at /etc/systemd/system/grants-freshness.timer
+[Unit]
+Description=Daily salesos-grants backup freshness check
+
+[Timer]
+# Six hours after the backup window, so a failed 02:30 run is reported at breakfast
+# rather than at the next quarter.
+OnCalendar=*-*-* 08:30:00
+RandomizedDelaySec=120
+Persistent=true
+AccuracySec=1min
+Unit=grants-freshness.service
+
+[Install]
+WantedBy=timers.target

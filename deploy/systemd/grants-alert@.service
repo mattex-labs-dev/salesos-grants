@@ -1,0 +1,26 @@
+# Installed at /etc/systemd/system/grants-alert@.service
+# Referenced by OnFailure= on the three jobs above. Without this, a unit that
+# exits non-zero is silent unless someone reads the journal — which is precisely
+# the 2026-10-23 failure. %i is the failing unit name.
+[Unit]
+Description=salesos-grants alert for failed unit %i
+
+[Service]
+Type=oneshot
+User=grants-backup
+Group=grants-backup
+EnvironmentFile=/etc/salesos-grants/backup.env
+# No shell, no pipe. The payload is built in JavaScript and handed to the sink as a
+# string, so a unit name containing a quote cannot corrupt it — the same quoting
+# class of bug that caused the 2026-10-23 incident. The event is also written to
+# stderr, so it appears in the journal even if the sink is misconfigured.
+ExecStart=/usr/bin/node /opt/salesos-grants/scripts/ops/unit-failure-alert.cjs \
+  --unit %i \
+  --alert-command ${GRANTS_ALERT_COMMAND}
+TimeoutStartSec=2min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
