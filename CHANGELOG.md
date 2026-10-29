@@ -50,6 +50,11 @@ version is an honest statement that recovery and deployment gates are still open
 - **`scripts/check-package-boundary.mjs`** is now the single implementation of the
   packaging rule, called from both `ci.yml` and `scripts/ci-local.sh`; the previous
   inline copy in the workflow and the missing copy in the local matrix are gone.
+- **`test/ci-parity.test.mjs` makes the drift impossible instead of merely documented.** The script's
+  header claimed "the two cannot drift silently"; nothing enforced it, so they did. The test now
+  fails when a CI step has no local equivalent, when the Node 22 / UTC gating diverges, when the
+  workflow trigger is widened again, or when a step is made allow-failure. Verified against a
+  deliberately reverted script: it fails with the exact missing step named.
 - **`scripts/ci-local.sh` mirrors `ci.yml` again.** It hardcodes the step order, so the
   two new CI steps had silently diverged from the local matrix — a local PASS would not
   have meant what it claimed. Verified: 6/6 jobs, 401 tests, identical TAP across
