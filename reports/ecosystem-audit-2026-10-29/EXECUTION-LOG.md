@@ -70,6 +70,20 @@ Six-job runs execute and pass on `grants-zbook-isolated-02` (run `40798658162`, 
 
 ---
 
+## 2b. Branch retirement executed (`G-T13`)
+
+16 remote refs → **3** (`main`, the open PR #12 branch, this session's branch). All 15
+retired branches are archive-tagged (`archive/*-20261029`), pushed and verified present
+**before** deletion, so nothing is unreachable. Each was re-checked for unique content
+against the current `main` immediately before retiring it — 14 held zero unique files.
+
+The one branch that did hold unique content, `arena/01a0f67b-salesos-grants`, was
+harvested byte-identically (SHA-256 verified) into `harvested/` with a provenance header
+that maps each of its sections to its current authority, and retired only afterwards.
+
+This closes the documented cause of the historical BL-017 near-miss: 15 stale branches
+that all looked plausible to an agent choosing where to work.
+
 ## 3. Deliberately NOT done (and why)
 
 | Not done | Reason | Where recorded |
