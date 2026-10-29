@@ -73,19 +73,4 @@ jobs:
       # checked by scripts/ci-local.sh, which CI does not run. A tarball that ships
       # web/, docs/, test/ or src/ is a packaging defect that no other step catches.
       - name: Package boundary (npm pack)
-        run: |
-          npm pack --dry-run --json > /tmp/pack.json
-          node -e '
-            const files = require("/tmp/pack.json")[0].files.map((f) => f.path);
-            const forbidden = ["web/", "docs/", "test/", "src/", "data/companies/", "reports/"];
-            const leaked = files.filter((p) => forbidden.some((f) => p.startsWith(f)));
-            if (leaked.length) {
-              console.error("package leaks:", leaked.join(", "));
-              process.exit(1);
-            }
-            if (!files.includes("lib/index.js")) {
-              console.error("package is missing lib/index.js");
-              process.exit(1);
-            }
-            console.log("package boundary ok: " + files.length + " files");
-          '
+        run: node scripts/check-package-boundary.mjs

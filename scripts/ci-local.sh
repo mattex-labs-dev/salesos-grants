@@ -187,7 +187,8 @@ for major in ${NODE_MAJORS}; do
     }
 
     # Steps mirror ci.yml: install -> audit -> lint -> typecheck -> build -> test ->
-    # coverage (Node 22 / UTC only) -> CLI smoke. PATH matches actions/setup-node.
+    # coverage (Node 22 / UTC only) -> restore drill (Node 22 / UTC only) ->
+    # CLI smoke -> package boundary. PATH matches actions/setup-node.
     export PATH="${NODE_BIN_DIR}:${HOST_PATH}"
     export TZ="${tz}"
     RUNTIME_NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
@@ -251,9 +252,25 @@ for major in ${NODE_MAJORS}; do
       fi
     fi
 
+    # Mirrors ci.yml "Restore drill evidence (Node 22, UTC only)" (T-063). A local
+    # matrix that skipped it would report PASS for a suite that CI ALSO runs a
+    # recovery drill in - precisely the silent gap this script exists to prevent.
+    if [ "${result}" = "PASS" ] && [ "${major}" = "22" ] && [ "${tz}" = "UTC" ]; then
+      if ! run_step "restore-drill" node scripts/ops/restore-drill.cjs; then
+        result="FAIL"
+      fi
+    fi
+
     if [ "${result}" = "PASS" ]; then
       if ! run_step "cli-smoke" bash -c \
           'node lib/cli.js list >/dev/null && node lib/cli.js match data/companies/example-sme.json --lang sv >/dev/null'; then
+        result="FAIL"
+      fi
+    fi
+
+    # Mirrors ci.yml "Package boundary (npm pack)" (T-065).
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "package-boundary" node scripts/check-package-boundary.mjs; then
         result="FAIL"
       fi
     fi

@@ -4,6 +4,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-29 (forts.) — local/CI parity restored, retention added, branches retired
+
+| Item | State |
+|---|---|
+| Branch / base | `arena/5d56a70e-salesos-grants`, based on `main` @ `68d666d` (the PR #13 merge). |
+| **Self-inflicted drift found and fixed** | `scripts/ci-local.sh` duplicates the step list, so the restore-drill and package-boundary steps added to `ci.yml` were silently missing locally — a local PASS would no longer have meant what the script claims. Both steps added; the packaging rule is now one implementation (`scripts/check-package-boundary.mjs`) called from CI and locally, rather than two copies. |
+| Verification | `scripts/ci-local.sh`: **6/6 PASS, 417 tests, identical TAP** across Node 20/22 × UTC/Europe-Stockholm/Pacific-Auckland. `npm test` 417 pass. Lint/typecheck/audit/coverage green. GitHub Actions run `40918754551` (head `ae63a48`) **6/6 success**. |
+| **The drift cannot silently return** | `test/ci-parity.test.mjs` (T-PARITY-1..5) fails when a CI step has no local equivalent or vice versa, when the Node 22/UTC gating of coverage or the drill diverges, when the push trigger is widened back to any-branch, or when a step is made allow-failure. A documented invariant with no check is a wish — the previous header comment claimed exactly this and it was false, so it is now executable. |
+| Negative control | Reverting the package-boundary step in `ci-local.sh` makes T-PARITY fail and name the missing step; restoring it passes. The guard was tested against the failure it exists to catch, not only against a green tree. |
+| **Retention** | `scripts/ops/backup-retention.cjs` closes the gap the runbook left to the operator: dry-run by default, `--apply` required, never deletes the newest snapshot, never deletes an archive whose bytes no longer match the manifest (it is evidence), refuses unmanaged directories and corrupt manifests, and leaves partial files alone. |
+| **Branch retirement (`G-T13`)** | 16 remote refs → 3 (`main`, the open PR #12 branch, this branch). All 15 retired refs are archive-tagged and the tags were verified on the remote *before* deletion. The one branch with unique content was harvested byte-identically (SHA-256 checked) into `reports/.../harvested/` first. PR #12 was not touched. |
+| Not verified | Unchanged: image build (`BL-019`), host installation of timers/alerts/escrow (`BL-020`), required checks (`BL-003`). |
+| Safety | No forced git operation, no history rewrite. `runtimeWrites` stays `0`. |
+
 ## 2026-10-29 — recovery hardening delivered (audit `G-T04`–`G-T08`)
 
 | Item | State |

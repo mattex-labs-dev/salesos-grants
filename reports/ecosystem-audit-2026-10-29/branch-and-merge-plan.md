@@ -38,6 +38,42 @@ An earlier register entry (BL-017) records a real near-miss in this repo: a stal
 
 **Result: 14 of 15 non-main branches hold zero unique files. Exactly one branch (`feat/official-grants-sources`) holds live work.**
 
+## 2b. EXECUTED — 2026-10-29 (`G-T13`)
+
+The retirement below was carried out after the audit, on `main` @ `68d666d`.
+Every branch was re-verified against the **current** `main` immediately before
+deletion (not against the audit snapshot), then archive-tagged, then the tag was
+confirmed present on the remote, and only then was the branch deleted.
+
+**Result: 16 refs → 3.**
+
+| Remaining ref | Why it stays |
+|---|---|
+| `main` | The protected target |
+| `feat/official-grants-sources` | **Open PR #12, author-owned.** Untouched. |
+| `arena/5d56a70e-salesos-grants` | The session branch that did this work |
+
+| Retired | Archive tag |
+|---|---|
+| 15 branches, all squash-merged or superseded | `archive/<branch with slashes → underscores>-20261029` |
+
+The one branch with unique content, `arena/01a0f67b-salesos-grants`
+(`docs/PRODUCTION-TODO.md`, 2026-10-02), was **harvested byte-identically**
+(verified by SHA-256, `1f3bfeeb…`) to
+`reports/ecosystem-audit-2026-10-29/harvested/PRODUCTION-TODO-from-arena-01a0f67b.md`
+with a provenance header mapping each of its sections to its current authority,
+and only then retired.
+
+Recovery is therefore always available:
+
+```bash
+git fetch origin 'refs/tags/archive/*:refs/tags/archive/*'
+git show archive/arena_01a0f67b-salesos-grants-20261029:docs/PRODUCTION-TODO.md
+```
+
+No force-push, no history rewrite, no rebase, and no work was lost: 14 of the 15
+branches held zero files that were not already in `main`.
+
 ## 3. Active-agent ownership map (do not violate)
 
 | Owner | Branch | Rule |
