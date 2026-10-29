@@ -109,3 +109,36 @@ that all looked plausible to an agent choosing where to work.
 | Ecosystem | Unchanged: **NOT ASSESSED** (403). |
 
 The critical path shortened in the only place it could without host access: the **code** for `G-T04`/`G-T05`/`G-T06`/`G-T07` is done and tested, so what remains on `G-T04`→`G-T10` is installation, one real drill and the escrow ceremony — which is host time, not development time.
+
+## 3c. The parity claim became executable (2026-10-29)
+
+`scripts/ci-local.sh` carried a header sentence saying the script and `ci.yml`
+"cannot drift silently". They did: the restore-drill and package-boundary steps
+were added to CI and not to the script, so a local `PASS` no longer meant what
+the script asserted. The header is now backed by `test/ci-parity.test.mjs`.
+
+The test deliberately asserts *semantics*, not formatting — it compares the set
+of CI step commands against the local ones, checks that coverage and the drill
+are gated on the same Node/timezone condition in both files, that the push
+trigger stayed narrowed to `main` + `v*` tags (accepting either the inline and
+block YAML form), and that no step tolerates failure via `|| true` or
+`continue-on-error`. An earlier draft asserted the trigger's literal text and
+failed on a legitimate block-form `push:` — a test that fails on correct input
+is worse than no test, so the assertion was moved to the property.
+
+**Negative control, executed:** removing the package-boundary step from
+`ci-local.sh` produces
+
+```
+package boundary missing from ci-local.sh (scripts/check-package-boundary.mjs)   # pass 4, # fail 1
+```
+
+and restoring the file returns **5/5 pass**. The guard has been observed failing
+for the exact reason it exists, which is the only evidence that it is not
+vacuous.
+
+Final state for this branch: `npm test` **417 / 0**, `npm run lint` clean
+(298 tracked files, no credentials), coverage unchanged at
+`all files 94.88 / 83.68 / 94.29`, `scripts/ci-local.sh` **6/6 PASS with 417
+tests and identical TAP** across Node 20/22 × UTC/Stockholm/Auckland, and
+GitHub Actions run `40918754551` on head `ae63a48` **6/6 success**.
