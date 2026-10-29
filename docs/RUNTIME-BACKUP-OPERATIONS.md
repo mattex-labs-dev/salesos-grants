@@ -30,6 +30,10 @@ Three defects, three fixes:
 | `scripts/ops/restore-drill.cjs` | Prove populated-state restore end-to-end, locally, with negative controls | 0 pass · 1 fail · 2 usage |
 | `scripts/ops/backup-retention.cjs` | Apply a retention policy: keep the newest N (and optionally N days), delete the rest, dry-run by default | 0 satisfied · 1 anomaly reported · 2 usage |
 | `scripts/check-package-boundary.mjs` | Assert the published tarball carries no private surface and does carry the entry points | 0 pass · 1 leak · 2 cannot check |
+| `scripts/ops/alert-sink.cjs` | The installable sink: validates, **redacts**, appends one JSON line (0600) and optionally forwards at/above a severity | 0 accepted · 1 rejected/undelivered · 2 usage |
+| `scripts/ops/host-preflight.cjs` | Assert the host is actually ready (key, dirs, env, units, timers, build) before enabling a timer | 0 no FAIL · 1 FAIL · 2 usage |
+| `scripts/ops/escrow-verify.cjs` | Prove one custodian's key copy really opens a real archive, not merely that it exists | 0 opens · 1 does not · 2 usage |
+| `scripts/ops/unit-failure-alert.cjs` | Turn a systemd `OnFailure` into one alert event without a shell pipeline | 0 delivered · 1 not delivered · 2 usage |
 
 All four are dependency-free Node CJS files that run against the built `lib/`, so run `npm ci && npm run build` first (or use the Docker image, which already contains `lib/`).
 
@@ -46,6 +50,74 @@ chmod 0600 /secure/grants-keyring/snapshot.key
 ```
 
 The key must be escrowed **separately** (two custodians, offline) — see `G-T10`. The backup runner refuses a key file that looks like the `.env.production.example` placeholder, because that mistake would otherwise produce archives nobody can ever decrypt.
+
+## 3b. Installing it (the part that used to be prose)
+
+The units, the sink and the checks are files in the repository, not snippets to be
+retyped:
+
+```text
+deploy/systemd/grants-backup.{service,timer}       nightly snapshot
+deploy/systemd/grants-freshness.{service,timer}    missing-run detector
+deploy/systemd/grants-retention.{service,timer}    weekly prune (dry run by default)
+deploy/systemd/grants-alert@.service               OnFailure handler -> sink
+deploy/systemd/backup.env.example                  the variables every unit reads
+deploy/install-host.sh                             preflight-gated installer
+```
+
+```bash
+sudo deploy/install-host.sh            # print the plan, change nothing
+sudo deploy/install-host.sh --check    # preflight only
+sudo deploy/install-host.sh --apply    # create user/dirs, install units (NOT enabled)
+sudo deploy/install-host.sh --apply --enable   # only after the key exists and one run passed
+```
+
+`--apply` deliberately does **not** enable the timers. On a host with no key, an
+enabled timer produces a nightly failure — the appearance of a backup, which is
+exactly the condition that hid the 2026-10-23 incident for weeks.
+
+Why the units are written the way they are:
+
+- **No shell.** `ExecStart` execs `node` directly, so the filename-concatenation
+  failure cannot recur through a quoting mistake. The single exception (the
+  conditional `--apply` in the retention unit) is marked `SHELL-OK` in the file and
+  `T-HOST-3` fails if that marker is missing or spreads to other units.
+- **No root.** Every job runs as `grants-backup` with `NoNewPrivileges`,
+  `ProtectSystem=strict`, an empty `CapabilityBoundingSet` and only the snapshot
+  directory writable.
+- **The freshness job cannot read the key** — freshness is metadata, and it must
+  keep working when the key is the thing that went missing.
+- **Every job has `OnFailure=grants-alert@%n.service`**, so a non-zero exit reaches
+  the sink instead of sitting in a journal nobody reads.
+
+`node scripts/ops/host-preflight.cjs` answers 16 questions, including the two that
+have actually been wrong before: is the key 32 raw bytes at mode 0600 (not a
+placeholder), and does `$GRANTS_ALERT_COMMAND` exist and is it executable? `WARN`
+does not block installation (`docker` unreachable is a warning here — it blocks the
+image build, `BL-019`, not backups); `FAIL` does.
+
+## 3c. Escrow that is proven, not asserted
+
+`G-T10` asks for the key to be escrowed with two custodians. A copy existing is not
+escrow; a copy that **opens an archive produced by the primary key** is:
+
+```bash
+node scripts/ops/escrow-verify.cjs \
+  --custodian alice \
+  --key-file /mnt/escrow-alice/snapshot.key \
+  --archive  /secure/grants-snapshots/grants-runtime-<stamp>.enc.json \
+  --out-dir  /secure/grants-snapshots
+# → ESCROW_VERIFY_PASS custodian=alice archive=... records={...}
+```
+
+It refuses a key that is not 32 bytes, a key that does not decrypt (a real failure,
+not a warning), an archive that is absent from the manifest, and an archive whose
+bytes no longer match the manifest's SHA-256. A group-readable custodian copy is
+reported as `ESCROW_WARN` and then verified through a private temporary copy: the
+mount's umask is a finding, not a recoverability problem, and failing the ceremony
+for it would train the operator to skip the ceremony.
+
+Run it once per custodian, before enabling writes, and again after any key rotation.
 
 ## 4. Scheduled backup
 
@@ -101,14 +173,37 @@ The runner emits one JSON object per event to **stderr always** (so `journalctl`
 | `backup_missing_or_stale` | critical | No run, no manifest, corrupt manifest or age beyond the limit. |
 | `backup_record_count_collapsed` | critical | A previously populated runtime backed up as **zero** records. |
 
-Minimal sink (anything works — mail, ntfy, Slack webhook, pager):
+The shipped sink is `scripts/ops/alert-sink.cjs`. Install it as
+`/usr/local/bin/grants-alert` (that path is what `backup.env` points at):
 
 ```bash
+install -m 0755 scripts/ops/alert-sink.cjs /usr/local/bin/grants-alert
+# ...but it needs node, so in practice wrap it:
+cat > /usr/local/bin/grants-alert <<'EOS'
 #!/bin/sh
-# /usr/local/bin/grants-alert — reads one JSON event on stdin
-logger -t grants-alert -p user.crit
-cat >> /var/log/grants-alerts.jsonl
+exec /usr/bin/node /opt/salesos-grants/scripts/ops/alert-sink.cjs \
+  --jsonl /var/log/grants-alerts.jsonl \
+  --forward-command '/usr/bin/logger -t grants-alert -p user.crit' \
+  --min-severity critical
+EOS
+chmod 0755 /usr/local/bin/grants-alert
 ```
+
+It does four things the two-line version did not:
+
+1. **Validates** the event. A malformed alert is a failure of the alerting path and
+   exits `1` — it is never dropped quietly.
+2. **Redacts** secret-looking values (passphrase, token, apiKey, …) recursively
+   before the event is written or forwarded. Alerts leave the host; a key *path* is
+   fine, a key *value* is not.
+3. **Appends** to a 0600 JSONL file and never truncates, so a sink restart cannot
+   destroy the history that explains an outage.
+4. **Forwards** at or above `--min-severity`; a forwarding failure is reported
+   (exit 1) but never loses the local record.
+
+An unknown `event` name is recorded with `"known": false` and noted on stderr rather
+than rejected: under-alerting is the failure mode this whole section exists to
+prevent.
 
 ## 5b. Retention
 

@@ -9,6 +9,35 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **The installation layer for the backup jobs** — the part `BL-020` recorded as
+  missing while the scripts were already finished. `deploy/systemd/` now carries the
+  three timer/service pairs, the `OnFailure` handler and `backup.env.example`;
+  `deploy/install-host.sh` is a dry-run-by-default installer that refuses to proceed
+  when `scripts/ops/host-preflight.cjs` reports a failure. `--apply` installs but does
+  **not** enable: on a host with no key an enabled timer only produces nightly failures,
+  which is the appearance-of-a-backup failure mode that hid the 2026-10-23 incident.
+  Units exec `node` directly (no shell, so the concatenated-filename bug cannot recur),
+  run as an unprivileged user with `ProtectSystem=strict`, and the freshness job has no
+  access to the key by design.
+- **`scripts/ops/alert-sink.cjs`** — an installable sink rather than a two-line
+  example "anything works" fragment: validates the event (a malformed alert exits 1
+  instead of vanishing), redacts secret-looking values recursively before anything is
+  written or forwarded, appends to a 0600 JSONL file without ever truncating, and
+  forwards at or above a severity floor without losing the local record on failure.
+- **`scripts/ops/escrow-verify.cjs`** — turns "the key is escrowed" from an assertion
+  into a demonstration: one custodian's copy must open an archive produced by the
+  primary key, with the bytes still matching the manifest. Refuses a non-32-byte key,
+  a key that does not decrypt, an unmanaged archive, or altered bytes; reports a
+  group-readable custodian copy as a warning and verifies through a private copy,
+  because a mount umask is a finding rather than a recoverability problem.
+- **`scripts/ops/unit-failure-alert.cjs`** — builds the `unit_failed` event in
+  JavaScript so the `OnFailure` path needs no shell pipeline.
+- **`scripts/ops/host-preflight.cjs`** — 16 host checks (key length/mode/placeholder,
+  directories, environment, unit installation, timer enablement, build present, alert
+  command executable, docker daemon) with `--root PREFIX` so the checklist can be
+  rehearsed against a synthetic layout instead of only on the one host where a mistake
+  matters. `FAIL` blocks; `WARN` does not.
+
 - **Merge gate replaces the unavailable branch protection** (`BL-003`, Human direction
   2026-10-29: *"resolve this locally"*). Branch protection is not part of this plan and
   `/branches/main/protection` returns 403, which is how PR #11 came to be merged 91

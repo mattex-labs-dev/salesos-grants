@@ -1,0 +1,15 @@
+# Installed at /etc/systemd/system/grants-backup.timer
+[Unit]
+Description=Daily salesos-grants encrypted runtime snapshot
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=300
+# A missed run after downtime must still happen — otherwise a week of downtime
+# silently becomes a week with no backup, and only the freshness check notices.
+Persistent=true
+AccuracySec=1min
+Unit=grants-backup.service
+
+[Install]
+WantedBy=timers.target

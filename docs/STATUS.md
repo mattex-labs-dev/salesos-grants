@@ -4,6 +4,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-29 (forts. 3) — `BL-020`: the installation layer exists, and it can be rehearsed
+
+| Item | State |
+|---|---|
+| Why | `BL-020`'s own text: the scripts were finished and *the installation was never proven*. A runbook section saying "install these units" is not an artifact; it is a paragraph that gets retyped differently on the host and then fails at 02:30. |
+| **Units** | `deploy/systemd/`: `grants-backup`, `grants-freshness`, `grants-retention` (service+timer each) and `grants-alert@.service`. No shell in `ExecStart` (the 2026-10-23 quoting class cannot recur); one declared exception, capped by a test. Unprivileged user, `ProtectSystem=strict`, empty capability set. The freshness job cannot read the key by design. |
+| **Installer** | `deploy/install-host.sh` — dry run by default, runs the preflight **before** writing, refuses on `FAIL`, and does **not** enable timers on `--apply` (an enabled timer with no key is the appearance of a backup). |
+| **Preflight** | `scripts/ops/host-preflight.cjs` — 16 checks incl. the two that have actually been wrong: key length/mode/placeholder, and whether `$GRANTS_ALERT_COMMAND` exists and is executable. `--root` rehearses the whole checklist against a synthetic layout. |
+| **Sink** | `scripts/ops/alert-sink.cjs` — validates, recursively redacts secret-looking values, appends 0600 JSONL, forwards above a severity floor without losing the local record. Replaces the runbook's two-line "anything works" fragment, which is why no sink was ever installed. |
+| **Escrow** | `scripts/ops/escrow-verify.cjs` — a custodian's copy must actually decrypt an archive produced by the primary key. Existence is not escrow. |
+| Verification | 33 new tests (unit-file invariants, preflight failure modes against a fixture host, sink contract, escrow with real AES-256-GCM archives, installer sequencing). Suite 444 → **477**; coverage gates green. |
+| Not done | Everything that needs the host: install, one manual run, a real alert reaching a destination, two-custodian escrow, and `RESTORE_DRILL_PASS` from HEL1. `BL-020` remains open for that reason. |
+| Safety | No production contact, no timers enabled anywhere, `runtimeWrites` still `0`. |
+
 ## 2026-10-29 (forts. 2) — `BL-003` resolved locally: merges are gated by evidence
 
 | Item | State |

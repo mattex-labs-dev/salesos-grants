@@ -1,0 +1,30 @@
+# Installed at /etc/systemd/system/grants-freshness.service
+# The missing-run detector. Deliberately has NO access to the key and no write
+# access to the snapshots: freshness is metadata, so this keeps working exactly
+# when the key is missing — which is when you most need to be told something is
+# wrong.
+[Unit]
+Description=salesos-grants backup freshness check
+Documentation=file:/opt/salesos-grants/docs/RUNTIME-BACKUP-OPERATIONS.md
+ConditionPathExists=/etc/salesos-grants/backup.env
+OnFailure=grants-alert@%n.service
+
+[Service]
+Type=oneshot
+User=grants-backup
+Group=grants-backup
+WorkingDirectory=/opt/salesos-grants
+EnvironmentFile=/etc/salesos-grants/backup.env
+ExecStart=/usr/bin/node scripts/ops/freshness-check.cjs \
+  --out-dir ${GRANTS_SNAPSHOT_DIR} \
+  --max-age-hours ${GRANTS_MAX_AGE_HOURS} \
+  --alert-command ${GRANTS_ALERT_COMMAND}
+TimeoutStartSec=5min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants ${GRANTS_SNAPSHOT_DIR}

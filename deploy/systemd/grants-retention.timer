@@ -1,0 +1,12 @@
+# Installed at /etc/systemd/system/grants-retention.timer
+[Unit]
+Description=Weekly salesos-grants snapshot retention
+
+[Timer]
+OnCalendar=Sun *-*-* 04:30:00
+RandomizedDelaySec=600
+Persistent=true
+Unit=grants-retention.service
+
+[Install]
+WantedBy=timers.target

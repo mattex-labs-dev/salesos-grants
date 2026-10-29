@@ -1,0 +1,37 @@
+# Installed at /etc/systemd/system/grants-retention.service
+# Weekly prune, dry-run until GRANTS_RETENTION_APPLY=1 is set in backup.env.
+# The script itself keeps the newest snapshot and anything whose bytes disagree
+# with the manifest, whatever the policy says.
+[Unit]
+Description=salesos-grants snapshot retention
+Documentation=file:/opt/salesos-grants/docs/RUNTIME-BACKUP-OPERATIONS.md
+ConditionPathExists=/etc/salesos-grants/backup.env
+OnFailure=grants-alert@%n.service
+
+[Service]
+Type=oneshot
+User=grants-backup
+Group=grants-backup
+WorkingDirectory=/opt/salesos-grants
+EnvironmentFile=/etc/salesos-grants/backup.env
+# --apply is passed only when the operator has opted in; the default is a dry run
+# that reports what it *would* delete, so a first installation cannot delete data.
+# SHELL-OK: this is the one unit that needs a conditional argument, and systemd has
+# no conditional-args syntax. The expansion is quoted, so a value with spaces cannot
+# become a second argument. Everything else execs node directly.
+ExecStart=/bin/sh -c 'exec /usr/bin/node scripts/ops/backup-retention.cjs \
+  --out-dir "$GRANTS_SNAPSHOT_DIR" \
+  --keep "$GRANTS_RETENTION_KEEP" \
+  --keep-days "$GRANTS_RETENTION_KEEP_DAYS" \
+  --alert-command "$GRANTS_ALERT_COMMAND" \
+  ${GRANTS_RETENTION_APPLY:+--apply}'
+TimeoutStartSec=10min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants
+ReadWritePaths=${GRANTS_SNAPSHOT_DIR}
