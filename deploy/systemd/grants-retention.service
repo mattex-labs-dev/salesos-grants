@@ -34,4 +34,9 @@ ProtectKernelTunables=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 CapabilityBoundingSet=
 ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants
-ReadWritePaths=${GRANTS_SNAPSHOT_DIR}
+# systemd does NOT expand ${...} in ReadWritePaths/ReadOnlyPaths — it logs
+# "path is not absolute, ignoring" and the directory stays read-only under
+# ProtectSystem=strict, so every backup would fail with EROFS. The literal
+# default is therefore written out here, and deploy/install-host.sh generates
+# /etc/systemd/system/<unit>.d/10-paths.conf when GRANTS_SNAPSHOT_DIR differs.
+ReadWritePaths=/secure/grants-snapshots

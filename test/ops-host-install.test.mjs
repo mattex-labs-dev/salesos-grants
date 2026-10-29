@@ -42,6 +42,10 @@ function hostFixture({ keyBytes = 32, keyMode = 0o600, placeholderKey = false, a
   mk('var/lib/salesos-grants/runtime');
   fs.writeFileSync(path.join(root, 'var/lib/salesos-grants/runtime/state.json'), '{}\n', { mode: 0o600 });
   mk('usr/local/bin');
+  // The units exec /usr/bin/node; a faithful host fixture has it. P-14 is a real
+  // check on the target host, not something the fixture should paper over.
+  mk('usr/bin');
+  fs.writeFileSync(path.join(root, 'usr/bin/node'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   mk('etc/salesos-grants');
 
   if (keyBytes !== null) {
@@ -566,6 +570,92 @@ test('T-INSTALL-4 --check runs the preflight only and says so', () => {
     // Either way it must not reach the plan or apply phase.
     assert.ok(!result.stdout.includes('INSTALL_OK'));
     assert.ok(!result.stdout.includes('== applying =='));
+  } finally {
+    host.cleanup();
+  }
+});
+
+// -------------------------------------------------- real systemd parsing ---
+
+/**
+ * The ReadWritePaths bug proved why this matters: `${GRANTS_SNAPSHOT_DIR}` is not
+ * expanded by systemd in path directives, it logs "path is not absolute, ignoring",
+ * and under ProtectSystem=strict the snapshot directory then stays read-only — every
+ * backup would fail with EROFS. Nothing in a JS unit test could see that; the real
+ * parser did, in one line. So the real parser is part of the suite when it exists.
+ */
+const hasSystemdAnalyze = spawnSync('systemd-analyze', ['--version'], { stdio: 'ignore' }).status === 0;
+
+test('T-HOST-17 real systemd accepts every unit', { skip: !hasSystemdAnalyze && 'systemd-analyze not available' }, () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-units-'));
+  try {
+    for (const name of units()) {
+      // The units hard-code /usr/bin/node because systemd cannot expand a variable
+      // there. On a machine where node lives elsewhere, substitute the real path so
+      // this test checks the unit's *content* rather than the host's layout — the
+      // hard-coded path itself is checked by preflight P-14 on the target host.
+      const body = readUnit(name).replaceAll('/usr/bin/node', process.execPath);
+      fs.writeFileSync(path.join(dir, name), body);
+    }
+    const offenders = [];
+    for (const name of units()) {
+      const result = spawnSync('systemd-analyze', ['verify', '--man=no', path.join(dir, name)], { encoding: 'utf8' });
+      const output = `${result.stdout}${result.stderr}`
+        .split('\n')
+        .filter((line) => line.trim() && !line.includes('is not executable') && !line.includes('Failed to prepare filename'))
+        .join('\n');
+      if (output) offenders.push(`${name}: ${output}`);
+    }
+    assert.deepEqual(offenders, [], `systemd rejected:\n${offenders.join('\n')}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('T-HOST-18 no path directive relies on variable expansion', () => {
+  for (const name of units()) {
+    const body = readUnit(name);
+    for (const line of body.split('\n')) {
+      if (!/^\s*(ReadWritePaths|ReadOnlyPaths|InaccessiblePaths|PrivateTmp=)/.test(line)) continue;
+      assert.ok(!line.includes('${'), `${name}: ${line.trim()} — systemd ignores variables here`);
+    }
+  }
+});
+
+// -------------------------------------------------- sandbox path wiring ---
+
+test('T-HOST-19 preflight fails when the snapshot directory is not writable inside the sandbox', () => {
+  const host = hostFixture();
+  try {
+    // Units installed, but with no ReadWritePaths entry for the snapshot directory:
+    // the exact misconfiguration that would produce EROFS at 02:30.
+    const unitDir = path.join(host.root, 'etc/systemd/system');
+    fs.mkdirSync(unitDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(unitDir, 'grants-backup.service'),
+      '[Service]\nProtectSystem=strict\nReadWritePaths=/somewhere/else\n',
+    );
+    const result = host.preflight();
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /FAIL {2}P-15 .*EROFS/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-20 preflight accepts the snapshot directory when a drop-in supplies it', () => {
+  const host = hostFixture();
+  try {
+    const unitDir = path.join(host.root, 'etc/systemd/system');
+    fs.mkdirSync(path.join(unitDir, 'grants-backup.service.d'), { recursive: true });
+    fs.writeFileSync(path.join(unitDir, 'grants-backup.service'), '[Service]\nReadWritePaths=/secure/grants-snapshots\n');
+    fs.writeFileSync(
+      path.join(unitDir, 'grants-backup.service.d/10-paths.conf'),
+      '[Service]\nReadWritePaths=/secure/grants-snapshots\n',
+    );
+    const result = host.preflight();
+    const p15 = result.stdout.split('\n').find((l) => l.includes('P-15'));
+    assert.match(p15, /^PASS/);
   } finally {
     host.cleanup();
   }

@@ -7,6 +7,19 @@ version is an honest statement that recovery and deployment gates are still open
 
 ## [Unreleased]
 
+### Fixed
+
+- **`ReadWritePaths=${GRANTS_SNAPSHOT_DIR}` was ignored by systemd, so the backup
+  would have failed with `EROFS` on a correctly hardened host.** Variables are expanded
+  in `ExecStart` but not in path directives; the unit logs `path is not absolute,
+  ignoring` and continues under `ProtectSystem=strict`. Caught by running the real
+  `systemd-analyze verify` against the units rather than reading them. Each unit now
+  carries the literal default, the installer generates a `10-paths.conf` drop-in when
+  `GRANTS_SNAPSHOT_DIR` differs, and three guards prevent a recurrence: `T-HOST-17`
+  (real parser over every unit), `T-HOST-18` (no `${` in a path directive) and
+  preflight `P-15` (the resolved literal covers the snapshot directory on the
+  installed host). Preflight `P-14` covers the equally hard-coded `/usr/bin/node`.
+
 ### Added
 
 - **The installation layer for the backup jobs** — the part `BL-020` recorded as
