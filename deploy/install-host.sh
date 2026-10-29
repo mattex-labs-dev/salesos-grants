@@ -134,6 +134,23 @@ else
   say "  snapshot directory matches the unit default; no drop-in needed"
 fi
 
+# Retention applies only if the operator opted in, and the opt-in is an explicit
+# drop-in rather than a shell expansion: systemd does not implement ${VAR:+word}, and
+# that syntax was previously deciding whether a destructive flag reached the command.
+RETENTION_APPLY="$(sed -n 's|^GRANTS_RETENTION_APPLY=||p' "$ENV_FILE" | tail -1)"
+if [ -n "$RETENTION_APPLY" ] && [ "$RETENTION_APPLY" != "0" ]; then
+  say "  GRANTS_RETENTION_APPLY=$RETENTION_APPLY — retention will APPLY deletions"
+  install -d -m 0755 "$UNIT_DIR/grants-retention.service.d"
+  cat > "$UNIT_DIR/grants-retention.service.d/20-apply.conf" <<APPLYEOF
+[Service]
+ExecStart=
+ExecStart=/usr/bin/node scripts/ops/backup-retention.cjs --out-dir \$GRANTS_SNAPSHOT_DIR --keep \$GRANTS_RETENTION_KEEP --keep-days \$GRANTS_RETENTION_KEEP_DAYS --alert-command \$GRANTS_ALERT_COMMAND --apply
+APPLYEOF
+  chmod 0644 "$UNIT_DIR/grants-retention.service.d/20-apply.conf"
+else
+  say "  retention stays a DRY RUN (set GRANTS_RETENTION_APPLY=1 to opt in)"
+fi
+
 say "  reloading systemd"
 systemctl daemon-reload
 
