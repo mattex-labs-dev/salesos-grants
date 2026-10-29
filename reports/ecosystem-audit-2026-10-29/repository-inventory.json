@@ -1,0 +1,92 @@
+{
+  "audit_id": "ecosystem-audit-2026-10-29",
+  "audit_date": "2026-10-29",
+  "auditor": "Arena.ai agent (single-session, sequential execution of all specialised roles)",
+  "authenticated_identity": "Mattex-lab (GitHub App/installation token)",
+  "scope_confidence": {
+    "level": "LOW",
+    "reason": "GitHub installation token has effective access to exactly one repository. 12 of 15 requested repositories return HTTP 403 (they exist, this token cannot read them); 2 return 404 (identity unconfirmed). No local /repos directory exists; no MATTEX, ZBOOK or HEL1 node is reachable from this sandbox.",
+    "inventory_completeness": "1 of 14 existing repositories verified (estimated <=8% of the ecosystem)",
+    "effect_on_conclusions": "Any statement about the ecosystem as a whole is UNVERIFIED. Only salesos-grants findings are evidence-backed."
+  },
+  "counts": {
+    "repositories_named_in_scope": 15,
+    "repositories_verified_accessible": 1,
+    "repositories_exist_but_forbidden": 12,
+    "repositories_not_found": 2,
+    "repositories_fully_audited": 1,
+    "repositories_not_assessed": 14
+  },
+  "repositories": [
+    {
+      "repo_id": "salesos-grants",
+      "canonical_url": "https://github.com/mattex-labs-dev/salesos-grants",
+      "owner": "mattex-labs-dev",
+      "local_path": "/home/user/salesos-grants",
+      "access_status": "FULL",
+      "access_evidence": "gh repo list mattex-labs-dev -> 1 repo; gh api orgs/mattex-labs-dev/repos -> [salesos-grants]; read access to code, PRs, issues, Actions runs",
+      "primary_language": "TypeScript",
+      "package": "@salesos/grants@0.3.0",
+      "is_private": true,
+      "is_archived": false,
+      "is_fork": false,
+      "default_branch": "main",
+      "head_sha": "5fa6d1f5f33c94a592608388ec24aeff417a9052",
+      "head_committed_at": "2026-10-28T00:51:37Z",
+      "remote_branch_count": 16,
+      "open_prs": [12],
+      "open_issues": [3, 6, 8],
+      "ci": {
+        "workflows": [".github/workflows/ci.yml"],
+        "runner_labels": ["self-hosted", "linux", "x64"],
+        "runner_name_observed": "grants-zbook-isolated-02",
+        "total_runs_lifetime": 54,
+        "last_verified_run_id": 40798658162,
+        "last_verified_result": "success",
+        "last_verified_jobs": 6,
+        "last_verified_at": "2026-10-29T01:22:20Z",
+        "runner_inventory_api": "403 — isolation properties unverifiable from this identity",
+        "branch_protection_api": "403 — required-check state unverifiable"
+      },
+      "testing": {
+        "framework": "node:test (built-in)",
+        "test_files": 34,
+        "tests_executed_locally": 348,
+        "passed": 348,
+        "failed": 0,
+        "coverage_lines_pct": 95.27,
+        "coverage_branches_pct": 85.35,
+        "coverage_functions_pct": 93.73,
+        "coverage_thresholds": { "lines": 90, "branches": 80, "functions": 90 }
+      },
+      "product_family": "SalesOS",
+      "classification": "SalesOS standalone product; optional SalesOS module via dormant host adapter (HD-014)",
+      "audited_in_this_pass": true
+    },
+    {
+      "repo_id": "salesos", "canonical_url": "https://github.com/mattex-labs-dev/salesos",
+      "access_status": "EXISTS-BUT-403", "access_evidence": "GET /repos/mattex-labs-dev/salesos -> 403 Resource not accessible by integration",
+      "product_family": "SalesOS", "classification": "SalesOS Core (per master prompt; unconfirmed)",
+      "audited_in_this_pass": false,
+      "referenced_from_accessible_evidence": "Issue #3 links to salesos PR #61 as the consolidation point for the HEL1 release audit"
+    },
+    { "repo_id": "nova-prospecting", "canonical_url": "https://github.com/mattex-labs-dev/nova-prospecting", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "Nova product (independently deployable)", "audited_in_this_pass": false },
+    { "repo_id": "nova-release-v1.5", "canonical_url": "https://github.com/mattex-labs-dev/nova-release-v1.5", "access_status": "NOT-FOUND", "access_evidence": "GH 404 under mattex-labs-dev and Mattex-lab", "product_family": "SalesOS", "classification": "Nova release candidate — identity unresolved (may be a branch/tag rather than a repository)", "audited_in_this_pass": false },
+    { "repo_id": "marketing-ai", "canonical_url": "https://github.com/mattex-labs-dev/marketing-ai", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "Marketing-AI product (independently deployable)", "audited_in_this_pass": false },
+    { "repo_id": "salesos-media-studio", "canonical_url": "https://github.com/mattex-labs-dev/salesos-media-studio", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "SalesOS standalone product", "audited_in_this_pass": false },
+    { "repo_id": "salesos-rights", "canonical_url": "https://github.com/mattex-labs-dev/salesos-rights", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "SalesOS standalone product", "audited_in_this_pass": false },
+    { "repo_id": "PropertyX", "canonical_url": "https://github.com/mattex-labs-dev/PropertyX", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "SalesOS-family product — scope unresolved", "audited_in_this_pass": false },
+    { "repo_id": "LegalOS", "canonical_url": "https://github.com/mattex-labs-dev/LegalOS", "access_status": "EXISTS-BUT-403", "product_family": "SalesOS", "classification": "SalesOS-family product", "audited_in_this_pass": false, "referenced_from_accessible_evidence": "Issue #8: MATTEX systemd user services include independent runners for SalesOS, Nova and LegalOS" },
+    { "repo_id": "MATTEX-SUITE", "canonical_url": "https://github.com/mattex-labs-dev/MATTEX-SUITE", "access_status": "NOT-FOUND", "access_evidence": "GH 404 under mattex-labs-dev and Mattex-lab", "product_family": "MATTEX platform", "classification": "MATTEX-SUITE infrastructure — location unresolved", "audited_in_this_pass": false },
+    { "repo_id": "agent-infra", "canonical_url": "https://github.com/mattex-labs-dev/agent-infra", "access_status": "EXISTS-BUT-403", "product_family": "MATTEX platform", "classification": "Shared platform service", "audited_in_this_pass": false },
+    { "repo_id": "agent-console", "canonical_url": "https://github.com/mattex-labs-dev/agent-console", "access_status": "EXISTS-BUT-403", "product_family": "MATTEX platform", "classification": "Shared platform service", "audited_in_this_pass": false },
+    { "repo_id": "mattex-dev-broker", "canonical_url": "https://github.com/mattex-labs-dev/mattex-dev-broker", "access_status": "EXISTS-BUT-403", "product_family": "MATTEX platform", "classification": "Shared platform service", "audited_in_this_pass": false },
+    { "repo_id": "synkrisis-core", "canonical_url": "https://github.com/mattex-labs-dev/synkrisis-core", "access_status": "EXISTS-BUT-403", "product_family": "MATTEX platform", "classification": "MATTEX-only product (separate lineage)", "audited_in_this_pass": false },
+    { "repo_id": "synkrisis-web", "canonical_url": "https://github.com/mattex-labs-dev/synkrisis-web", "access_status": "EXISTS-BUT-403", "product_family": "MATTEX platform", "classification": "MATTEX-only product (separate lineage)", "audited_in_this_pass": false }
+  ],
+  "unreachable_environments": [
+    { "environment": "MATTEX workstation (Windows 11 / WSL2)", "reachable": false, "evidence": "No /repos directory; no SSH/Tailscale configuration in sandbox; no environment variables referencing MATTEX/HEL1/ZBOOK" },
+    { "environment": "ZBOOK workstation (Hyper-V / Ubuntu)", "reachable": false, "evidence": "No route; only indirect evidence via CI runner label grants-zbook-isolated-02" },
+    { "environment": "HEL1 production/staging", "reachable": false, "evidence": "No network path; HEL1 facts only indirectly available through issue bodies #3 and #6" }
+  ]
+}
