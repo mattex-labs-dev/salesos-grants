@@ -11,32 +11,26 @@ name: Image
 # The smoke below tests the property the Dockerfile claims: the image runs as the
 # unprivileged `node` user, serves the probes, enforces `x-api-key`, and REFUSES
 # to start when the public-exposure controls are missing (fail closed).
+# Verified 2026-10-29 (run 40859652175, runner grants-zbook-isolated-02): the
+# docker CLI is installed but the daemon is NOT reachable for the runner user
+# ("docker CLI present but the daemon is unreachable for this runner user").
+# The image therefore cannot be built on that runner yet — tracked as BL-019.
+#
+# Until that host permission is fixed by an operator, this workflow is triggered
+# only on demand and on release tags. Automatic `pull_request`/`push` triggering
+# is deliberately NOT enabled: every container-touching PR would otherwise show a
+# red check for a host problem, and a skipped build must never be reported as a
+# green image. Re-enable the two commented triggers below once the runner user
+# can talk to the daemon (rootless docker, or membership of the docker group).
 on:
   workflow_dispatch:
   push:
-    branches: [main]
     tags: ['v*']
-    paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'compose.production.yml'
-      - '.env.production.example'
-      - '.github/workflows/image.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'src/**'
-      - 'web/**'
-      - 'data/grants/**'
-      - 'scripts/**'
-  pull_request:
-    paths:
-      - 'Dockerfile'
-      - '.dockerignore'
-      - 'compose.production.yml'
-      - '.env.production.example'
-      - '.github/workflows/image.yml'
-      - 'package.json'
-      - 'package-lock.json'
+  # push:
+  #   branches: [main]
+  #   paths: [Dockerfile, compose.production.yml, 'src/**', 'scripts/**', 'web/**']
+  # pull_request:
+  #   paths: [Dockerfile, compose.production.yml, '.github/workflows/image.yml']
 
 permissions:
   contents: read
