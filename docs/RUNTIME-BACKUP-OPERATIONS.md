@@ -90,9 +90,30 @@ Why the units are written the way they are:
 - **Every job has `OnFailure=grants-alert@%n.service`**, so a non-zero exit reaches
   the sink instead of sitting in a journal nobody reads.
 
-`node scripts/ops/host-preflight.cjs` answers 16 questions, including the two that
-have actually been wrong before: is the key 32 raw bytes at mode 0600 (not a
-placeholder), and does `$GRANTS_ALERT_COMMAND` exist and is it executable? `WARN`
+### What real systemd verification caught
+
+Running `systemd-analyze verify` against the units found a defect that no amount of
+careful reading had: **`ReadWritePaths=${GRANTS_SNAPSHOT_DIR}` is silently ignored.**
+systemd expands variables in `ExecStart` but *not* in path directives — it logs
+`ReadWritePaths= path is not absolute, ignoring:` and carries on. Under
+`ProtectSystem=strict` the snapshot directory therefore stays read-only and every
+backup would have failed with `EROFS` at 02:30.
+
+The fix is a literal default in each unit plus a generated drop-in when the operator
+uses a different directory (`deploy/install-host.sh` writes
+`/etc/systemd/system/<unit>.d/10-paths.conf`). Two things now prevent a regression:
+`T-HOST-17` runs the real parser over every unit, and `T-HOST-18` fails on any path
+directive containing `${`. Preflight `P-15` re-checks the resolved literal on the
+installed host, because a unit can be edited after installation.
+
+The units hard-code `/usr/bin/node` for the same reason (no expansion). Preflight
+`P-14` fails when that binary is missing, with the fix in the message — otherwise the
+first symptom is a timer that starts and immediately fails.
+
+`node scripts/ops/host-preflight.cjs` answers 18 questions, including the ones that
+have actually been wrong: is the key 32 raw bytes at mode 0600 (not a placeholder),
+does `$GRANTS_ALERT_COMMAND` exist and is it executable, does the unit's node binary
+exist, and is the snapshot directory genuinely writable inside the sandbox? `WARN`
 does not block installation (`docker` unreachable is a warning here — it blocks the
 image build, `BL-019`, not backups); `FAIL` does.
 

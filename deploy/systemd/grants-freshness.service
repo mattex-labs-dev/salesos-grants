@@ -27,4 +27,4 @@ ProtectHome=true
 ProtectKernelTunables=true
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 CapabilityBoundingSet=
-ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants ${GRANTS_SNAPSHOT_DIR}
+ReadOnlyPaths=/opt/salesos-grants /etc/salesos-grants /secure/grants-snapshots

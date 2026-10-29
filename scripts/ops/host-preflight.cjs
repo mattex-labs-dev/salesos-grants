@@ -307,6 +307,53 @@ function main() {
     );
   }
 
+  // P-14: the node binary the units call must exist. The units hard-code
+  // /usr/bin/node because systemd cannot be talked into a variable there.
+  const unitNode = statOrNull(inside('/usr/bin/node'));
+  record(
+    'P-14',
+    'the node binary the units exec exists',
+    unitNode ? 'pass' : 'fail',
+    unitNode ? '/usr/bin/node' : 'missing /usr/bin/node — the units would fail to start; install node there or edit ExecStart',
+  );
+
+  // P-15: ProtectSystem=strict makes the whole filesystem read-only, and systemd
+  // does NOT expand ${...} in ReadWritePaths — it logs "path is not absolute,
+  // ignoring" and the snapshot directory stays read-only. A backup then fails with
+  // EROFS, so this checks the resolved literal actually contains the snapshot dir.
+  if (env.GRANTS_SNAPSHOT_DIR && statOrNull(path.join(unitDir, 'grants-backup.service'))) {
+    const readWrite = [];
+    const collect = (file) => {
+      const body = fs.readFileSync(file, 'utf8');
+      for (const line of body.split('\n')) {
+        const m = line.match(/^\s*ReadWritePaths=(.*)$/);
+        if (m) readWrite.push(...m[1].trim().split(/\s+/).filter(Boolean));
+      }
+    };
+    try {
+      collect(path.join(unitDir, 'grants-backup.service'));
+      const dropIn = path.join(unitDir, 'grants-backup.service.d');
+      if (statOrNull(dropIn)) {
+        for (const file of fs.readdirSync(dropIn).filter((f) => f.endsWith('.conf'))) {
+          collect(path.join(dropIn, file));
+        }
+      }
+    } catch (error) {
+      record('P-15', 'snapshot directory is writable inside the sandbox', 'warn', error.message);
+    }
+    const covered = readWrite.includes(env.GRANTS_SNAPSHOT_DIR);
+    record(
+      'P-15',
+      'snapshot directory is writable inside the sandbox',
+      covered ? 'pass' : 'fail',
+      covered
+        ? `${env.GRANTS_SNAPSHOT_DIR} in ReadWritePaths`
+        : `${env.GRANTS_SNAPSHOT_DIR} not in any ReadWritePaths — ProtectSystem=strict would make the backup fail with EROFS (systemd ignores ${'$'}{VAR} there; use a drop-in)`,
+    );
+  } else {
+    record('P-15', 'snapshot directory is writable inside the sandbox', 'skip', 'units not installed yet');
+  }
+
   // P-13 BL-019: docker daemon. Reported, never fatal — the backup path does not
   // need docker, but the image build does, and finding out here is cheaper.
   try {

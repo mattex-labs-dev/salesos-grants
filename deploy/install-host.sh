@@ -112,6 +112,28 @@ for unit in "$APP_DIR"/deploy/systemd/*.service "$APP_DIR"/deploy/systemd/*.time
   install -m 0644 -o root -g root "$unit" "$UNIT_DIR/$name"
 done
 
+# systemd does not expand variables in ReadWritePaths/ReadOnlyPaths (see the note
+# in each unit), so when the operator's snapshot directory differs from the
+# documented default, the literal path has to be written into a drop-in.
+say "  deriving sandbox paths from $ENV_FILE"
+SNAP_DIR_ACTUAL="$(sed -n 's|^GRANTS_SNAPSHOT_DIR=||p' "$ENV_FILE" | tail -1)"
+SNAP_DIR_ACTUAL="${SNAP_DIR_ACTUAL:-/secure/grants-snapshots}"
+if [ "$SNAP_DIR_ACTUAL" != "/secure/grants-snapshots" ]; then
+  say "  GRANTS_SNAPSHOT_DIR=$SNAP_DIR_ACTUAL differs from the unit default; writing drop-ins"
+  install -d -m 0755 "$UNIT_DIR/grants-backup.service.d" "$UNIT_DIR/grants-retention.service.d" \
+    "$UNIT_DIR/grants-freshness.service.d"
+  for unit in grants-backup grants-retention; do
+    printf '[Service]\nReadWritePaths=%s\n' "$SNAP_DIR_ACTUAL" \
+      > "$UNIT_DIR/$unit.service.d/10-paths.conf"
+    chmod 0644 "$UNIT_DIR/$unit.service.d/10-paths.conf"
+  done
+  printf '[Service]\nReadOnlyPaths=%s\n' "$SNAP_DIR_ACTUAL" \
+    > "$UNIT_DIR/grants-freshness.service.d/10-paths.conf"
+  chmod 0644 "$UNIT_DIR/grants-freshness.service.d/10-paths.conf"
+else
+  say "  snapshot directory matches the unit default; no drop-in needed"
+fi
+
 say "  reloading systemd"
 systemctl daemon-reload
 

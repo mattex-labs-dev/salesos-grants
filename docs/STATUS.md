@@ -14,7 +14,8 @@ _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newe
 | **Preflight** | `scripts/ops/host-preflight.cjs` — 16 checks incl. the two that have actually been wrong: key length/mode/placeholder, and whether `$GRANTS_ALERT_COMMAND` exists and is executable. `--root` rehearses the whole checklist against a synthetic layout. |
 | **Sink** | `scripts/ops/alert-sink.cjs` — validates, recursively redacts secret-looking values, appends 0600 JSONL, forwards above a severity floor without losing the local record. Replaces the runbook's two-line "anything works" fragment, which is why no sink was ever installed. |
 | **Escrow** | `scripts/ops/escrow-verify.cjs` — a custodian's copy must actually decrypt an archive produced by the primary key. Existence is not escrow. |
-| Verification | 33 new tests (unit-file invariants, preflight failure modes against a fixture host, sink contract, escrow with real AES-256-GCM archives, installer sequencing). Suite 444 → **477**; coverage gates green. |
+| Defect found by verification | `systemd-analyze verify` showed `ReadWritePaths=${GRANTS_SNAPSHOT_DIR}` is ignored by systemd (no variable expansion in path directives), which under `ProtectSystem=strict` would have made every backup fail with `EROFS`. Fixed with literal defaults + installer-generated drop-ins, and pinned by `T-HOST-17`/`T-HOST-18`/preflight `P-15`. |
+| Verification | 37 new tests (unit-file invariants, preflight failure modes against a fixture host, sink contract, escrow with real AES-256-GCM archives, installer sequencing). Suite 444 → **481**; coverage gates green. |
 | Not done | Everything that needs the host: install, one manual run, a real alert reaching a destination, two-custodian escrow, and `RESTORE_DRILL_PASS` from HEL1. `BL-020` remains open for that reason. |
 | Safety | No production contact, no timers enabled anywhere, `runtimeWrites` still `0`. |
 
