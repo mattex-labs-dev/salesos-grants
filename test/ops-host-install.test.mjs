@@ -22,9 +22,26 @@ const PREFLIGHT = path.join(ROOT, 'scripts/ops/host-preflight.cjs');
 const SINK = path.join(ROOT, 'scripts/ops/alert-sink.cjs');
 const ESCROW = path.join(ROOT, 'scripts/ops/escrow-verify.cjs');
 const BACKUP_RUN = path.join(ROOT, 'scripts/ops/backup-run.cjs');
+const INSTALL = path.join(ROOT, 'deploy/install-host.sh');
 const SNAPSHOT = path.join(ROOT, 'scripts/runtime-snapshot.cjs');
 
 const units = () => fs.readdirSync(UNIT_DIR).filter((f) => f.endsWith('.service') || f.endsWith('.timer'));
+
+
+/**
+ * The executable content of a unit: comment lines are dropped and line
+ * continuations are joined, so an assertion about a directive cannot be satisfied
+ * or broken by prose. Comments in these files deliberately quote the *broken* form
+ * (that is how the next reader learns why it changed), and a test that scans raw
+ * text would forbid explaining the fix.
+ */
+function directives(name) {
+  const joined = readUnit(name).replace(/\\\n/g, ' ');
+  return joined
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#') && !line.startsWith(';'));
+}
 
 function readUnit(name) {
   return fs.readFileSync(path.join(UNIT_DIR, name), 'utf8');
@@ -40,7 +57,17 @@ function hostFixture({ keyBytes = 32, keyMode = 0o600, placeholderKey = false, a
   mk('secure/grants-keyring');
   mk('secure/grants-snapshots');
   mk('var/lib/salesos-grants/runtime');
-  fs.writeFileSync(path.join(root, 'var/lib/salesos-grants/runtime/state.json'), '{}\n', { mode: 0o600 });
+  fs.writeFileSync(
+    path.join(root, 'var/lib/salesos-grants/runtime/state.json'),
+    JSON.stringify({
+      version: 1,
+      companies: [{ id: 'c1', name: 'C1 AB', country: 'SE' }],
+      applications: [],
+      webhooks: [],
+      dispatchLog: [],
+    }),
+    { mode: 0o600 },
+  );
   mk('usr/local/bin');
   // The units exec /usr/bin/node; a faithful host fixture has it. P-14 is a real
   // check on the target host, not something the fixture should paper over.
@@ -99,9 +126,7 @@ test('T-HOST-1 every unit the runbook names exists, and no unit is unaccounted f
 test('T-HOST-2 no unit reintroduces a shell pipeline in ExecStart', () => {
   for (const name of units()) {
     if (name.endsWith('.timer')) continue; // timers have no ExecStart by design
-    const text = readUnit(name);
-    if (/SHELL-OK:/.test(text)) continue; // audited separately by T-HOST-3
-    const execLines = text.split('\n').filter((l) => l.startsWith('ExecStart='));
+    const execLines = directives(name).filter((l) => l.startsWith('ExecStart='));
     assert.ok(execLines.length > 0, `${name} has no ExecStart`);
     for (const line of execLines) {
       assert.ok(!/[|&;`]/.test(line), `${name}: shell metacharacter in ExecStart`);
@@ -113,17 +138,17 @@ test('T-HOST-2 no unit reintroduces a shell pipeline in ExecStart', () => {
 // T-HOST-3: the two units that DO use a shell must say why. This is the review rule
 // made mechanical: an exception with a stated reason is a decision, an exception
 // without one is a bug waiting to be copied.
-test('T-HOST-3 a shell invocation needs a written justification, and the exception stays rare', () => {
-  const excused = [];
+test('T-HOST-3 no unit invokes a shell at all, justified or otherwise', () => {
+  // An earlier revision allowed one `SHELL-OK` exception for the conditional
+  // --apply flag. It turned out to depend on ${VAR:+word}, which is POSIX shell
+  // syntax that systemd does not implement — so the exception was also the bug.
+  // There are now zero exceptions, and this test keeps it that way.
+  const offenders = [];
   for (const name of units()) {
-    const text = readUnit(name);
-    if (!text.includes('/bin/sh -c')) continue;
-    assert.match(text, /SHELL-OK:/, `${name} uses a shell without a SHELL-OK justification`);
-    excused.push(name);
+    const body = directives(name).join('\n');
+    if (/\/bin\/sh|SHELL-OK/.test(body)) offenders.push(name);
   }
-  // A cap, not a count to maintain: if a third unit starts needing a shell, this
-  // fails and someone has to argue for it rather than copy the pattern.
-  assert.ok(excused.length <= 1, `shell exceptions spread to ${excused.join(', ')}`);
+  assert.deepEqual(offenders, [], `shell invocations reappeared in: ${offenders.join(', ')}`);
 });
 
 test('T-HOST-4 jobs never run as root, and every timer is Persistent', () => {
@@ -147,11 +172,19 @@ test('T-HOST-5 all three jobs escalate a failed unit through OnFailure', () => {
   assert.match(readUnit('grants-alert@.service'), /GRANTS_ALERT_COMMAND/, 'alert handler has no sink');
 });
 
-test('T-HOST-6 retention is installed as a dry run unless explicitly opted in', () => {
-  const text = readUnit('grants-retention.service');
-  assert.match(text, /\$\{GRANTS_RETENTION_APPLY:\+--apply\}/, 'apply must be conditional on an opt-in variable');
+test('T-HOST-6 retention is a dry run by construction, and opting in is explicit', () => {
+  const text = directives('grants-retention.service').join('\n');
+  assert.ok(!text.includes('--apply'), 'the installed unit must never carry --apply');
+  assert.ok(
+    !/\$\{[A-Z_]+:/.test(text),
+    'a POSIX ${VAR:+word} form is not systemd syntax and must not gate a destructive flag',
+  );
   const example = fs.readFileSync(path.join(UNIT_DIR, 'backup.env.example'), 'utf8');
   assert.match(example, /^GRANTS_RETENTION_APPLY=$/m, 'the shipped example must default to dry run');
+
+  const installer = fs.readFileSync(INSTALL, 'utf8');
+  assert.match(installer, /20-apply\.conf/, 'the installer must write an explicit --apply drop-in');
+  assert.match(installer, /^ExecStart=$/m, 'the drop-in must reset ExecStart before replacing it');
 });
 
 test('T-HOST-7 the freshness unit cannot read the key (freshness must survive a lost key)', () => {
@@ -504,8 +537,6 @@ test('T-ESCROW-7 missing options are a usage error, distinct from a failed verif
 
 // ----------------------------------------------------------------- installer ---
 
-const INSTALL = path.join(ROOT, 'deploy/install-host.sh');
-
 /** Make the repo's deploy/ and scripts/ visible inside a fixture root. */
 function linkApp(root) {
   fs.symlinkSync(path.join(ROOT, 'deploy'), path.join(root, 'deploy'));
@@ -659,4 +690,212 @@ test('T-HOST-20 preflight accepts the snapshot directory when a drop-in supplies
   } finally {
     host.cleanup();
   }
+});
+
+// ------------------------------------------------- unit execution rehearsal ---
+
+/**
+ * Everything above checks that a unit *looks* right. None of it checks that a unit
+ * *does* its job — and both defects found in this layer so far (an ignored
+ * ReadWritePaths, and a ${VAR:+word} that systemd does not implement) were in the
+ * gap between those two things.
+ *
+ * So this rehearsal parses each unit the way systemd does and executes the result
+ * against a staged host. It cannot reproduce the sandbox (there is no systemd bus in
+ * CI), and it says so rather than implying coverage it does not have. What it does
+ * prove: the argument list is valid, the variables the unit names are the variables
+ * backup.env defines, and the command produces a real encrypted archive and a real
+ * alert through the real sink.
+ */
+
+/** systemd's ExecStart expansion: only $VAR and ${VAR}; unset expands to empty. */
+function expandExecStart(unitName, env) {
+  const line = directives(unitName).find((l) => l.startsWith('ExecStart='));
+  assert.ok(line, `${unitName} has no ExecStart`);
+  const template = line.slice('ExecStart='.length).trim();
+
+  // Word-split the template first (respecting quotes), then expand each word. That
+  // ordering is what makes ${VAR} "one word" even when its value contains spaces.
+  const words = [];
+  let current = '';
+  let quote = null;
+  for (const char of template) {
+    if (quote) {
+      if (char === quote) quote = null;
+      else current += char;
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      if (current) words.push(current);
+      current = '';
+      continue;
+    }
+    current += char;
+  }
+  if (current) words.push(current);
+
+  return words.map((word) =>
+    word.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)/g, (_, braced, bare) => {
+      const key = braced || bare;
+      return Object.prototype.hasOwnProperty.call(env, key) ? env[key] : '';
+    }),
+  );
+}
+
+function parseEnv(text) {
+  const env = {};
+  for (const line of text.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    env[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+  }
+  return env;
+}
+
+/** Run a unit's ExecStart against a staged host, with systemd's cwd and env rules. */
+function runUnit(host, unitName, { extraEnv = {}, dropInExecStart = null } = {}) {
+  const env = { ...parseEnv(fs.readFileSync(path.join(host.root, 'etc/salesos-grants/backup.env'), 'utf8')), ...extraEnv };
+  // Every path in backup.env is absolute and rooted at /, but the fixture lives under
+  // a temp prefix. Rewrite the values, not the command: this is what makes the
+  // rehearsal portable without weakening what is being tested.
+  for (const key of Object.keys(env)) {
+    if (key.startsWith('GRANTS_') && env[key].startsWith('/') && key !== 'GRANTS_MAX_AGE_HOURS') {
+      env[key] = path.join(host.root, env[key]);
+    }
+  }
+  let argv = dropInExecStart ? dropInExecStart.split(' ') : expandExecStart(unitName, env);
+  argv[0] = process.execPath; // the unit hard-codes /usr/bin/node; P-14 checks that on the host
+  return spawnSync(process.execPath, argv.slice(1), {
+    cwd: host.root, // WorkingDirectory= equivalent
+    env: { ...process.env, ...env },
+    encoding: 'utf8',
+  });
+}
+
+test('T-HOST-21 the backup unit actually produces a verified encrypted archive', () => {
+  const host = hostFixture();
+  try {
+    linkApp(host.root);
+    const result = runUnit(host, 'grants-backup.service');
+    assert.equal(result.status, 0, `stderr: ${result.stderr}\nstdout: ${result.stdout}`);
+
+    const snapshotDir = path.join(host.root, 'secure/grants-snapshots');
+    const archives = fs.readdirSync(snapshotDir).filter((f) => f.endsWith('.enc.json'));
+    assert.equal(archives.length, 1, 'the unit did not create exactly one archive');
+    const manifest = JSON.parse(fs.readFileSync(path.join(snapshotDir, 'manifest.json'), 'utf8'));
+    assert.equal(manifest.entries.length, 1);
+    assert.ok(manifest.entries[0].counts.companies >= 1, 'the archive recorded no records');
+    assert.match(fs.readFileSync(path.join(snapshotDir, archives[0]), 'utf8'), /salesos-grants-runtime-snapshot/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-22 the freshness unit passes on a fresh snapshot and fails on a stale one', () => {
+  const host = hostFixture();
+  try {
+    linkApp(host.root);
+    assert.equal(runUnit(host, 'grants-backup.service').status, 0);
+
+    const fresh = runUnit(host, 'grants-freshness.service');
+    assert.equal(fresh.status, 0, fresh.stderr);
+    assert.match(fresh.stdout, /FRESH|PASS/);
+
+    // Age the snapshot to 48 h by moving the manifest timestamp: the detector reads
+    // metadata by design, so this is the same signal a missed run produces. (Passing
+    // --max-age-hours 0 would be a usage error — the script refuses a non-positive
+    // limit — which would test the argument parser instead of the detector.)
+    const snapshotDir = path.join(host.root, 'secure/grants-snapshots');
+    const manifestPath = path.join(snapshotDir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    const staleAt = new Date(Date.now() - 48 * 3600 * 1000).toISOString();
+    for (const entry of manifest.entries) entry.createdAt = staleAt;
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest), { mode: 0o600 });
+
+    const stale = runUnit(host, 'grants-freshness.service');
+    assert.equal(stale.status, 1, 'a stale snapshot must fail the freshness unit');
+    assert.match(`${stale.stdout}${stale.stderr}`, /backup_missing_or_stale/);
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-23 the retention unit, as installed, cannot delete anything', () => {
+  const host = hostFixture();
+  try {
+    linkApp(host.root);
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal(runUnit(host, 'grants-backup.service').status, 0);
+    }
+    const snapshotDir = path.join(host.root, 'secure/grants-snapshots');
+    // Policy that would delete two of three if --apply were present.
+    const result = runUnit(host, 'grants-retention.service', { extraEnv: { GRANTS_RETENTION_KEEP: '1' } });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /RETENTION_DRYRUN/);
+    assert.equal(fs.readdirSync(snapshotDir).filter((f) => f.endsWith('.enc.json')).length, 3, 'the installed unit deleted data');
+  } finally {
+    host.cleanup();
+  }
+});
+
+// T-HOST-24: the alert path end-to-end through the unit wiring. This is the "one
+// induced failure raises an alert" evidence BL-020 asks for — rehearsed locally,
+// which is not the same as proven on the host, and is stated as such.
+test('T-HOST-24 an induced backup failure reaches the configured alert command', () => {
+  const host = hostFixture();
+  const alerts = path.join(host.root, 'var/log/alerts.jsonl');
+  try {
+    linkApp(host.root);
+    fs.mkdirSync(path.dirname(alerts), { recursive: true });
+    // Replace the sink with the real sink writing to the fixture, exactly as
+    // /usr/local/bin/grants-alert is meant to wrap it.
+    fs.writeFileSync(
+      path.join(host.root, 'usr/local/bin/grants-alert'),
+      `#!/bin/sh\nexec "${process.execPath}" "${SINK}" --jsonl "${alerts}"\n`,
+      { mode: 0o755 },
+    );
+
+    // Induce the realistic failure: the key is gone at 02:30.
+    fs.rmSync(path.join(host.root, 'secure/grants-keyring/snapshot.key'));
+    const result = runUnit(host, 'grants-backup.service');
+    assert.equal(result.status, 1, 'a backup without its key must fail');
+    assert.match(result.stderr, /ALERT \{.*backup_failed/);
+
+    assert.ok(fs.existsSync(alerts), 'the alert never reached the sink');
+    const record = JSON.parse(fs.readFileSync(alerts, 'utf8').trim().split('\n').pop());
+    assert.equal(record.event, 'backup_failed');
+    assert.equal(record.severity, 'critical');
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-25 every variable a unit expands is defined in backup.env.example', () => {
+  const example = parseEnv(fs.readFileSync(path.join(UNIT_DIR, 'backup.env.example'), 'utf8'));
+  const referenced = new Set();
+  for (const name of units()) {
+    for (const word of directives(name)) {
+      for (const match of word.matchAll(/\$\{([A-Z_][A-Z0-9_]*)\}|\$([A-Z_][A-Z0-9_]*)/g)) {
+        referenced.add(match[1] || match[2]);
+      }
+    }
+  }
+  // %i/%n are systemd specifiers, not variables, and are excluded by the pattern.
+  const undefinedVars = [...referenced].filter((name) => !(name in example));
+  assert.deepEqual(undefinedVars, [], `units reference variables the example does not define: ${undefinedVars.join(', ')}`);
+  assert.ok(referenced.size >= 5, 'expected the units to reference the configured paths');
+});
+
+test('T-HOST-26 the rehearsal harness itself rejects a POSIX-only expansion', () => {
+  // Guard on the guard: if expandExecStart silently passed ${VAR:+word} through, the
+  // rehearsal would "work" on a construct systemd does not support.
+  const words = expandExecStart('grants-retention.service', { GRANTS_SNAPSHOT_DIR: '/s' });
+  assert.ok(!words.join(' ').includes(':-'), 'a POSIX default-expansion survived expansion');
+  assert.ok(!/\\$\\{/.test(words.join(' ')), 'unexpanded variable survived into argv');
 });

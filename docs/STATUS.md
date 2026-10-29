@@ -4,6 +4,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 — units executed, not just read; stale branches retired
+
+| Item | State |
+|---|---|
+| **Second unit defect fixed** | The retention unit used `${GRANTS_RETENTION_APPLY:+--apply}` inside `/bin/sh -c`. That is POSIX parameter expansion; systemd's parser understands only `$VAR`/`${VAR}`, so whether the destructive flag reached the command was undefined behaviour. All units now exec `node` directly — **zero** shells. Opting in is an explicit `20-apply.conf` drop-in written only when `GRANTS_RETENTION_APPLY` is set, so the installed unit is a dry run by construction. |
+| **Units are now executed in tests** | `T-HOST-21..26` parse each `ExecStart` the way systemd does (word-split, then expand, so `${VAR}` stays one argument) and run it against a staged host: the backup produces a verified AES-256-GCM archive; freshness flips to exit 1 with `backup_missing_or_stale` when the manifest is aged 48 h; the installed retention unit with `--keep 1` deletes nothing; an induced failure delivers `backup_failed` into the real sink. |
+| Not claimed | The **sandbox** — `ProtectSystem`, `NoNewPrivileges`, user separation — is not exercised by these tests: there is no systemd bus in CI. It stays verified by the parser (`systemd-analyze verify`) and by preflight only. Stated in the runbook rather than implied. |
+| **Branch retirement** | `arena/5d56a70e` and `arena/4cf8268a` were fully merged (PR #15 head `ef16198`, PR #17 head `5b16575`, both `MERGED`), archive-tagged as `archive/...-20261030`, and deleted after the tags were verified on the remote. Remote now has exactly `main` and the open PR #12 branch. |
+| Method note | The local clone is **shallow** (one commit of history), so `git merge-base`/`rev-list` cannot establish containment here — the shallow boundary produces a false "not an ancestor" and a false "no merge base". Containment was therefore taken from the PR record (merged state + head SHA equal to the branch tip), which is authoritative, instead of from local ancestry. |
+| Verification | Suite 481 → **487**, lint clean, coverage gates green. |
+| Safety | No force-push, no history rewrite; `runtimeWrites` still `0`; nothing installed or enabled on any host. |
+
 ## 2026-10-29 (forts. 3) — `BL-020`: the installation layer exists, and it can be rehearsed
 
 | Item | State |

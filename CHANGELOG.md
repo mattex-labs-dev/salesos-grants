@@ -20,6 +20,18 @@ version is an honest statement that recovery and deployment gates are still open
   preflight `P-15` (the resolved literal covers the snapshot directory on the
   installed host). Preflight `P-14` covers the equally hard-coded `/usr/bin/node`.
 
+### Fixed
+
+- **A destructive flag depended on syntax systemd does not implement.** The retention
+  unit used `/bin/sh -c` with `${GRANTS_RETENTION_APPLY:+--apply}` — POSIX parameter
+  expansion, where systemd's parser understands only `$VAR`/`${VAR}`. Whether the
+  flag that permits deletion reached the command was therefore undefined behaviour.
+  All units now exec `node` directly with **zero** shell invocations; opting in is an
+  explicit drop-in (`20-apply.conf`) that the installer writes only when
+  `GRANTS_RETENTION_APPLY` is set, so the installed unit is a dry run by construction.
+  `T-HOST-3` now permits no shell exception at all, and `T-HOST-6` fails if a
+  `${VAR:` form reappears.
+
 ### Added
 
 - **The installation layer for the backup jobs** — the part `BL-020` recorded as
@@ -45,6 +57,14 @@ version is an honest statement that recovery and deployment gates are still open
   because a mount umask is a finding rather than a recoverability problem.
 - **`scripts/ops/unit-failure-alert.cjs`** — builds the `unit_failed` event in
   JavaScript so the `OnFailure` path needs no shell pipeline.
+- **Unit-execution rehearsal** (`T-HOST-21`…`T-HOST-26`): the previous tests asserted
+  that a unit *looked* correct, and both defects found in this layer lived in the gap
+  between looking correct and doing the job. Each unit's real `ExecStart` is now
+  parsed the way systemd parses it and executed against a staged host: the backup
+  produces a verified archive, freshness flips to failing when the manifest is aged,
+  the installed retention unit cannot delete, and an induced failure reaches the real
+  alert sink. The sandbox itself (`ProtectSystem`, user separation) is **not** covered
+  by this and is not claimed to be.
 - **`scripts/ops/host-preflight.cjs`** — 16 host checks (key length/mode/placeholder,
   directories, environment, unit installation, timer enablement, build present, alert
   command executable, docker daemon) with `--root PREFIX` so the checklist can be

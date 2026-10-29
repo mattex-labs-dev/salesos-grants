@@ -106,6 +106,51 @@ uses a different directory (`deploy/install-host.sh` writes
 directive containing `${`. Preflight `P-15` re-checks the resolved literal on the
 installed host, because a unit can be edited after installation.
 
+### The second defect: a destructive flag that depended on undefined behaviour
+
+The retention unit originally wrapped its command in `/bin/sh -c` and made pruning
+opt-in with `${GRANTS_RETENTION_APPLY:+--apply}`. That is **POSIX parameter
+expansion**; systemd's own parser understands only `$VAR` and `${VAR}`. Whether
+`--apply` reached the command therefore depended on behaviour nobody had verified —
+on the one command in this repository that deletes customer-recovery material.
+
+There are now **no shells in any unit**. The opt-in is a drop-in that appends the flag
+explicitly:
+
+```ini
+# /etc/systemd/system/grants-retention.service.d/20-apply.conf
+[Service]
+ExecStart=
+ExecStart=/usr/bin/node scripts/ops/backup-retention.cjs --out-dir $GRANTS_SNAPSHOT_DIR ... --apply
+```
+
+`deploy/install-host.sh` writes it only when `GRANTS_RETENTION_APPLY` is set, so the
+installed unit is a dry run **by construction**. `T-HOST-3` now permits zero shell
+invocations, and `T-HOST-6` fails if `${VAR:` ever reappears in a unit.
+
+### Rehearsing the units, not just reading them
+
+Both defects lived in the gap between "the unit file looks right" and "the unit does
+its job". `test/ops-host-install.test.mjs` now closes it:
+
+| Test | What it executes |
+|---|---|
+| `T-HOST-21` | the backup unit's real `ExecStart` against a staged host → a verified AES-256-GCM archive with populated counts |
+| `T-HOST-22` | the freshness unit → `FRESH` on a new snapshot, exit 1 + `backup_missing_or_stale` once the manifest is aged 48 h |
+| `T-HOST-23` | the retention unit **as installed** with `--keep 1` → `RETENTION_DRYRUN`, three archives still on disk |
+| `T-HOST-24` | an induced failure (key removed) → exit 1 **and** a `backup_failed` record arriving in the real sink |
+| `T-HOST-25` | every `$VAR` a unit names is defined in `backup.env.example` |
+| `T-HOST-26` | the rehearsal harness itself refuses a POSIX-only expansion |
+
+The expansion follows systemd's rule — word-split first, then expand, so `${VAR}` is
+always one argument. What this does **not** prove is the sandbox (`ProtectSystem`,
+`NoNewPrivileges`, user separation): there is no systemd bus in CI, so those remain
+verified only by the parser and by preflight. That distinction is stated rather than
+implied.
+
+`T-HOST-24` is the closest thing to `BL-020`'s "prove one induced failure raises an
+alert" that can exist off-host: the wiring is proven, the destination is not.
+
 The units hard-code `/usr/bin/node` for the same reason (no expansion). Preflight
 `P-14` fails when that binary is missing, with the fix in the message — otherwise the
 first symptom is a timer that starts and immediately fails.
