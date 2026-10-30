@@ -4,6 +4,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts.) — release readiness is evaluated, not asserted
+
+| Item | State |
+|---|---|
+| Problem | `docs/RELEASE-PROCESS.md` carries the R1–R10 gate table and a hand-written status line saying which gates are met. That is the same shape as every defect this audit cycle found: a sentence that outlives its evidence. |
+| **`npm run release:readiness`** | `scripts/ops/release-readiness.mjs` evaluates each gate against its artifact. `VERIFIED` / `UNVERIFIED` / `BLOCKED`; exit `0` only when every gate is met, `1` = NO-GO, `2` = usage. |
+| Design rules | `BLOCKED` (artifact not visible here) is never counted as a pass and never merged into `UNVERIFIED` (artifact visible and not met) — collapsing those two is how a report starts lying. An evaluator that throws is `BLOCKED`. R2 reuses `merge-gate.mjs` rather than re-parsing check runs. R10 rejects a premature `1.0.0` or a tag that outruns the gates. |
+| Result on `main` today | `RELEASE_NO_GO — 2 verified (R2, R10), 2 unverified (R1, R5 — need `--with-verify`/`--with-drill`), 6 blocked (R3 plan, R4 `BL-019`, R6–R9 `BL-020`/host)`. With `--with-drill` the restore drill runs and R5 becomes verified: `3 verified, 1 unverified, 6 blocked`. |
+| Verification | 13 tests (`T-RR-1..13`), suite **487 → 500**, including the cheap-and-important ones: one unverified gate blocks the release even with nine green, five-of-six required contexts is not "met", and hostile fact objects cannot produce a pass. |
+| Safety | Read-only; never tags, never writes. `runtimeWrites` still `0`. |
+
 ## 2026-10-30 — units executed, not just read; stale branches retired
 
 | Item | State |
