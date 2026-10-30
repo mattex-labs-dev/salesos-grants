@@ -224,6 +224,11 @@ test('T-BS-11 --json is one parseable document with a state per blocker', () => 
     assert.ok([SOLVED, OPEN, UNKNOWN].includes(item.state), `bad state ${item.state}`);
     assert.ok(item.evidence, `${item.id} has no evidence text`);
   }
+  // The offline run must never claim a host-dependent blocker is solved.
+  for (const id of ['BL-003', 'BL-014', 'BL-019', 'BL-020']) {
+    const item = report.results.find((r) => r.id === id);
+    assert.notEqual(item.state, SOLVED, `${id} reported solved while offline`);
+  }
 });
 
 // T-BS-12: the evidence directory must exist and must not be able to hide secrets.
@@ -234,4 +239,38 @@ test('T-BS-12 docs/evidence exists, is documented, and is scanned by the credent
 
   const lint = fs.readFileSync(path.join(ROOT, 'scripts/lint.mjs'), 'utf8');
   assert.ok(lint.includes('docs') || lint.includes('.md'), 'credential lint does not obviously cover markdown evidence');
+});
+
+// --------------------------------------------------- runner isolation (BL-014) ---
+
+const RUNNER_PASS = `PASS  R-01 runner is not root — user grants-runner
+RUNNER_ISOLATION_PASS {"user":"grants-runner","groups":"grants-runner","home":"/home/grants-runner","listeningPorts":[22],"forbidden":[5432]}`;
+
+const bl014 = (files) =>
+  evaluateBlockers({
+    probes: { protection: fact(PLAN), rulesets: fact(PLAN), image: fact(OK, []) },
+    contexts,
+    evidence: evidenceFrom(files),
+  }).results.find((r) => r.id === 'BL-014');
+
+// T-BS-13: this closes the loop the doc left open — before this, the operator was
+// told to record a file that nothing read, so the work could never close anything.
+test('T-BS-13 a recorded runner-isolation pass closes BL-014, and names the facts', () => {
+  const solved = bl014({ 'host-runner-isolation.txt': RUNNER_PASS });
+  assert.equal(solved.state, SOLVED);
+  assert.match(solved.evidence, /grants-runner/);
+  assert.equal(solved.next, null);
+});
+
+test('T-BS-14 without evidence BL-014 stays open and prints the producing command', () => {
+  const open = bl014({});
+  assert.equal(open.state, OPEN);
+  assert.match(open.next, /runner-isolation-check\.cjs/);
+});
+
+// T-BS-15: a marker with no facts behind it is not evidence of anything.
+test('T-BS-15 a pass marker without parseable facts does not close BL-014', () => {
+  const hollow = bl014({ 'host-runner-isolation.txt': 'RUNNER_ISOLATION_PASS not-json\n' });
+  assert.equal(hollow.state, OPEN);
+  assert.match(hollow.evidence, /no parseable facts/);
 });

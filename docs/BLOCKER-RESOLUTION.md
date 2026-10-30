@@ -78,16 +78,30 @@ status, not filesystem reachability.
 **Action (on the host, as the runner user):**
 
 ```bash
-id                       # expect the dedicated runner account, not the operator's
-ss -tlnp                 # expect no listener the runner has no business exposing
-ls -l ~/.ssh 2>/dev/null # expect nothing, or only a deploy key for this repo
-docker ps                # expect EACCES until BL-019 is fixed, not a working docker
+node scripts/ops/runner-isolation-check.cjs --expect-user <runner-user> \
+  --forbid-port 5432 --forbid-port 6379 \
+  | tee /opt/salesos-grants/docs/evidence/host-runner-isolation.txt
 ```
 
-Record the output as `docs/evidence/runner-isolation.txt`. Note this file is not yet
-part of the machine-checked contract (`npm run blockers` reports `BL-014` from the
-API); the contract currently covers `BL-020` only, deliberately — the four checks
-above are judgement calls, and a regex that pins them would be false precision.
+The operator declares what "isolated" means for this host; the tool verifies it and
+prints `RUNNER_ISOLATION_PASS` with the facts only when the expectations hold:
+
+| Check | Kind |
+|---|---|
+| not root | hard fail |
+| is the declared user | hard fail |
+| no operator private keys in the runner's home | hard fail |
+| no forbidden port listening | hard fail |
+| docker-group membership | **warning** |
+
+The last one is deliberate. `docker` group membership is root-equivalent, so it is a
+real isolation finding — but it is also the documented fix for `BL-019`, and failing on
+it would put the two blockers in direct conflict. It is surfaced loudly and left to a
+human, rather than the tool quietly choosing which blocker to keep.
+
+`npm run blockers -- --only BL-014` flips to `SOLVED` the moment that file exists with a
+parseable pass marker, and stays `OPEN` with the producing command until then
+(`T-BS-13`/`T-BS-14`/`T-BS-15`).
 
 ## BL-019 — docker daemon unreachable for the runner user
 
