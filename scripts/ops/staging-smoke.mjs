@@ -27,6 +27,7 @@
  */
 import http from 'node:http';
 import https from 'node:https';
+import { randomBytes } from 'node:crypto';
 
 export const PASS_MARKER = 'STAGING_SMOKE_PASS';
 
@@ -147,8 +148,11 @@ export function checks(options, doRequest = request) {
       id: 'S-06',
       title: '/v1/companies refuses a wrong key',
       run: async () => {
+        // Generated, not written out: a credential-shaped literal in the source is
+        // what the repository's own lint exists to catch, and it was right to.
+        const wrongKey = randomBytes(32).toString('base64url');
         const res = await doRequest(`${base}/v1/companies`, {
-          headers: { 'x-api-key': 'definitely-not-the-key-0000000000000000' },
+          headers: { 'x-api-key': wrongKey },
           timeoutMs: options.timeoutMs,
         });
         return { ok: res.status === 401 || res.status === 403, detail: `status ${res.status}` };
