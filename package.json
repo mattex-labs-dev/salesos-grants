@@ -33,6 +33,7 @@
     "blockers": "node scripts/ops/blocker-status.mjs",
     "blockers:close": "node scripts/ops/close-blockers-remote.mjs",
     "smoke:staging": "node scripts/ops/staging-smoke.mjs",
+    "evidence:runner": "node scripts/ops/runner-isolation-check.cjs",
     "hooks:install": "git config core.hooksPath scripts/githooks && echo \"pre-push hook installed (core.hooksPath=scripts/githooks)\"",
     "start": "node lib/cli.js server",
     "cli": "node lib/cli.js"

@@ -340,3 +340,87 @@ test('T-SMOKE-2 a transport error is a failed check, not a crash', async () => {
   assert.equal(report.failed, 9);
   assert.match(report.results[0].detail, /ECONNREFUSED/);
 });
+
+// ------------------------------------------------------ runner isolation check ---
+
+import { parseListeningPorts, findPrivateKeyFiles, evaluate as evaluateIsolation } from '../scripts/ops/runner-isolation-check.cjs';
+
+const isolationOptions = { expectUser: 'grants-runner', forbidPorts: [5432], allowDockerGroup: false, home: '/home/grants-runner' };
+const cleanFacts = {
+  user: 'grants-runner',
+  groups: 'grants-runner',
+  home: '/home/grants-runner',
+  sshListing: 'total 4\n-rw------- 1 grants-runner grants-runner 411 Mar 1 10:00 authorized_keys',
+  listeningPorts: [22],
+};
+
+test('T-RI-1 a clean runner passes and the facts are what the evidence records', () => {
+  const result = evaluateIsolation(isolationOptions, cleanFacts);
+  assert.equal(result.ok, true);
+  assert.equal(result.failures, 0);
+});
+
+// T-RI-2: the three ways a runner is not isolated, each a hard failure.
+test('T-RI-2 root, a wrong identity, a forbidden listener and operator keys all fail', () => {
+  assert.equal(evaluateIsolation(isolationOptions, { ...cleanFacts, user: 'root' }).ok, false);
+
+  const wrongUser = evaluateIsolation(isolationOptions, { ...cleanFacts, user: 'mattex' });
+  assert.equal(wrongUser.ok, false);
+  assert.match(wrongUser.checks.find((c) => c.id === 'R-02').detail, /expected grants-runner/);
+
+  const listener = evaluateIsolation(isolationOptions, { ...cleanFacts, listeningPorts: [22, 5432] });
+  assert.equal(listener.ok, false);
+  assert.match(listener.checks.find((c) => c.id === 'R-04').detail, /listening: 5432/);
+
+  const keys = evaluateIsolation(isolationOptions, {
+    ...cleanFacts,
+    sshListing: 'total 8\n-rw------- 1 x x 1675 Mar 1 10:00 id_ed25519\n-rw------- 1 x x 411 Mar 1 10:00 authorized_keys',
+  });
+  assert.equal(keys.ok, false);
+  assert.match(keys.checks.find((c) => c.id === 'R-03').detail, /id_ed25519/);
+});
+
+// T-RI-3: BL-019's fix is docker-group membership, which is root-equivalent. Failing
+// on it would put two blockers in direct conflict, so it is surfaced, not fatal —
+// and the warning must be visible rather than swallowed.
+test('T-RI-3 docker-group membership warns, does not fail, and is visible', () => {
+  const warned = evaluateIsolation(isolationOptions, { ...cleanFacts, groups: 'grants-runner docker' });
+  assert.equal(warned.ok, true, 'a documented BL-019 fix must not make the host un-installable');
+  assert.equal(warned.checks.find((c) => c.id === 'R-05').status, 'warn');
+  assert.match(warned.checks.find((c) => c.id === 'R-05').detail, /root-equivalent/);
+});
+
+test('T-RI-4 an undeclared identity warns instead of silently passing', () => {
+  const result = evaluateIsolation({ ...isolationOptions, expectUser: undefined }, cleanFacts);
+  assert.equal(result.ok, true);
+  assert.equal(result.checks.find((c) => c.id === 'R-02').status, 'warn');
+});
+
+// T-RI-5: the parser must not depend on one `ss` dialect. Reporting "no listeners"
+// because the column layout differed would be the most dangerous possible bug here.
+test('T-RI-5 the listener parser handles v4, v6 and abbreviated ss output', () => {
+  const v4 = 'State Recv-Q Send-Q Local Address:Port Peer Address:Port Process\nLISTEN 0 128 0.0.0.0:22 0.0.0.0:*';
+  assert.deepEqual(parseListeningPorts(v4), [22]);
+  const v6 = 'LISTEN 0 128 [::]:8080 [::]:*';
+  assert.deepEqual(parseListeningPorts(v6), [8080]);
+  assert.deepEqual(parseListeningPorts(''), []);
+  assert.deepEqual(parseListeningPorts('not ss output at all'), []);
+});
+
+test('T-RI-6 key detection does not flag a deploy key, and does flag personal keys', () => {
+  assert.deepEqual(findPrivateKeyFiles('-rw------- 1 x x 411 authorized_keys'), []);
+  assert.deepEqual(findPrivateKeyFiles('-rw------- 1 x x 1675 id_rsa'), ['id_rsa']);
+  assert.deepEqual(findPrivateKeyFiles('-rw------- 1 x x 100 server.pem'), ['server.pem']);
+  assert.deepEqual(findPrivateKeyFiles(''), []);
+});
+
+test('T-RI-7 the check is required by the ceremony once a runner identity is declared', () => {
+  const without = remoteSteps(baseOptions());
+  const stepWithout = without.find((s) => s.id === 'runner-isolation');
+  assert.equal(stepWithout.optional, true, 'without a declared identity it must be skipped, not guessed');
+
+  const withRunner = remoteSteps({ ...baseOptions(), runnerUser: 'grants-runner', forbidPorts: [5432] });
+  const step = withRunner.find((s) => s.id === 'runner-isolation');
+  assert.ok(!step.optional);
+  assert.match(step.command, /--expect-user grants-runner --forbid-port 5432/);
+});

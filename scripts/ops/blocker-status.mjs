@@ -157,32 +157,66 @@ export function evaluateBlockers({ probes = {}, contexts = requiredContexts(), e
   }
 
   // ---- BL-014 (narrowed): runner isolation.
+  //
+  // The API can never answer this, so the order of decision matters: an evidence file
+  // produced by `runner-isolation-check.cjs` closes it, and absence of one leaves it
+  // OPEN with the exact command. Before this existed, `docs/BLOCKER-RESOLUTION.md`
+  // told the operator to record a file that nothing read — work that could not close
+  // anything.
   const runners = probes.runners;
-  if (offline) {
+  const isolation = evidence('host-runner-isolation.txt');
+  // Presence and validity are separate: a marker that exists but carries no facts must
+  // report *that*, not "no evidence" — otherwise a corrupt artifact looks like an
+  // untouched one and the operator re-does the wrong step.
+  const isolationMarker = isolation && isolation.match(/^RUNNER_ISOLATION_PASS\b(.*)$/m);
+
+  if (isolationMarker) {
+    let facts = null;
+    try {
+      facts = JSON.parse(isolationMarker[1].trim());
+    } catch {
+      facts = null;
+    }
+    if (facts) {
+      results.push({
+        id: 'BL-014',
+        title: 'runner isolation',
+        state: SOLVED,
+        evidence: `recorded for user ${facts.user} (groups: ${facts.groups}); forbidden listeners ${JSON.stringify(facts.forbidden ?? [])} absent from ${JSON.stringify(facts.listeningPorts ?? [])}`,
+        next: null,
+      });
+    } else {
+      results.push({
+        id: 'BL-014',
+        title: 'runner isolation',
+        state: OPEN,
+        evidence: 'docs/evidence/host-runner-isolation.txt has a pass marker but no parseable facts',
+        next: 're-run: node scripts/ops/runner-isolation-check.cjs --expect-user <name> --forbid-port <port>',
+      });
+    }
+  } else if (offline) {
     results.push({
       id: 'BL-014',
-      title: 'runner isolation unverified',
+      title: 'runner isolation',
       state: UNKNOWN,
-      evidence: 'offline mode',
-      next: 're-run without --offline',
-    });
-  } else if (runners?.kind === OK) {
-    // The API lists runners and labels; it does not report whether the runner user can
-    // read the host's keys or reach the LAN. Those are host properties.
-    results.push({
-      id: 'BL-014',
-      title: 'runner isolation unverified',
-      state: OPEN,
-      evidence: `${(runners.body?.runners ?? []).length} runner(s) listed, but isolation (separate identity, no shared keys, LAN reachability) is not an API field`,
-      next: 'host: `id grants-runner`, `ss -tlnp`, and confirm no operator keys are readable — record under docs/evidence/',
+      evidence: 'offline mode and no evidence file',
+      next: 're-run without --offline, or record the host check',
     });
   } else {
+    const apiNote =
+      runners?.kind === OK
+        ? `${(runners.body?.runners ?? []).length} runner(s) listed, but isolation is not an API field`
+        : `runners API unreadable (${runners?.kind ?? 'not probed'})`;
     results.push({
       id: 'BL-014',
-      title: 'runner isolation unverified',
-      state: UNKNOWN,
-      evidence: `runners API unreadable (${runners?.kind ?? 'not probed'}): ${runners?.cause ?? 'no response'}`,
-      next: 'grant the credential Actions:read, or check on the host',
+      title: 'runner isolation',
+      state: OPEN,
+      evidence: `${apiNote}; no docs/evidence/host-runner-isolation.txt`,
+      next:
+        'on the host, as the runner user:\n' +
+        '  node scripts/ops/runner-isolation-check.cjs --expect-user <runner> --forbid-port 5432 \\\n' +
+        '    | tee /opt/salesos-grants/docs/evidence/host-runner-isolation.txt\n' +
+        '  (or run `npm run blockers:close -- --install --execute`, which collects it)',
     });
   }
 

@@ -43,6 +43,24 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **`npm run evidence:runner`** (`scripts/ops/runner-isolation-check.cjs`) — closes `BL-014`
+  for real. The blocker had been "unverified" since 2026-10-29, and the resolution doc
+  told the operator to record `docs/evidence/runner-isolation.txt` — a file **nothing
+  read**, so the work could never close anything. The operator now declares what
+  "isolated" means (`--expect-user`, `--forbid-port`); the tool verifies it and prints
+  `RUNNER_ISOLATION_PASS` with the facts only when the expectations hold, and
+  `npm run blockers` flips `BL-014` to `SOLVED` from that file. Docker-group membership
+  is a **warning**, not a failure: it is root-equivalent, but it is also the documented
+  fix for `BL-019`, and a tool that fails on it would force a choice between two
+  blockers. The listener parser accepts several `ss` dialects, because reporting "no
+  listeners" after a column change would be the most dangerous possible bug in an
+  isolation check.
+- **Staging smoke tested against a real server** (`test/staging-smoke-live.test.mjs`).
+  The previous tests proved the checks reason correctly about *stubbed* responses; only
+  a real instance proves they are aimed at routes that exist. The server runs in a child
+  process — the first attempt kept it in-process and `spawnSync` blocked the event loop,
+  so every check timed out.
+
 - **`npm run blockers:close`** (`scripts/ops/close-blockers-remote.mjs`) — the host
   ceremony as one audited command: preflight → install (opt-in) → a real backup run →
   authentication of the newest **real** archive → restore drill → an induced failure

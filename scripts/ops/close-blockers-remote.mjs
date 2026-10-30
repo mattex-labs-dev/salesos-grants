@@ -46,6 +46,7 @@ export const MARKERS = {
   alert: /ALERT \{"event":"backup_failed"/,
   staging: /^STAGING_SMOKE_PASS/m,
   escrow: /^ESCROW_VERIFY_PASS custodian=(\S+)/m,
+  runnerIsolation: /^RUNNER_ISOLATION_PASS/m,
 };
 
 export function parseArgs(argv) {
@@ -56,6 +57,8 @@ export function parseArgs(argv) {
     stagingUrl: undefined,
     apiKeyEnv: undefined,
     custodians: [],
+    runnerUser: undefined,
+    forbidPorts: [],
     sinkJsonl: undefined,
     install: false,
     execute: false,
@@ -79,6 +82,16 @@ export function parseArgs(argv) {
     else if (arg === '--api-key-env') options.apiKeyEnv = take(arg, ++i);
     else if (arg === '--sink-jsonl') options.sinkJsonl = take(arg, ++i);
     else if (arg === '--custodian') options.custodians.push(take(arg, ++i));
+    else if (arg === '--runner-user') options.runnerUser = take(arg, ++i);
+    else if (arg === '--forbid-port') {
+        const port = Number(take(arg, ++i));
+        if (!Number.isInteger(port) || port < 1 || port > 65535) {
+          const error = new Error(`--forbid-port must be 1-65535, got ${port}`);
+          error.isUsage = true;
+          throw error;
+        }
+        options.forbidPorts.push(port);
+      }
     else if (arg === '--install') options.install = true;
     else if (arg === '--execute') options.execute = true;
     else if (arg === '--json') options.json = true;
@@ -126,6 +139,9 @@ export function parseCustodians(specs) {
  * whatever the operator's interactive shell happens to export.
  */
 export function remoteSteps(options) {
+  // Defaults, because a caller building options by hand (a test, a wrapper script)
+  // should not have to know that an empty port list is expected to be an array.
+  const forbidPorts = options.forbidPorts ?? [];
   const env = `set -a; . ${options.envFile}; set +a;`;
   const cd = `cd ${options.appDir};`;
   return [
@@ -158,6 +174,21 @@ export function remoteSteps(options) {
         `node scripts/ops/verify-remote.cjs --list-nul /tmp/grants-newest.nul --out-dir "$GRANTS_SNAPSHOT_DIR" ` +
         `--key-file "$GRANTS_KEY_FILE" --expect-min-records 1`,
       expect: MARKERS.verify,
+    },
+    {
+      id: 'runner-isolation',
+      title: 'runner isolation (identity, keys, listeners)',
+      // Without a declared runner identity the check cannot judge anything, and
+      // guessing one would defeat the purpose. Skipped, and said so.
+      optional: !options.runnerUser,
+      // Runs over SSH as the deploy user, which IS the host operator; the check is
+      // about the CI runner's identity, so it is told which user to expect rather
+      // than assuming it is running as one. BL-014 stayed open for weeks because
+      // nobody could say what "isolated" meant; this declares it.
+      command:
+        `${cd} node scripts/ops/runner-isolation-check.cjs --expect-user ${options.runnerUser} ` +
+        (forbidPorts.length ? forbidPorts.map((p) => `--forbid-port ${p}`).join(' ') : ''),
+      expect: MARKERS.runnerIsolation,
     },
     {
       id: 'drill',
@@ -213,7 +244,7 @@ export function runCeremony(options, run, { dryRun = false } = {}) {
         id: step.id,
         title: step.title,
         status: step.optional ? 'skipped' : 'planned',
-        detail: step.optional ? 'not requested (--install)' : step.command,
+        detail: step.optional ? step.skippedReason ?? 'not requested (--install)' : step.command,
       });
     }
     const local = localStep(options);
@@ -223,7 +254,12 @@ export function runCeremony(options, run, { dryRun = false } = {}) {
 
   for (const step of remote) {
     if (step.optional) {
-      steps.push({ id: step.id, title: step.title, status: 'skipped', detail: 'not requested (--install)' });
+      steps.push({
+        id: step.id,
+        title: step.title,
+        status: 'skipped',
+        detail: step.skippedReason ?? 'not requested (--install)',
+      });
       continue;
     }
     const result = run(step.command);
@@ -312,6 +348,13 @@ export function writeEvidence({ steps, custodians, outputs, dir = EVIDENCE_DIR }
     put(
       'host-alert-proof.txt',
       ['# Collected by scripts/ops/close-blockers-remote.mjs', '', outputs['induced-failure'] ?? ''].join('\n'),
+    );
+  }
+
+  if (byId['runner-isolation']?.status === 'passed') {
+    put(
+      'host-runner-isolation.txt',
+      ['# Collected by scripts/ops/close-blockers-remote.mjs', '', outputs['runner-isolation'] ?? ''].join('\n'),
     );
   }
 

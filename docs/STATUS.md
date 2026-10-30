@@ -4,6 +4,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 4) — `BL-014` is now closable; the smoke is tested against a real server
+
+| Item | State |
+|---|---|
+| Gap found | `docs/BLOCKER-RESOLUTION.md` told the operator to record `docs/evidence/runner-isolation.txt` for `BL-014`, but **nothing read that file** — work that could never close anything. Same defect as a marker nothing produces, one level up. |
+| **`npm run evidence:runner`** | `scripts/ops/runner-isolation-check.cjs`: the operator declares the expectations (`--expect-user`, `--forbid-port`), the tool verifies not-root / declared identity / no operator keys / no forbidden listener, and emits `RUNNER_ISOLATION_PASS` with the facts. Docker-group membership warns rather than fails — it is root-equivalent *and* the documented `BL-019` fix, so failing would force a choice between two blockers. |
+| Cycle proven | Writing a pass marker flips `BL-014` to `SOLVED`; removing it returns `OPEN` with the producing command. Verified by hand, then reverted — the artifact described this sandbox, not the runner, so keeping it would have been false evidence. |
+| **Smoke against a real server** | `test/staging-smoke-live.test.mjs`: six tests against a real instance in a child process. The stubs proved the reasoning; only a live socket proves the checks target routes that exist. (First attempt kept the server in-process; `spawnSync` blocked the event loop and every check timed out — recorded because it is a trap.) |
+| Result | `BL-014` is now closable by one command that produces evidence the checker reads. `BL-003`, `BL-019`, `BL-020` unchanged and still need a credential or a host. |
+| Verification | 16 new tests (6 live smoke, 7 runner isolation, 3 `BL-014` evidence); suite 531 → **547**; lint green. |
+| Safety | Nothing executed against any host; `runtimeWrites` still `0`. |
+
 ## 2026-10-30 (forts. 3) — the host ceremony is one command; the route is not provisioned here
 
 | Item | State |
