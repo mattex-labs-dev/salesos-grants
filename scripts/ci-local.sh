@@ -270,6 +270,9 @@ for major in ${NODE_MAJORS}; do
 
     # Mirrors ci.yml "Package boundary (npm pack)" (T-065).
     if [ "${result}" = "PASS" ]; then
+      if ! run_step "handoff-pack" node scripts/ops/handoff-pack.mjs --check; then
+        job_failed=1
+      fi
       if ! run_step "package-boundary" node scripts/check-package-boundary.mjs; then
         result="FAIL"
       fi

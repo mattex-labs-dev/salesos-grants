@@ -43,6 +43,16 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **`npm run handoff`** (`scripts/ops/handoff-pack.mjs`) — generates
+  [`docs/RESOLVE-BLOCKERS-GPT.md`](docs/RESOLVE-BLOCKERS-GPT.md), the instructions for
+  whoever has the credential and the host route this environment lacks. It is
+  **generated from the code**: the six required contexts come from `ci.yml` through the
+  merge gate, the evidence files from the blocker checker's contract, and the ceremony
+  steps from the command that actually runs them. `npm run handoff -- --check` fails on
+  drift and now runs in both `ci.yml` and `scripts/ci-local.sh` — an instruction written
+  by hand has the same failure mode as every other document in this repository, and it
+  fails worse because the reader cannot see the discrepancy.
+
 - **`npm run evidence:runner`** (`scripts/ops/runner-isolation-check.cjs`) — closes `BL-014`
   for real. The blocker had been "unverified" since 2026-10-29, and the resolution doc
   told the operator to record `docs/evidence/runner-isolation.txt` — a file **nothing
