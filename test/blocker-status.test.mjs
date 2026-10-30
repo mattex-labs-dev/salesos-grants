@@ -152,8 +152,10 @@ const fullEvidence = {
   'host-restore-drill.txt': 'DRILL_PASS ...\nRESTORE_DRILL_PASS {"companies":3}\n',
   'host-alert-proof.txt': '{"event":"backup_failed","delivered":true}\n',
   'host-staging-smoke.txt': 'STAGING_SMOKE_PASS hel1 synthetic\n',
-  'escrow-custodian-a.txt': 'ESCROW_VERIFY_PASS custodian=alice archive=x\n',
-  'escrow-custodian-b.txt': 'ESCROW_VERIFY_PASS custodian=bob archive=x\n',
+  // The names the writer actually produces: close-blockers-remote.mjs names each file
+  // after the `--custodian name=path` the operator passed.
+  'escrow-alice.txt': 'ESCROW_VERIFY_PASS custodian=alice archive=x\n',
+  'escrow-bob.txt': 'ESCROW_VERIFY_PASS custodian=bob archive=x\n',
 };
 
 const bl020 = (files) =>
@@ -161,13 +163,14 @@ const bl020 = (files) =>
     probes: { protection: fact(PLAN), rulesets: fact(PLAN), image: fact(OK, []) },
     contexts,
     evidence: evidenceFrom(files),
+    listEvidence: () => Object.keys(files),
   }).results.find((r) => r.id === 'BL-020');
 
 test('T-BS-6 BL-020 is SOLVED only with every host artifact and two escrow ceremonies', () => {
   assert.equal(bl020(fullEvidence).state, SOLVED);
 
   const oneCustodian = { ...fullEvidence };
-  delete oneCustodian['escrow-custodian-b.txt'];
+  delete oneCustodian['escrow-bob.txt'];
   assert.equal(bl020(oneCustodian).state, OPEN, 'one custodian is not escrow with two custodians');
 
   const noDrill = { ...fullEvidence };
@@ -183,7 +186,7 @@ test('T-BS-7 a file without its marker is not evidence', () => {
   const hollow = { ...fullEvidence, 'host-restore-drill.txt': 'we ran the drill, it was fine\n' };
   assert.equal(bl020(hollow).state, OPEN);
 
-  const empty = { ...fullEvidence, 'escrow-custodian-a.txt': '' };
+  const empty = { ...fullEvidence, 'escrow-alice.txt': '' };
   assert.equal(bl020(empty).state, OPEN);
 });
 
@@ -193,6 +196,59 @@ test('T-BS-8 the evidence contract names a producing command for every host arti
     assert.match(String(item.marker), /^\/|\//, `${item.file} has no marker pattern`);
   }
   assert.ok(HOST_EVIDENCE.length >= 3, 'the contract lost an artifact');
+});
+
+// T-BS-8b: the escrow filenames are discovered, not fixed. The pack tells the operator
+// to run `--custodian alice=... --custodian bob=...`, and the writer names the files
+// after those names; a hardcoded `custodian-a/b` pair demanded files no command writes.
+test('T-BS-8b any custodian name satisfies the contract as long as two exist', () => {
+  const named = {
+    ...fullEvidence,
+    'escrow-karin.txt': 'ESCROW_VERIFY_PASS custodian=karin archive=y\n',
+    'escrow-oskar.txt': 'ESCROW_VERIFY_PASS custodian=oskar archive=y\n',
+  };
+  delete named['escrow-alice.txt'];
+  delete named['escrow-bob.txt'];
+  const report = bl020(named);
+  assert.equal(report.state, SOLVED, 'discovered names must close the blocker');
+  assert.match(report.evidence, /karin, oskar/, 'the report must name the custodians it accepted');
+});
+
+// T-BS-8c: a file that argues with itself is not a ceremony.
+test('T-BS-8c a filename that disagrees with its own marker is rejected by name', () => {
+  const mismatched = {
+    ...fullEvidence,
+    'escrow-mallory.txt': 'ESCROW_VERIFY_PASS custodian=alice archive=x\n',
+  };
+  delete mismatched['escrow-alice.txt'];
+  const report = bl020(mismatched);
+  assert.equal(report.state, OPEN);
+  assert.match(report.evidence, /escrow-mallory\.txt/, 'the offending file must be named');
+  assert.match(report.evidence, /verifies custodian "alice", but the filename says "mallory"/);
+});
+
+// T-BS-8d: one transcript copied under a second name is still one custodian — the
+// "two custodians" requirement is the whole point of the artifact.
+test('T-BS-8d one transcript copied to two filenames counts once', () => {
+  const copied = {
+    ...fullEvidence,
+    'escrow-alice-copy.txt': 'ESCROW_VERIFY_PASS custodian=alice archive=x\n',
+  };
+  delete copied['escrow-bob.txt'];
+  const report = bl020(copied);
+  assert.equal(report.state, OPEN, 'a copy of alice is not a second custodian');
+  assert.match(report.evidence, /escrow-alice-copy\.txt/);
+});
+
+// T-BS-8e: the directory holds prose (this README) and unrelated artifacts; discovery
+// must ignore them rather than crash or count them.
+test('T-BS-8e unrelated files in the evidence directory are ignored', () => {
+  const noisy = { ...fullEvidence, 'README.md': '| escrow-rest.txt | ESCROW_VERIFY_PASS custodian=red |\n' };
+  assert.equal(bl020(noisy).state, SOLVED);
+  const onlyProse = { 'README.md': noisy['README.md'] };
+  const report = bl020(onlyProse);
+  assert.equal(report.state, OPEN);
+  assert.doesNotMatch(report.evidence, /escrow-rest\.txt/);
 });
 
 // ------------------------------------------------------------- UNKNOWN and CLI ---

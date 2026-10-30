@@ -123,7 +123,10 @@ node scripts/ops/escrow-verify.cjs \
   --out-dir  "$GRANTS_SNAPSHOT_DIR"
 ```
 
-Spara respektive utdata som `docs/evidence/escrow-<namn>.txt`. Ett `ESCROW_VERIFY_PASS`
+Spara respektive utdata som `docs/evidence/escrow-<namn>.txt`. Filnamnet måste
+stämma med namnet inuti filen, så `escrow-alice.txt` måste innehålla
+`custodian=alice` — samma transkript kopierat till ett andra filnamn räknas en gång,
+inte två. Ett `ESCROW_VERIFY_PASS`
 betyder att just den personens nyckelkopia **faktiskt öppnar** ett riktigt arkiv —
 existens är inte escrow.
 
@@ -138,7 +141,7 @@ markör håller blockern öppen.
 | `host-alert-proof.txt` | `/"event":"backup_failed".*"delivered"|"delivered":true/` | remove the key, run grants-backup.service, then paste the journal line and the sink receipt |
 | `host-staging-smoke.txt` | `/STAGING_SMOKE_PASS/` | the HEL1 smoke run against synthetic data |
 | `host-runner-isolation.txt` | `RUNNER_ISOLATION_PASS` + JSON-fakta | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` |
-| `escrow-<namn>.txt` (två stycken) | `ESCROW_VERIFY_PASS custodian=<namn>` | `node scripts/ops/escrow-verify.cjs` |
+| `escrow-<namn>.txt` (två stycken) | `ESCROW_VERIFY_PASS custodian=<namn>`, där `<namn>` är filnamnet | `node scripts/ops/escrow-verify.cjs` |
 
 Filerna får innehålla sökvägar, antal poster, tidsstämplar, digesten, exit-koder och
 larmhändelser. **Aldrig** nyckelmaterial, API-nycklar eller innehållet i en återställd

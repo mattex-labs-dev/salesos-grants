@@ -15,12 +15,14 @@ identical to a completed one. A path that a program checks does not.
 | `host-restore-drill.txt` | a line starting `RESTORE_DRILL_PASS` | `node scripts/ops/restore-drill.cjs` on the host, with the real key |
 | `host-alert-proof.txt` | `{"event":"backup_failed", ... "delivered":true}` | remove the key, start `grants-backup.service`, then record the journal line **and** the sink receipt |
 | `host-staging-smoke.txt` | `STAGING_SMOKE_PASS` | `npm run smoke:staging -- --base-url URL` (nine HTTP checks incl. fail-closed `/v1/*`) |
-| `escrow-custodian-a.txt` | a line starting `ESCROW_VERIFY_PASS custodian=` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` |
+| `escrow-<custodian>.txt` | a line starting `ESCROW_VERIFY_PASS custodian=<custodian>` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` |
 | `host-runner-isolation.txt` | a line starting `RUNNER_ISOLATION_PASS` with JSON facts | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` (closes `BL-014`) |
-| `escrow-custodian-b.txt` | ditto, a **different** custodian | ditto |
+| `escrow-<other-custodian>.txt` | ditto, a **different** custodian | ditto |
 
 Two escrow files are required on purpose: "escrowed with two custodians" is the
-requirement, and one file cannot demonstrate it.
+requirement, and one file cannot demonstrate it. The names are yours to choose — they
+are discovered, not fixed — but each filename must match the custodian inside it, which
+is what makes a copy of one transcript under a second name count once instead of twice.
 
 ## What must never be written here
 

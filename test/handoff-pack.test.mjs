@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildPack, PACK_PATH } from '../scripts/ops/handoff-pack.mjs';
-import { requiredContexts, HOST_EVIDENCE } from '../scripts/ops/blocker-status.mjs';
+import { requiredContexts, HOST_EVIDENCE, ESCROW_FILE } from '../scripts/ops/blocker-status.mjs';
 import { remoteSteps } from '../scripts/ops/close-blockers-remote.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -102,6 +102,23 @@ test('T-HP-7 the pack contains no credential-shaped content', () => {
 
 // T-HP-8: the committed file must be the generated one. Drift here means the reader
 // follows instructions the code no longer agrees with.
+// T-HP-12: the escrow paragraph must state the rule the reader actually enforces.
+// The reader once demanded a fixed `escrow-custodian-a/b` pair that no command in this
+// repository writes, so a complete ceremony still reported BL-020 OPEN. The pack told
+// the operator to use their own custodian names — correct, and ignored by the code.
+// Whatever naming rule the reader applies has to be visible in the instruction.
+test('T-HP-12 the pack states the escrow filename rule the reader enforces', () => {
+  assert.match(pack, /escrow-<namn>\.txt/, 'the escrow artifact name is not stated');
+  assert.match(pack, /custodian=<namn>/, 'the marker the reader matches is not stated');
+  assert.match(
+    pack,
+    /Filnamnet måste\s+stämma med namnet inuti filen/,
+    'the pack must say the filename has to match the custodian inside it',
+  );
+  // And the rule is real: the reader derives the custodian from the filename.
+  assert.equal(ESCROW_FILE.exec('escrow-alice.txt')[1], 'alice');
+});
+
 test('T-HP-8 the committed pack matches the generator (no drift)', () => {
   const run = spawnSync(process.execPath, [SCRIPT, '--check'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(run.status, 0, `${run.stderr}\nrun: npm run handoff`);

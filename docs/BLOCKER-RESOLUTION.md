@@ -210,10 +210,13 @@ skipped, and a skipped instruction is indistinguishable from a completed one.
 | `host-restore-drill.txt` | `node scripts/ops/restore-drill.cjs` on the host with the real key | `RESTORE_DRILL_PASS` |
 | `host-alert-proof.txt` | remove the key, `systemctl start grants-backup.service`, record the journal line and the sink receipt | `"delivered":true` |
 | `host-staging-smoke.txt` | HEL1 smoke against synthetic data | `STAGING_SMOKE_PASS` |
-| `escrow-custodian-a.txt` | `node scripts/ops/escrow-verify.cjs --custodian alice ...` | `ESCROW_VERIFY_PASS` |
-| `escrow-custodian-b.txt` | same, a different custodian | `ESCROW_VERIFY_PASS` |
+| `escrow-<custodian>.txt` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` | `ESCROW_VERIFY_PASS custodian=<name>` |
 
-Two escrow files are required because one file cannot demonstrate "two custodians".
+Two escrow files are required because one file cannot demonstrate "two custodians",
+so the names are discovered rather than fixed: any two custodian names satisfy the
+contract, but the filename must match the name inside the file
+(`escrow-alice.txt` must contain `custodian=alice`). A transcript copied to a second
+filename is reported by name and counts once.
 
 **Sequence:** `sudo deploy/install-host.sh --apply` → one manual
 `systemctl start grants-backup.service` → the drill → the induced failure → both
