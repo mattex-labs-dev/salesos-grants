@@ -56,6 +56,49 @@ function readEvidence(name) {
   }
 }
 
+function readEvidenceList() {
+  try {
+    return fs.readdirSync(EVIDENCE_DIR);
+  } catch {
+    return [];
+  }
+}
+
+/** `escrow-<custodian>.txt`; the captured group is the custodian the filename claims. */
+export const ESCROW_FILE = /^escrow-(.+)\.txt$/;
+export const ESCROW_MARKER = /^ESCROW_VERIFY_PASS custodian=(\S+)/m;
+
+/**
+ * Two escrow ceremonies, discovered rather than named.
+ *
+ * The filenames cannot be a fixed pair (`escrow-custodian-a.txt`,
+ * `escrow-custodian-b.txt`) because the writer that produces them —
+ * `close-blockers-remote.mjs` — names each file after the custodian the operator passed
+ * on the command line. A fixed pair therefore demanded files no command in this
+ * repository writes: the ceremony could succeed in every respect and `BL-020` would stay
+ * OPEN, which is the failure mode this whole contract exists to remove.
+ *
+ * Discovery is not laxer, it is stricter: each file must *agree with itself*, so one
+ * transcript copied to a second filename still counts once and is reported by name.
+ */
+export function escrowCeremonies(evidence, listFiles) {
+  const accepted = [];
+  const rejected = [];
+  const files = (listFiles() ?? []).filter((file) => ESCROW_FILE.test(file)).sort();
+  for (const file of files) {
+    const name = ESCROW_FILE.exec(file)[1];
+    const match = evidence(file)?.match?.(ESCROW_MARKER);
+    if (!match) {
+      rejected.push({ file, reason: 'no ESCROW_VERIFY_PASS line' });
+    } else if (match[1] !== name) {
+      rejected.push({ file, reason: `verifies custodian "${match[1]}", but the filename says "${name}"` });
+    } else {
+      accepted.push({ file, name, line: match[0].trim() });
+    }
+  }
+  return { accepted, rejected };
+}
+
 /**
  * Evidence contract for the host-dependent blockers. Each entry names a file a host
  * operator produces with a command that already exists in this repository, and the
@@ -87,7 +130,13 @@ export const HOST_EVIDENCE = [
  * Probe everything, then decide. `probes` holds the raw API outcomes and is
  * injected by the tests; nothing in `evaluateBlockers` touches the network.
  */
-export function evaluateBlockers({ probes = {}, contexts = requiredContexts(), evidence = readEvidence, offline = false } = {}) {
+export function evaluateBlockers({
+  probes = {},
+  contexts = requiredContexts(),
+  evidence = readEvidence,
+  listEvidence = readEvidenceList,
+  offline = false,
+} = {}) {
   const results = [];
 
   // ---- BL-003: the six contexts must be *required*, not merely green.
@@ -259,25 +308,32 @@ export function evaluateBlockers({ probes = {}, contexts = requiredContexts(), e
     const body = evidence(item.file);
     return !body || !item.marker.test(body);
   });
-  const escrowFiles = ['custodian-a', 'custodian-b'].filter((name) => {
-    const body = evidence(`escrow-${name}.txt`);
-    return body && /^ESCROW_VERIFY_PASS custodian=\S+/m.test(body);
-  });
+  const escrow = escrowCeremonies(evidence, listEvidence);
+  const escrowMissing = Math.max(0, 2 - escrow.accepted.length);
+  const hostSolved = missing.length === 0 && escrowMissing === 0;
+  const rejectedNote = escrow.rejected.length
+    ? `; rejected: ${escrow.rejected.map((r) => `${r.file} (${r.reason})`).join(', ')}`
+    : '';
   results.push({
     id: 'BL-020',
     title: 'operated recovery proof (timers, alert delivery, escrow, staging)',
-    state: missing.length === 0 && escrowFiles.length >= 2 ? SOLVED : OPEN,
-    evidence:
-      missing.length === 0 && escrowFiles.length >= 2
-        ? `drill, alert, staging and two escrow ceremonies recorded under docs/evidence/`
-        : `${missing.length + (2 - escrowFiles.length)} of ${HOST_EVIDENCE.length + 2} required evidence files missing or lacking their marker` +
-          (missing.length ? ` (${missing.map((m) => m.file).join(', ')})` : ''),
-    next:
-      missing.length === 0 && escrowFiles.length >= 2
-        ? null
-        : HOST_EVIDENCE.map((item) => `${item.file} ← ${item.producedBy}`)
-            .concat(['escrow-custodian-a.txt / escrow-custodian-b.txt ← node scripts/ops/escrow-verify.cjs'])
-            .join('\n'),
+    state: hostSolved ? SOLVED : OPEN,
+    evidence: hostSolved
+      ? `drill, alert, staging and two escrow ceremonies (${escrow.accepted
+          .map((e) => e.name)
+          .join(', ')}) recorded under docs/evidence/`
+      : `${missing.length + escrowMissing} of ${HOST_EVIDENCE.length + 2} required evidence files missing or lacking their marker` +
+        (missing.length ? ` (${missing.map((m) => m.file).join(', ')})` : '') +
+        (escrow.accepted.length && !hostSolved ? ` (escrow recorded for ${escrow.accepted.map((e) => e.name).join(', ')})` : '') +
+        rejectedNote,
+    next: hostSolved
+      ? null
+      : HOST_EVIDENCE.map((item) => `${item.file} ← ${item.producedBy}`)
+          .concat([
+            'escrow-<custodian>.txt (two different custodians; the filename must match custodian=<name>) ' +
+              '← node scripts/ops/escrow-verify.cjs',
+          ])
+          .join('\n'),
   });
 
   return { results, solved: results.every((r) => r.state === SOLVED) };

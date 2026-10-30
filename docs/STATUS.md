@@ -4,6 +4,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 6) — the escrow contract demanded files no command writes
+
+| Item | State |
+|---|---|
+| Defect found | `npm run blockers` looked for a fixed `escrow-custodian-a.txt` / `escrow-custodian-b.txt` pair, but the ceremony (`blockers:close`) names each file after `--custodian name=…`, and the handoff pack instructs `alice`/`bob`. A **perfect** host ceremony would have written `escrow-alice.txt` / `escrow-bob.txt`, left `BL-020` OPEN with "2 of 5 required evidence files missing", and invited someone to hand-rename evidence to make the check pass. |
+| Why no test caught it | Each side's test agreed with itself: the writer test asserted `escrow-alice.txt`, the reader fixture was `escrow-custodian-a.txt`. No test spanned the seam, so both were green. |
+| Fix | The reader discovers `escrow-<custodian>.txt` and requires the filename to match the `custodian=` line inside it. Stricter, not looser: one transcript copied to a second filename is named in the report and counts once. `docs/BLOCKER-RESOLUTION.md`, `docs/evidence/README.md` and the generated pack now state the rule. |
+| New tests | `T-CL-9b` (writer output → reader, all four blockers SOLVED), `T-BS-8b..8e` (arbitrary names, self-contradicting file, copy under a second name, unrelated files), `T-HP-12` (the pack states the rule the code enforces). |
+| Verification | Suite 560 → **566**; `npm run handoff -- --check` → `HANDOFF_PASS`; lint clean. |
+| Safety | Documentation and checks only; nothing executed against any host, `runtimeWrites` still `0`, blockers still **0/4**. |
+
 ## 2026-10-30 (forts. 5) — handoff generated from the code, drift-gated in CI
 
 | Item | State |

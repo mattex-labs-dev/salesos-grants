@@ -14,6 +14,8 @@ import {
   writeEvidence,
   MARKERS,
 } from '../scripts/ops/close-blockers-remote.mjs';
+import { evaluateBlockers, requiredContexts, SOLVED } from '../scripts/ops/blocker-status.mjs';
+import { OK, PERMISSION } from '../scripts/ops/github-probe.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../scripts/ops/close-blockers-remote.mjs', import.meta.url));
@@ -209,6 +211,77 @@ test('T-CL-9 a full run writes exactly the four evidence files, and nothing else
     assert.match(drill, MARKERS.drill);
     assert.match(drill, MARKERS.verify, 'the real-archive verification must be in the same artifact');
     assert.equal(fs.statSync(path.join(dir, 'host-alert-proof.txt')).mode & 0o777, 0o600);
+  });
+});
+
+// T-CL-9b: the seam between the two halves. The writer names escrow files after
+// `--custodian`, while the reader once demanded a fixed `escrow-custodian-a/b` pair — so
+// a ceremony that succeeded in every respect still reported BL-020 OPEN, and the missing
+// 2 of 5 artifacts could only be "fixed" by hand-renaming evidence. Each side's own test
+// agreed with itself, which is exactly why neither caught it. This one spans both.
+test('T-CL-9b what the ceremony writes is what the blocker report reads', () => {
+  withEvidenceDir((dir) => {
+    const custodianDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-cust-'));
+    try {
+      fs.writeFileSync(path.join(custodianDir, 'a.txt'), 'ESCROW_VERIFY_PASS custodian=alice archive=x\n');
+      fs.writeFileSync(path.join(custodianDir, 'b.txt'), 'ESCROW_VERIFY_PASS custodian=bob archive=x\n');
+
+      // The shapes the real steps emit, including the marker each step is validated on.
+      const steps = [
+        'archive-verify',
+        'drill',
+        'induced-failure',
+        'runner-isolation',
+        'staging-smoke',
+      ].map((id) => ({ id, title: id, status: 'passed', detail: '' }));
+      const outputs = {
+        'archive-verify': 'VERIFY_REMOTE_PASS {"records":3}\n',
+        drill: 'RESTORE_DRILL_PASS {"companies":3}\n',
+        'induced-failure': 'ALERT {"event":"backup_failed","delivered":true}\n',
+        'runner-isolation':
+          'RUNNER_ISOLATION_PASS {"user":"runner","groups":["runner"],"home":"/home/runner","listeningPorts":[22],"forbidden":[5432,6379]}\n',
+        'staging-smoke': 'STAGING_SMOKE_PASS hel1 synthetic\n',
+      };
+
+      const written = writeEvidence({
+        steps,
+        custodians: [
+          { name: 'alice', file: path.join(custodianDir, 'a.txt') },
+          { name: 'bob', file: path.join(custodianDir, 'b.txt') },
+        ],
+        outputs,
+        dir,
+      });
+      assert.equal(written.length, 6, `expected every artifact, got ${written.join(', ')}`);
+
+      const report = evaluateBlockers({
+        contexts: requiredContexts(),
+        probes: {
+          protection: { kind: OK, body: { required_status_checks: { contexts: requiredContexts() } }, cause: 'x' },
+          rulesets: { kind: OK, body: [], cause: 'x' },
+          runners: { kind: PERMISSION, body: null, cause: 'not probed in this test' },
+          image: { kind: OK, body: [{ conclusion: 'success', databaseId: 7, headSha: 'abcdef1' }], cause: 'x' },
+        },
+        evidence: (name) => {
+          try {
+            return fs.readFileSync(path.join(dir, name), 'utf8');
+          } catch {
+            return null;
+          }
+        },
+        listEvidence: () => fs.readdirSync(dir),
+      });
+
+      const open = report.results.filter((r) => r.state !== SOLVED);
+      assert.deepEqual(
+        open.map((r) => `${r.id}: ${r.evidence}`),
+        [],
+        'a complete ceremony written by the tool must satisfy the report that reads it',
+      );
+      assert.equal(report.solved, true);
+    } finally {
+      fs.rmSync(custodianDir, { recursive: true, force: true });
+    }
   });
 });
 

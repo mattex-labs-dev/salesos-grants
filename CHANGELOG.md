@@ -9,6 +9,20 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **The escrow evidence contract demanded filenames that nothing in the repository
+  writes, so a ceremony that succeeded in every respect would still report `BL-020`
+  OPEN.** `blocker-status.mjs` looked for a fixed `escrow-custodian-a.txt` /
+  `escrow-custodian-b.txt` pair, while `close-blockers-remote.mjs` names each file after
+  the `--custodian name=path` it was given — and `docs/RESOLVE-BLOCKERS-GPT.md` tells the
+  operator to use `alice` and `bob`. Each half had a test that agreed with itself, so
+  neither could see the seam: the writer's test asserted `escrow-alice.txt`, the reader's
+  fixture was named `escrow-custodian-a.txt`. The reader now **discovers**
+  `escrow-<custodian>.txt` and requires the filename to agree with the `custodian=` line
+  inside it, which is stricter rather than looser: a transcript copied under a second
+  name is reported by name and still counts once. `T-CL-9b` runs the writer's real output
+  into the reader — the test that would have caught this — alongside `T-BS-8b..8e` for
+  arbitrary names, self-contradicting files, copies and unrelated files in the directory.
+
 - **`BL-003` was mis-diagnosed, and the record now says so.** It claimed branch
   protection was "not part of this plan". It is not: the classic protection API answers
   `403 Resource not accessible by integration` — a credential lacking Administration,
