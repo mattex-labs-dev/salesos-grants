@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { buildPack, PACK_PATH } from '../scripts/ops/handoff-pack.mjs';
 import { requiredContexts, HOST_EVIDENCE, ESCROW_FILE } from '../scripts/ops/blocker-status.mjs';
-import { remoteSteps } from '../scripts/ops/close-blockers-remote.mjs';
+import { remoteSteps, ceremonyPlan } from '../scripts/ops/close-blockers-remote.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../scripts/ops/handoff-pack.mjs', import.meta.url));
@@ -117,6 +117,50 @@ test('T-HP-12 the pack states the escrow filename rule the reader enforces', () 
   );
   // And the rule is real: the reader derives the custodian from the filename.
   assert.equal(ESCROW_FILE.exec('escrow-alice.txt')[1], 'alice');
+});
+
+// T-HP-13: the table must describe every step the tool runs. It was generated from
+// `remoteSteps`, which is only the SSH half — the staging smoke runs locally and its
+// artifact is still required for BL-020. A step that is executed but undocumented is a
+// step whose missing evidence looks like a mystery at acceptance time.
+test('T-HP-13 the step table covers every step the ceremony runs, remote and local', () => {
+  const plan = ceremonyPlan({
+    appDir: '/opt/salesos-grants',
+    envFile: '/etc/salesos-grants/backup.env',
+    install: true,
+    runnerUser: '<runner-user>',
+    stagingUrl: 'http://127.0.0.1:8080',
+    apiKeyEnv: 'SALESOS_GRANTS_API_KEY',
+  });
+  for (const step of plan) {
+    assert.match(pack, new RegExp('\\| \\d+ \\| `' + step.id + '`'), `row missing for ${step.id}`);
+  }
+  assert.ok(
+    plan.some((step) => step.where === 'local'),
+    'the plan lost its local step — the fixture is no longer exercising the seam',
+  );
+  const local = plan.find((step) => step.where === 'local');
+  assert.match(pack, /MATTEX \(lokalt/, `${local.id} runs locally but the table does not say so`);
+  assert.match(
+    pack,
+    /docs\/evidence\/host-staging-smoke\.txt/,
+    'the pack must name the artifact the local step still has to produce',
+  );
+  assert.ok(plan.length > remoteSteps({ appDir: '/opt/salesos-grants', envFile: '/e', install: true, runnerUser: 'r' }).length);
+});
+
+// T-HP-14: one command does not close three blockers. The ceremony produces the evidence
+// for BL-014 and BL-020; BL-019 closes on a green image.yml run after the docker fix. A
+// pack that says otherwise invites "all four solved" on the strength of one command.
+test('T-HP-14 the pack does not claim the ceremony closes BL-019', () => {
+  assert.doesNotMatch(pack, /Alla tre stängs av samma kommando/);
+  assert.match(pack, /`BL-019` stängs \*\*inte\*\* av den/, 'the exception must be stated');
+  assert.match(pack, /image\.yml/, 'the real closure condition for BL-019 must be named');
+  // And the claim matches the checker: BL-019 reads workflow runs, not host artifacts.
+  assert.ok(
+    HOST_EVIDENCE.every((item) => item.blocker !== 'BL-019'),
+    'BL-019 would be host-closable after all — then this test is wrong, not the pack',
+  );
 });
 
 test('T-HP-8 the committed pack matches the generator (no drift)', () => {

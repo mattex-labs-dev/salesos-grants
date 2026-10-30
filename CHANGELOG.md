@@ -9,6 +9,18 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **The handoff pack described seven of the eight steps the ceremony runs, and claimed
+  one command closes three blockers.** The step table was generated from `remoteSteps`,
+  which is only the SSH half: the staging smoke runs locally and its artifact
+  (`docs/evidence/host-staging-smoke.txt`) is required for `BL-020` all the same, so the
+  last step of the run was absent from the document describing the run. The pack also
+  said `BL-014`, `BL-019` and `BL-020` are "all closed by the same command" — `BL-019`
+  closes on a green `image.yml` run after the docker fix, and nothing in the ceremony can
+  produce that. Both came from the same place: prose stating what the code does instead of
+  being derived from it. `ceremonyPlan()` now returns both halves and the table is built
+  from it, with a `Körs på` column; the `BL-019` exception is stated where the claim was
+  (`T-HP-13`, `T-HP-14`).
+
 - **The escrow evidence contract demanded filenames that nothing in the repository
   writes, so a ceremony that succeeded in every respect would still report `BL-020`
   OPEN.** `blocker-status.mjs` looked for a fixed `escrow-custodian-a.txt` /

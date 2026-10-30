@@ -22,7 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { requiredContexts, HOST_EVIDENCE } from './blocker-status.mjs';
-import { remoteSteps } from './close-blockers-remote.mjs';
+import { ceremonyPlan } from './close-blockers-remote.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -33,13 +33,25 @@ export const PACK_PATH = path.join(ROOT, 'docs/RESOLVE-BLOCKERS-GPT.md');
  * are verbatim because they are handed to a machine. Nothing in it is a placeholder
  * that the reader has to reinterpret — every `<...>` is marked and explained.
  */
-export function buildPack({ contexts = requiredContexts(), evidence = HOST_EVIDENCE, steps = remoteSteps({ appDir: '/opt/salesos-grants', envFile: '/etc/salesos-grants/backup.env', install: true, runnerUser: '<runner-user>' }) } = {}) {
+export function buildPack({
+  contexts = requiredContexts(),
+  evidence = HOST_EVIDENCE,
+  steps = ceremonyPlan({
+    appDir: '/opt/salesos-grants',
+    envFile: '/etc/salesos-grants/backup.env',
+    install: true,
+    runnerUser: '<runner-user>',
+    stagingUrl: 'http://127.0.0.1:8080',
+    apiKeyEnv: 'SALESOS_GRANTS_API_KEY',
+  }),
+} = {}) {
   const contextFlags = contexts.map((name) => `    -F 'required_status_checks.contexts[]=${name}' \\`).join('\n');
   const evidenceRows = evidence
     .map((item) => `| \`${item.file}\` | \`${String(item.marker)}\` | ${item.producedBy} |`)
     .join('\n');
+  const whereLabel = (step) => (step.where === 'local' ? 'MATTEX (lokalt, mot staging-URL)' : 'värden');
   const stepRows = steps
-    .map((step, index) => `| ${index + 1} | \`${step.id}\` | ${step.title} |`)
+    .map((step, index) => `| ${index + 1} | \`${step.id}\` | ${step.title} | ${whereLabel(step)} |`)
     .join('\n');
 
   return `# Instruktion: stäng de fyra kvarvarande blockers
@@ -103,8 +115,10 @@ Ingen kodändring behövs — båda verktygen läser den live-inställningen.
 
 ## Blocker 2–4 — \`BL-014\`, \`BL-019\`, \`BL-020\`: host-ceremonin
 
-Alla tre stängs av samma kommando, i den ordning som är säker. Kör det från en maskin som
-når värden (MATTEX) och som har repo-checkouten på \`/opt/salesos-grants\`:
+Ceremonin producerar evidensen för \`BL-014\` och \`BL-020\`, i den ordning som är säker.
+\`BL-019\` stängs **inte** av den: den kräver att runner-användaren når docker-daemonen
+och att \`image.yml\` därefter går grönt (se avsnittet nedan). Kör från en maskin som når
+värden (MATTEX) och som har repo-checkouten på \`/opt/salesos-grants\`:
 
 \`\`\`bash
 cd /opt/salesos-grants
@@ -125,9 +139,12 @@ Kör först **utan** \`--execute\` för att se planen; ingenting skrivs då.
 
 Stegen, i ordning (genererat från verktyget):
 
-| # | Steg | Vad det bevisar |
-|---|---|---|
+| # | Steg | Beskrivning | Körs på |
+|---|---|---|---|
 ${stepRows}
+
+Det sista steget körs alltså på MATTEX, inte på värden, men det arkiveras som
+\`docs/evidence/host-staging-smoke.txt\` och krävs för \`BL-020\` precis som de andra.
 
 Verktyget stannar vid första fel och skriver evidens **endast** från output det faktiskt
 fångat. Ett misslyckat steg skriver ingenting.

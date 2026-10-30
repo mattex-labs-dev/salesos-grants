@@ -64,8 +64,10 @@ Ingen kodändring behövs — båda verktygen läser den live-inställningen.
 
 ## Blocker 2–4 — `BL-014`, `BL-019`, `BL-020`: host-ceremonin
 
-Alla tre stängs av samma kommando, i den ordning som är säker. Kör det från en maskin som
-når värden (MATTEX) och som har repo-checkouten på `/opt/salesos-grants`:
+Ceremonin producerar evidensen för `BL-014` och `BL-020`, i den ordning som är säker.
+`BL-019` stängs **inte** av den: den kräver att runner-användaren når docker-daemonen
+och att `image.yml` därefter går grönt (se avsnittet nedan). Kör från en maskin som når
+värden (MATTEX) och som har repo-checkouten på `/opt/salesos-grants`:
 
 ```bash
 cd /opt/salesos-grants
@@ -86,15 +88,19 @@ Kör först **utan** `--execute` för att se planen; ingenting skrivs då.
 
 Stegen, i ordning (genererat från verktyget):
 
-| # | Steg | Vad det bevisar |
-|---|---|---|
-| 1 | `preflight` | host preflight (read-only) |
-| 2 | `install` | install units (dry run first, then --apply) |
-| 3 | `backup` | one backup run through the real unit |
-| 4 | `archive-verify` | authenticate the newest REAL archive (not a fixture) |
-| 5 | `runner-isolation` | runner isolation (identity, keys, listeners) |
-| 6 | `drill` | restore drill on this host |
-| 7 | `induced-failure` | induced failure reaches the alert sink |
+| # | Steg | Beskrivning | Körs på |
+|---|---|---|---|
+| 1 | `preflight` | host preflight (read-only) | värden |
+| 2 | `install` | install units (dry run first, then --apply) | värden |
+| 3 | `backup` | one backup run through the real unit | värden |
+| 4 | `archive-verify` | authenticate the newest REAL archive (not a fixture) | värden |
+| 5 | `runner-isolation` | runner isolation (identity, keys, listeners) | värden |
+| 6 | `drill` | restore drill on this host | värden |
+| 7 | `induced-failure` | induced failure reaches the alert sink | värden |
+| 8 | `staging-smoke` | staging HTTP smoke (run locally, against the staging URL) | MATTEX (lokalt, mot staging-URL) |
+
+Det sista steget körs alltså på MATTEX, inte på värden, men det arkiveras som
+`docs/evidence/host-staging-smoke.txt` och krävs för `BL-020` precis som de andra.
 
 Verktyget stannar vid första fel och skriver evidens **endast** från output det faktiskt
 fångat. Ett misslyckat steg skriver ingenting.

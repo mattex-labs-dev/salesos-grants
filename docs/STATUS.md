@@ -4,6 +4,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 7) — the pack described seven of its eight steps
+
+| Item | State |
+|---|---|
+| Defect found | The generated step table came from `remoteSteps()`, which is only the SSH half. The ceremony runs an eighth step — the staging smoke — **locally** on MATTEX, and its artifact `host-staging-smoke.txt` is still required for `BL-020`. So the document describing the run omitted the last thing the run does, and the only evidence that step produces. |
+| Second defect | The pack said `BL-014`, `BL-019` and `BL-020` are "alla tre stängs av samma kommando". `BL-019` closes on a green `image.yml` run after the docker fix; the ceremony cannot produce that. An operator finishing the ceremony could have reported one blocker more closed than the evidence supports. |
+| Fix | `ceremonyPlan()` in `close-blockers-remote.mjs` returns remote **and** local steps in execution order; `buildPack` builds the table from it and adds a `Körs på` column. The `BL-019` exception is stated in the paragraph that made the claim, next to the docker instructions. |
+| New tests | `T-HP-13` (every planned step has a row, the local step is labelled, the smoke artifact is named), `T-HP-14` (no "one command closes three" claim; the `image.yml` condition is stated and agrees with the checker). |
+| Verification | Suite 566 → **568**; `npm run handoff -- --check` → `HANDOFF_PASS`; lint clean. |
+| Safety | Documents and their generator only; nothing executed against any host; `runtimeWrites` still `0`; blockers still **0/4**. |
+
 ## 2026-10-30 (forts. 6) — the escrow contract demanded files no command writes
 
 | Item | State |

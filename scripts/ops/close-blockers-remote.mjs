@@ -227,6 +227,27 @@ function localStep(options) {
 }
 
 /**
+ * Every step the ceremony will run, in order, including the one that is not remote.
+ *
+ * `remoteSteps` is only the SSH part; the staging smoke runs *here*, against
+ * `--staging-url`, and its artifact is required for `BL-020` all the same. Anything that
+ * documents the ceremony from `remoteSteps` alone therefore understates it by a step
+ * whose evidence the acceptance check still demands — which is how a run can look
+ * complete and fail on a file the operator was never told about.
+ */
+export function ceremonyPlan(options) {
+  const steps = remoteSteps(options).map((step) => ({
+    id: step.id,
+    title: step.title,
+    optional: Boolean(step.optional),
+    where: 'host',
+  }));
+  const local = localStep(options);
+  if (local) steps.push({ id: local.id, title: local.title, optional: false, where: 'local' });
+  return steps;
+}
+
+/**
  * Run everything. `run` is injected: (command) => { status, stdout, stderr }.
  * The default runs the command over SSH. Tests pass a fake and assert the script
  * never claims success for a step whose marker is absent.
