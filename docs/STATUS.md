@@ -4,6 +4,20 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 8) — main went red on a test that measured the neighbours
+
+| Item | State |
+|---|---|
+| What happened | The post-merge run for #26 failed in **one** job of six (`node20`, Pacific/Auckland) on code that had just been green on all six in the PR run. `main` has been red since. |
+| Could not read it | The Actions log is served from `productionresultssa10.blob.core.windows.net`, outside this environment's egress; `gh run view --log` and the artifacts both end in `EOF`, and the check annotation carries only "exit code 1". `gh run rerun` is refused, and `workflow_dispatch` is `403` (the Actions:write gap behind BL-019). |
+| How it was found | Reproduced by running six suites concurrently, the way six jobs do: `T-DRILL-3` failed **6/6**, deterministically. |
+| Cause | The test counted `grants-restore-drill-*` in the shared `os.tmpdir()` before and after a drill run. Test *files* run in parallel and several run the drill, so the count included neighbours' in-flight workspaces — `3 !== 1` while the drill had cleaned up correctly. The assertion was right; its scope was wrong. |
+| Fix | The child gets its own `TMPDIR` and the test asserts that directory is empty. Stricter about this run, indifferent to neighbours. Six concurrent suites: 6/6 green. |
+| Guard | `test/test-hygiene.test.mjs`: `T-HYG-1` fails on any test that reads the shared temp root; `T-HYG-2` proves the detector flags the failing shape (and not the isolated one), so the rule cannot rot into a no-op. |
+| Lesson recorded | A flaky assertion over a shared global is worse than no assertion — it teaches people to re-run red builds. Also: a red run whose log cannot be read is a diagnosability gap, not just a failing test. |
+| Verification | Suite 568 → **570**; `ci-local` 6/6 with identical TAP; lint clean. |
+| Safety | Test-only change; nothing executed against any host; `runtimeWrites` still `0`; blockers still **0/4**. |
+
 ## 2026-10-30 (forts. 7) — the pack described seven of its eight steps
 
 | Item | State |
