@@ -14,7 +14,7 @@ identical to a completed one. A path that a program checks does not.
 |---|---|---|
 | `host-restore-drill.txt` | a line starting `RESTORE_DRILL_PASS` | `node scripts/ops/restore-drill.cjs` on the host, with the real key |
 | `host-alert-proof.txt` | `{"event":"backup_failed", ... "delivered":true}` | remove the key, start `grants-backup.service`, then record the journal line **and** the sink receipt |
-| `host-staging-smoke.txt` | `STAGING_SMOKE_PASS` | the HEL1 smoke run against synthetic data |
+| `host-staging-smoke.txt` | `STAGING_SMOKE_PASS` | `npm run smoke:staging -- --base-url URL` (nine HTTP checks incl. fail-closed `/v1/*`) |
 | `escrow-custodian-a.txt` | a line starting `ESCROW_VERIFY_PASS custodian=` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` |
 | `escrow-custodian-b.txt` | ditto, a **different** custodian | ditto |
 
@@ -40,5 +40,11 @@ it is pushed — but the lint is a backstop, not permission.
 npm run blockers          # every open blocker, its evidence, and the next action
 npm run blockers -- --json
 ```
+
+Most of these files are produced automatically by
+`npm run blockers:close -- --host deploy@hel1-01 --install --execute`, which writes a
+file only from output it actually captured and writes nothing for a step that failed.
+The two escrow files are **consumed** from custodian transcripts, not generated: the
+ceremony is the evidence.
 
 The command exits `0` only when every blocker is solved.

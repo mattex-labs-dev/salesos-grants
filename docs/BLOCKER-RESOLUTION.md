@@ -121,6 +121,68 @@ container-touching PR.
 **Verify:** `npm run blockers -- --only BL-019` → `SOLVED` once a successful run
 exists, and `release:readiness` flips **R4**.
 
+## One command, where the route exists
+
+From a machine that can reach the host (MATTEX — that is where the runbook's
+`grants-hel1-offhost-backup.timer` already lives), the whole ceremony is:
+
+```bash
+npm run blockers:close -- \
+  --host deploy@hel1-01 \
+  --staging-url http://127.0.0.1:8080 \
+  --api-key-env SALESOS_GRANTS_API_KEY \
+  --custodian alice=/secure/escrow/alice.txt \
+  --custodian bob=/secure/escrow/bob.txt \
+  --install --execute
+```
+
+Dry run is the default: without `--execute` it prints the exact commands and writes
+nothing. With `--execute` it runs, in this order, and **stops at the first failure**:
+
+| Step | What it proves |
+|---|---|
+| `preflight` | the host is configured before anything is enabled |
+| `install` | units installed (`--install`; still not enabled until the rest passes) |
+| `backup` | one real run through `grants-backup.service` |
+| `archive-verify` | the newest **real** archive authenticates and holds records — `verify-remote`, not a fixture |
+| `drill` | `restore-drill.cjs` on that host |
+| `induced-failure` | a backup with an **absent** key produces `backup_failed` on the real sink |
+| `staging-smoke` | nine HTTP checks against staging, including *fail-closed* `/v1/*` |
+
+Three deliberate design choices:
+
+1. **The induced failure never touches the real key.** It points `--key-file` at
+   `/nonexistent/...`. Deleting the real key to prove alerting works would trade a
+   recovery capability for a test result.
+2. **A zero exit without its marker is a failure.** "The command ran" must not become
+   "the drill passed" — `T-CL-7` pins that.
+3. **Evidence is written only from output the run actually captured.** There is no code
+   path in the tool that writes a placeholder, and a failed step writes nothing
+   (`T-CL-10`). Escrow is *consumed*, not automated: the ceremony is the point, so the
+   tool reads each custodian's transcript and refuses one that names a different person
+   (`T-CL-11`) or reuses a single transcript for two custodians (`T-CL-12`).
+
+`npm run smoke:staging -- --base-url URL` runs the smoke alone and is the producer of
+the `STAGING_SMOKE_PASS` marker — which, until now, the evidence contract required but
+nothing could generate.
+
+### Why this is not done yet
+
+The tooling is finished and tested; the **route is not provisioned to this sandbox**.
+Verified from here:
+
+```text
+$ ls ~/.ssh                      → does not exist (no key, no agent, no mounted secret)
+$ getent hosts hel1-01           → no resolution  (general DNS works; github.com resolves)
+$ getent hosts hel1-01.mattex    → no resolution
+```
+
+`ssh` is installed and outbound TCP is reachable, so the missing pieces are exactly two:
+a resolvable address (Tailscale auth, or a public IP/port) and a private key present in
+the environment. Neither is something to paste into a chat message — provision them to
+the sandbox and the command above closes `BL-019`, `BL-020` and most of `BL-014` in one
+run.
+
 ## BL-020 — operated recovery proof
 
 The code and installation artifacts are complete and tested; what is missing is a

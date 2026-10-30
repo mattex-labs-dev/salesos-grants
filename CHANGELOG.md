@@ -43,6 +43,21 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **`npm run blockers:close`** (`scripts/ops/close-blockers-remote.mjs`) — the host
+  ceremony as one audited command: preflight → install (opt-in) → a real backup run →
+  authentication of the newest **real** archive → restore drill → an induced failure
+  that must reach the real sink → staging smoke. Dry run by default, stops at the first
+  failure, and writes an evidence file **only** from output it captured — a failed step
+  writes nothing. The induced failure points at an absent key path rather than deleting
+  the real key, and escrow transcripts are consumed with the custodian's name checked
+  (`T-CL-11`) and refused if one file is offered for two custodians (`T-CL-12`).
+- **`npm run smoke:staging`** (`scripts/ops/staging-smoke.mjs`) — nine checks against a
+  running instance (liveness, readiness, aggregate health, authenticated `/v1/contract`,
+  fail-closed `/v1/*` with no key and a wrong key, security headers, non-wildcard CORS,
+  a well-formed 404). It is the producer of the `STAGING_SMOKE_PASS` marker that the
+  evidence contract required but nothing could generate. Verified against a real local
+  server, not only a stub.
+
 - **`npm run blockers`** (`scripts/ops/blocker-status.mjs` + `scripts/ops/github-probe.mjs`)
   — every open `BLOCKERS.md` entry is now evaluated against live evidence instead of
   re-asserted. Three states: `SOLVED` / `OPEN` (with the exact closing action) /

@@ -4,6 +4,18 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 3) — the host ceremony is one command; the route is not provisioned here
+
+| Item | State |
+|---|---|
+| Access checked | `ssh` is installed and outbound TCP works, but there is **no key material** (no `~/.ssh`, no agent, no mounted secret) and `hel1-01` / `hel1-01.mattex` do not resolve, while general DNS works. So `deploy@hel1-01` is not reachable from this sandbox: two things are missing, an address and a key. Neither belongs in a chat message. |
+| **`npm run blockers:close`** | The whole host ceremony as one audited command — preflight → install (opt-in) → real backup run → authentication of the newest **real** archive → restore drill → induced failure → staging smoke. Dry run default, stops at the first failure, writes evidence only from captured output. |
+| Safety decisions | The induced failure uses an **absent** key path instead of deleting the real key: a recovery capability is not worth a test result. A zero exit without its marker counts as failure, so "the command ran" cannot become "the drill passed". Escrow is consumed from transcripts with the custodian's name checked, and one transcript cannot satisfy two custodians. |
+| **`npm run smoke:staging`** | The missing producer of `STAGING_SMOKE_PASS`. Nine HTTP checks incl. fail-closed `/v1/*`; verified against a real local server, not only a stub. |
+| Result | Same four blockers, all still open — but closable by one command the moment a route and key exist. |
+| Verification | 15 new tests (`T-CL-1..13`, `T-SMOKE-1..2`); suite 516 → **531**; coverage 92.34/81.58/92.10 and lint green. |
+| Safety | Nothing executed against any host; no credentials requested or stored; `runtimeWrites` still `0`. |
+
 ## 2026-10-30 (forts. 2) — blockers re-checked; one diagnosis was wrong
 
 | Item | State |
