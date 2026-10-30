@@ -74,3 +74,9 @@ jobs:
       # web/, docs/, test/ or src/ is a packaging defect that no other step catches.
       - name: Package boundary (npm pack)
         run: node scripts/check-package-boundary.mjs
+
+      # The handoff instruction is generated from ci.yml, the evidence contract and the
+      # ceremony. If any of those change without the document being regenerated, the
+      # next agent follows instructions the code no longer agrees with.
+      - name: Handoff pack is current
+        run: node scripts/ops/handoff-pack.mjs --check

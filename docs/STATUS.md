@@ -4,6 +4,17 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 5) — handoff generated from the code, drift-gated in CI
+
+| Item | State |
+|---|---|
+| Request | close every blocker, or write the instructions for an agent that can. Re-verified first: still no key (`~/.ssh` absent), no DNS for `hel1-01`, and `/branches/main/protection` still `403 Resource not accessible by integration`. None of the four is reachable here. |
+| **`npm run handoff`** | Generates `docs/RESOLVE-BLOCKERS-GPT.md`: the exact `PUT /protection` call with all six contexts and `enforce_admins=true`, the host ceremony, the evidence contract, the acceptance test and the non-negotiables (never paste a key, never `--enable` before a manual run, never raise `runtimeWrites`). |
+| Why generated | A hand-written instruction for another agent has the same defect as every other document here — and a worse one, because the reader cannot see that it disagrees with the code. The contexts, evidence files and step order are pulled from `ci.yml`, the evidence contract and the ceremony itself. |
+| Drift gate | `npm run handoff -- --check` fails when the file and the code disagree, and now runs in **both** `ci.yml` and `scripts/ci-local.sh`, so the CI-parity test covers it too. Eleven tests assert the linkage in both directions. |
+| Verification | Suite 547 → **558**; `ci-local` 6/6 with 558 tests and identical TAP; lint clean. |
+| Safety | Nothing executed against any host or setting; `runtimeWrites` still `0`. |
+
 ## 2026-10-30 (forts. 4) — `BL-014` is now closable; the smoke is tested against a real server
 
 | Item | State |
