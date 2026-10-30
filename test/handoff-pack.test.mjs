@@ -68,6 +68,23 @@ test('T-HP-5 the acceptance section names the checker and the expected verdict',
   assert.ok(pack.includes('npm run release:readiness'));
 });
 
+// T-HP-6b: the operator runs on another machine, so the pack must say how the evidence
+// reaches main — otherwise a successful ceremony leaves BL-020 open because the checker
+// reads the checkout it runs from.
+test('T-HP-6b the pack closes the loop: evidence must be committed through the gate', () => {
+  assert.match(pack, /git add docs\/evidence/);
+  assert.match(pack, /npm run gate -- --pr/, 'the handoff must merge through the gate, not by pushing main');
+  assert.match(pack, /git push origin main/, 'the pack must warn against pushing main directly');
+  assert.match(pack, /hooks:install/);
+});
+
+// T-HP-6c: a reader who hits a failure needs to know which failure means what.
+test('T-HP-6c common failures are mapped to their meaning', () => {
+  for (const marker of ['HOST_PREFLIGHT_FAIL', 'RUNNER_ISOLATION_FAIL', 'BACKUP_FAIL', 'P-15']) {
+    assert.ok(pack.includes(marker), `missing failure guidance: ${marker}`);
+  }
+});
+
 // T-HP-6: the safety rules that this whole cycle has enforced must be in the handoff.
 test('T-HP-6 the non-negotiables are stated, including not pasting secrets', () => {
   assert.match(pack, /Klistra aldrig in nycklar/);
