@@ -9,6 +9,19 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **A test measured the shared temp root, so it failed whenever a neighbour was running —
+  one job of six on `main` went red on code that was green everywhere else.**
+  `T-DRILL-3` asserted that the restore drill leaves no workspace behind by counting
+  `grants-restore-drill-*` in `os.tmpdir()` before and after the run. `node --test` runs
+  test *files* in parallel and several files run the drill, so the count measured other
+  files' in-flight workspaces and failed with `3 !== 1` while the drill had cleaned up
+  correctly. The assertion was right and its scope was wrong: the child now gets its own
+  `TMPDIR` and the test reads that directory (`deepEqual(left, [])`), which is stricter
+  about this run and indifferent to its neighbours. Reproduced first by running six suites
+  concurrently — it failed 6/6 — then 6/6 green after the change. `T-HYG-1` now fails the
+  build on any test that reads the shared temp root, and `T-HYG-2` proves the detector is
+  not vacuous.
+
 - **The handoff pack described seven of the eight steps the ceremony runs, and claimed
   one command closes three blockers.** The step table was generated from `remoteSteps`,
   which is only the SSH half: the staging smoke runs locally and its artifact

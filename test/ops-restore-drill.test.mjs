@@ -62,11 +62,21 @@ test('T-DRILL-2: full drill passes every stage for populated state', () => {
 });
 
 test('T-DRILL-3: the drill leaves no workspace behind on success and needs no network', () => {
-  const before = fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('grants-restore-drill-')).length;
-  const result = spawnSync(process.execPath, [drill], { encoding: 'utf8' });
-  assert.equal(result.status, 0, result.stderr);
-  const after = fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith('grants-restore-drill-')).length;
-  assert.equal(after, before, 'temporary workspace removed');
+  // The drill creates its workspace in os.tmpdir(), and sibling test files run the drill
+  // too — node --test runs files in parallel. Counting `grants-restore-drill-*` in the
+  // shared /tmp therefore measured the neighbours as much as this run: it failed with
+  // `3 !== 1` under load (and once on main, in one job out of six) while the drill had in
+  // fact cleaned up after itself. The assertion is about THIS run's workspace, so give the
+  // child its own TMPDIR rather than relaxing the check.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'drill-tmp-'));
+  try {
+    const result = spawnSync(process.execPath, [drill], { encoding: 'utf8', env: { ...process.env, TMPDIR: tmp } });
+    assert.equal(result.status, 0, result.stderr);
+    const left = fs.readdirSync(tmp).filter((name) => name.startsWith('grants-restore-drill-'));
+    assert.deepEqual(left, [], 'temporary workspace removed');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });
 
 test('T-DRILL-4: an explicit work directory is refused when it already exists', () => {
