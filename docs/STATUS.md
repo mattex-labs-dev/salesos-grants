@@ -4,6 +4,19 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-10-30 (forts. 2) — blockers re-checked; one diagnosis was wrong
+
+| Item | State |
+|---|---|
+| Attempted | Solvability of the four open blockers was tested rather than assumed: branch protection, rulesets, runners, actions dispatch and the image run history were each probed live. |
+| **`BL-003` corrected** | It claimed branch protection was "not part of this plan". The responses differ: classic protection → `403 Resource not accessible by integration` (**credential lacks Administration — a repo admin can fix this today, no purchase**); `/rulesets` → `403 Upgrade to GitHub Pro` (that one *is* the plan). The row taught the wrong fix for weeks because the 403 was never read. |
+| **`BL-019` re-probe refused** | `gh workflow run image.yml` → `403 Resource not accessible by integration` (no `Actions: write`). The daemon state cannot be re-tested from an agent environment at all, so the blocker is host-or-UI only. Recorded in the row. |
+| **`BL-020` made checkable** | Five artifacts under `docs/evidence/` with required markers; `npm run blockers` will not report it solved without them. |
+| **`npm run blockers`** | `scripts/ops/blocker-status.mjs`; `SOLVED` / `OPEN` (+ exact next action) / `UNKNOWN` (never a pass); exit 0 only when all solved. `scripts/ops/github-probe.mjs` classifies API failures once, so a 403 can no longer be read as "blocked" without saying which kind. |
+| Result | **0 of 4 solved**, and that is the verified answer: none of them is reachable from this environment. What changed is that each now has a verified cause, one command to close it, and a check that flips by itself. |
+| Verification | 16 new tests (`T-BP-1..4`, `T-BS-1..12`); suite 500 → **516**; coverage and lint green. |
+| Safety | Read-only probing. No settings changed, nothing dispatched, `runtimeWrites` still `0`. |
+
 ## 2026-10-30 (forts.) — release readiness is evaluated, not asserted
 
 | Item | State |

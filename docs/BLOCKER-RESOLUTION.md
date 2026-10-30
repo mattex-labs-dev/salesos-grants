@@ -1,0 +1,161 @@
+# Solving the remaining blockers
+
+> **Status:** 2026-10-30. Four blockers are open: `BL-003`, `BL-014` (narrowed),
+> `BL-019`, `BL-020`. This file records what was attempted, the exact error each
+> attempt produced, and the precise action that closes each one. Run
+> `npm run blockers` to re-evaluate at any time — it reads the same evidence this
+> file describes.
+
+## The first finding: `BL-003` was mis-diagnosed, and the fix is cheaper than recorded
+
+`BL-003` said branch protection "is not part of this plan". That was inferred from a
+403 without reading the message. There are two endpoints, and they fail differently:
+
+```text
+$ gh api repos/{owner}/{repo}/branches/main/protection
+{"message":"Resource not accessible by integration", ... "status":"403"}
+
+$ gh api repos/{owner}/{repo}/rulesets
+{"message":"Upgrade to GitHub Pro or make this repository public to enable this feature.",
+ "documentation_url":"https://docs.github.com/rest/repos/rules#get-all-repository-rulesets",
+ "status":"403"}
+```
+
+Same status code, opposite remedies:
+
+| Endpoint | Meaning | Who can fix it |
+|---|---|---|
+| *classic* `branches/main/protection` | the **credential** lacks the Administration permission | a repository admin, today, with no purchase |
+| *rulesets* | a **plan** limit on private repositories | purchase, or make the repository public |
+
+So `BL-003` is not waiting on a subscription. It is waiting on a credential with
+`Administration: write` — which is why the row has said "OPEN" for weeks without
+anyone being able to act on it: the stated cause pointed at a purchase nobody was
+going to make.
+
+**Correction to the record:** the local merge gate (`BL-003` mitigation) remains the
+compensating control either way, but its justification changes. It is not "the plan
+will not allow it"; it is "the automation credential is deliberately read-only for
+repository administration, which is correct, so the check lives at the point of
+merge instead of at the server."
+
+## BL-003 — required checks on `main`
+
+**Action (a repo admin, with an admin-capable token):**
+
+```bash
+gh api -X PUT repos/{owner}/{repo}/branches/main/protection \
+    -F required_status_checks.strict=true \
+    -F 'required_status_checks.contexts[]=build-test (20, UTC)' \
+    -F 'required_status_checks.contexts[]=build-test (20, Europe/Stockholm)' \
+    -F 'required_status_checks.contexts[]=build-test (20, Pacific/Auckland)' \
+    -F 'required_status_checks.contexts[]=build-test (22, UTC)' \
+    -F 'required_status_checks.contexts[]=build-test (22, Europe/Stockholm)' \
+    -F 'required_status_checks.contexts[]=build-test (22, Pacific/Auckland)' \
+    -F enforce_admins=true \
+    -F required_pull_request_reviews.required_approving_review_count=0 \
+    -F restrictions=
+```
+
+`enforce_admins=true` matters: without it the protection is advisory for admins, and
+the incident this blocker exists for (PR #11 merged 91 s after red CI) was an admin
+action.
+
+**Verify:** `npm run blockers -- --only BL-003` → `SOLVED`, and
+`npm run release:readiness` flips **R3** to `VERIFIED`. No code change is needed;
+both tools already read the live setting.
+
+## BL-014 — runner isolation unverified (narrowed)
+
+The availability half is satisfied (six-job runs on `grants-zbook-isolated-02`). What
+is unverified is whether that runner is actually isolated: separate identity, no
+operator keys readable from the job user, and no route into the developer LAN.
+
+The API cannot answer this — `gh api .../actions/runners` returns
+`Resource not accessible by integration`, and even with access it reports labels and
+status, not filesystem reachability.
+
+**Action (on the host, as the runner user):**
+
+```bash
+id                       # expect the dedicated runner account, not the operator's
+ss -tlnp                 # expect no listener the runner has no business exposing
+ls -l ~/.ssh 2>/dev/null # expect nothing, or only a deploy key for this repo
+docker ps                # expect EACCES until BL-019 is fixed, not a working docker
+```
+
+Record the output as `docs/evidence/runner-isolation.txt`. Note this file is not yet
+part of the machine-checked contract (`npm run blockers` reports `BL-014` from the
+API); the contract currently covers `BL-020` only, deliberately — the four checks
+above are judgement calls, and a regex that pins them would be false precision.
+
+## BL-019 — docker daemon unreachable for the runner user
+
+Evidence: `image.yml` run `40859652175` failed in preflight with *"docker CLI present
+but the daemon is unreachable for this runner user"*. There is still exactly one
+`image.yml` run in the repository, and it is a failure.
+
+Attempted from here and **refused**:
+
+```text
+$ gh workflow run image.yml --ref main
+could not create workflow dispatch event: HTTP 403: Resource not accessible by integration
+```
+
+So this environment cannot even re-probe the daemon: the credential has no
+`Actions: write`. Nothing about the blocker is a code defect.
+
+**Action (operator, on ZBOOK):**
+
+```bash
+sudo usermod -aG docker <runner-user>   # or, preferred: rootless docker / podman
+# re-login the runner service so group membership takes effect
+sudo systemctl restart actions.runner.*.service
+```
+
+Then dispatch `Image` from the Actions UI and **re-enable the commented `push` and
+`pull_request` triggers** at the bottom of `.github/workflows/image.yml` — they are
+commented out precisely so a host problem cannot masquerade as a red check on every
+container-touching PR.
+
+**Verify:** `npm run blockers -- --only BL-019` → `SOLVED` once a successful run
+exists, and `release:readiness` flips **R4**.
+
+## BL-020 — operated recovery proof
+
+The code and installation artifacts are complete and tested; what is missing is a
+host producing evidence. `npm run blockers` now checks for five files under
+[`docs/evidence/`](evidence/README.md) and will not close this blocker without all of
+them. That is deliberate: "attach the transcript" is an instruction that gets
+skipped, and a skipped instruction is indistinguishable from a completed one.
+
+| Artifact | Command / procedure | Marker |
+|---|---|---|
+| `host-restore-drill.txt` | `node scripts/ops/restore-drill.cjs` on the host with the real key | `RESTORE_DRILL_PASS` |
+| `host-alert-proof.txt` | remove the key, `systemctl start grants-backup.service`, record the journal line and the sink receipt | `"delivered":true` |
+| `host-staging-smoke.txt` | HEL1 smoke against synthetic data | `STAGING_SMOKE_PASS` |
+| `escrow-custodian-a.txt` | `node scripts/ops/escrow-verify.cjs --custodian alice ...` | `ESCROW_VERIFY_PASS` |
+| `escrow-custodian-b.txt` | same, a different custodian | `ESCROW_VERIFY_PASS` |
+
+Two escrow files are required because one file cannot demonstrate "two custodians".
+
+**Sequence:** `sudo deploy/install-host.sh --apply` → one manual
+`systemctl start grants-backup.service` → the drill → the induced failure → both
+escrow ceremonies → `docs/evidence/` populated → `sudo deploy/install-host.sh --apply
+--enable`.
+
+`runtimeWrites` stays `0` until these exist. That ordering is the safety rule this
+repository has held all cycle and it does not change because the remaining work is
+tedious.
+
+## What is *not* claimed
+
+None of these four was closed in this round, and none can be from a sandbox with a
+read-only-administration credential and no host. What changed is that each one now
+has:
+
+1. a **verified cause** rather than a remembered one (`BL-003` was wrong),
+2. a **single command** that closes it, and
+3. a **check** that flips to `SOLVED` on its own once the evidence exists.
+
+A blocker nobody can re-check is a rumour with a table cell. These are checkable now.

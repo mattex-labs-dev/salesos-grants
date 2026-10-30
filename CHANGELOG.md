@@ -9,6 +9,15 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **`BL-003` was mis-diagnosed, and the record now says so.** It claimed branch
+  protection was "not part of this plan". It is not: the classic protection API answers
+  `403 Resource not accessible by integration` — a credential lacking Administration,
+  which a repository admin can fix today — while only `/rulesets` answers
+  `403 Upgrade to GitHub Pro` (that one is the plan). Two 403s with opposite remedies, and
+  the difference had never been read off the response. The compensating local gate is
+  unchanged; its justification is corrected, and `npm run release:readiness` flips **R3**
+  to `VERIFIED` the moment the setting exists, with no code change.
+
 - **`ReadWritePaths=${GRANTS_SNAPSHOT_DIR}` was ignored by systemd, so the backup
   would have failed with `EROFS` on a correctly hardened host.** Variables are expanded
   in `ExecStart` but not in path directives; the unit logs `path is not absolute,
@@ -33,6 +42,16 @@ version is an honest statement that recovery and deployment gates are still open
   `${VAR:` form reappears.
 
 ### Added
+
+- **`npm run blockers`** (`scripts/ops/blocker-status.mjs` + `scripts/ops/github-probe.mjs`)
+  — every open `BLOCKERS.md` entry is now evaluated against live evidence instead of
+  re-asserted. Three states: `SOLVED` / `OPEN` (with the exact closing action) /
+  `UNKNOWN` (this environment cannot see the evidence, which is never a pass). Exit
+  code 0 only when all are solved.
+- **A documented evidence contract for the host half** (`docs/evidence/`): five files
+  with required markers, which `npm run blockers` reads before it will close `BL-020`.
+  "Attach the transcript" is an instruction that gets skipped; a path a program checks
+  is not.
 
 - **`scripts/ops/release-readiness.mjs`** (`npm run release:readiness`) — the R1–R10 gate
   table in `docs/RELEASE-PROCESS.md` is no longer maintained by hand. Each gate is
