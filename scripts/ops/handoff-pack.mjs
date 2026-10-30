@@ -176,6 +176,46 @@ larmhändelser. **Aldrig** nyckelmaterial, API-nycklar eller innehållet i en å
 snapshot utöver antal poster. \`npm run lint\` skannar alla spårade filer och failar på
 nyckelformat.
 
+## Sista steget — få in evidensen i repot
+
+\`npm run blockers\` läser \`docs/evidence/\` **i den checkout den körs från**. Evidensen
+räknas alltså inte förrän den ligger på \`main\`. Kör därför detta efter ceremonin:
+
+\`\`\`bash
+cd /opt/salesos-grants
+git switch -c arena/evidence-$(date +%Y%m%d)
+git add docs/evidence
+npm run lint            # failar på nyckelformat i evidensen — det är meningen
+git commit -m "chore(evidence): host closure artifacts"
+git push origin HEAD
+gh pr create --base main --fill
+npm run gate -- --pr <nummer> --merge
+\`\`\`
+
+Använd **inte** \`git push origin main\`: pre-push-hooken vägrar, och det är korrekt —
+\`main\` nås via grindad merge. Om hooken inte är installerad i den checkouten:
+
+\`\`\`bash
+npm run hooks:install
+\`\`\`
+
+## Om ett steg failar
+
+Klistra in **det ordagranna felet** — inte en sammanfattning. En 403:a vars orsak
+missförstods höll \`BL-003\` felaktigt som "planbegränsning" i veckor. Verktyget stannar vid
+första fel och skriver ingen evidens för det steget; det är avsiktligt, så en delvis
+körning inte kan se ut som en lyckad.
+
+Vanliga fel och vad de betyder:
+
+| Fel | Betyder |
+|---|---|
+| \`HOST_PREFLIGHT_FAIL … P-05\` | nyckeln har fel mode, fel längd eller är en platshållare |
+| \`HOST_PREFLIGHT_FAIL … P-10\` | \`$GRANTS_ALERT_COMMAND\` finns inte eller är inte körbar |
+| \`HOST_PREFLIGHT_FAIL … P-15\` | snapshot-katalogen är inte skrivbar i sandlådan (drop-in saknas) |
+| \`RUNNER_ISOLATION_FAIL\` | fel användare, root, operator-nycklar i hemmet, eller en förbjuden port lyssnar |
+| \`BACKUP_FAIL\` | körningen producerade inget arkiv — raden efter namnger orsaken |
+
 ## Acceptance — kör detta och klistra in resultatet
 
 \`\`\`bash
