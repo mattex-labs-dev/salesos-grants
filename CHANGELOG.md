@@ -34,6 +34,16 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Added
 
+- **`scripts/ops/release-readiness.mjs`** (`npm run release:readiness`) — the R1–R10 gate
+  table in `docs/RELEASE-PROCESS.md` is no longer maintained by hand. Each gate is
+  evaluated against its artifact and reports `VERIFIED` / `UNVERIFIED` / `BLOCKED`, with
+  exit 1 meaning NO-GO. `BLOCKED` (cannot see the artifact) is never folded into
+  `UNVERIFIED` (checked and not met) and is never a pass; an evaluator that throws is
+  `BLOCKED` as well. R2 reuses the merge gate's check-run logic instead of re-implementing
+  it, R10 refuses a premature `1.0.0` or a tag that outruns the gates, and the six
+  host-dependent gates stay blocked with their reason attached rather than being described
+  as done. Current result on `main`: `RELEASE_NO_GO — 2 verified, 2 unverified, 6 blocked`.
+
 - **The installation layer for the backup jobs** — the part `BL-020` recorded as
   missing while the scripts were already finished. `deploy/systemd/` now carries the
   three timer/service pairs, the `OnFailure` handler and `backup.env.example`;

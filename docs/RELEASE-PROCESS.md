@@ -28,10 +28,47 @@ evidence is open, regardless of how the product feels.
 | R9 | Rollback rehearsed | previous digest redeployed + health verified | host |
 | R10 | Changelog + SemVer tag + version agreement | `CHANGELOG.md`, tag, `package.json` | this repo |
 
-**Current status (2026-10-29):** R1, R2, R5, R10-in-preparation met for the branch under
-`arena/445c46b3-salesos-grants`; R3, R4, R6, R7, R8, R9 open. Therefore **no release is
-approvable**, and `1.0.0` must not be tagged. This is the intended behaviour of the gates,
-not a defect in them.
+### The table above is executable
+
+A status line that says "R1, R2, R5 met" is a claim, and this project's recurring defect is
+claims that outlive their evidence. So the gate table is now evaluated rather than asserted:
+
+```bash
+npm run release:readiness                 # current HEAD, live CI check-runs
+npm run release:readiness -- --with-drill # also run the restore drill
+npm run release:readiness -- --with-verify --with-drill   # everything local, plus verify
+```
+
+`scripts/ops/release-readiness.mjs` reads each gate's artifact and prints one of three
+verdicts. Exit code `0` means every gate is met; `1` means **NO-GO**; `2` is a usage error.
+
+| Verdict | Meaning |
+|---|---|
+| `VERIFIED` | the artifact exists and the script read it |
+| `UNVERIFIED` | the artifact should exist and does not (or is red, partial, or premature) |
+| `BLOCKED` | this environment cannot see the artifact — host access, plan limits |
+
+`BLOCKED` is never counted as a pass, and never silently merged into `UNVERIFIED`: "we could
+not check" and "we checked and it failed" are different facts, and collapsing them is how a
+report starts lying. An evaluator that throws is `BLOCKED` too (`T-RR-10`).
+
+Last run at the time of writing, on `main`:
+
+```text
+$ npm run release:readiness
+RELEASE_NO_GO — 2 verified, 2 unverified, 6 blocked of 10
+
+$ npm run release:readiness -- --with-drill
+VERIFIED   R5  populated restore drill passed
+RELEASE_NO_GO — 3 verified, 1 unverified, 6 blocked of 10
+```
+
+R2, R5 and R10 verified (R5 only when the drill is actually run); R1 needs `--with-verify`;
+R3, R4, R6, R7, R8, R9 blocked on branch protection (plan), the image build (`BL-019`), and
+the host (`BL-020`).
+
+**Therefore no release is approvable, and `1.0.0` must not be tagged.** That is the intended
+behaviour of the gates, not a defect in them.
 
 ## 2. Version policy
 
