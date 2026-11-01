@@ -13,7 +13,8 @@ a=p.parse_args()
 repo=pathlib.Path(a.repo).resolve()
 result=subprocess.run(['git','-C',str(repo),'diff','--name-only',a.base,'HEAD'],text=True,capture_output=True)
 if result.returncode:
- print('ERROR: diff failed:', result.stderr.strip());sys.exit(2)
+ print('ERROR: diff failed:', result.stderr.strip())
+ sys.exit(2)
 files=result.stdout.splitlines()
 material=[f for f in files if re.search(r'(^|/)(migrations|alembic|deploy|infra|terraform|helm|auth|security|identity|api|schema|contracts|workflows?)(/|[.])|(^|/)(Dockerfile|compose[^/]*|pyproject[.]toml|package[.]json|Cargo[.]toml|go[.]mod)$',f,re.I)]
 docs=[f for f in files if re.search(r'(^|/)(adr|decisions?)/|(^|/)(DECISION-REGISTER|DECISIONS|STATUS|ROADMAP|CHANGELOG|RELEASES)[.]md$|(^|/)docs/.*(decision|release|status|adr|governance)',f,re.I)]
