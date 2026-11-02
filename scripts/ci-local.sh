@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+
+# Stop CI if permanent infrastructure roles are missing or altered.
+python3 "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/scripts/check_node_roles.py" || exit $?
 #
 # scripts/ci-local.sh -- run the `.github/workflows/ci.yml` `build-test` matrix locally.
 #
