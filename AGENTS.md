@@ -1,3 +1,5 @@
+> **Permanent machine roles:** Read [`docs/governance/INFRA-ROLES-20261102-001.md`](docs/governance/INFRA-ROLES-20261102-001.md) before acting. MATTEX=development; ZBOOK=verification/production-like; HEL1=live. Stricter safety controls remain.
+
 # AGENTS.md — operating rules for agents working in `salesos-grants`
 
 > **Documentation status:** UP TO DATE
