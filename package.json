@@ -24,7 +24,7 @@
     "test": "npm run build && node --test test/*.test.mjs",
     "openapi": "npm run build --silent && node scripts/openapi.mjs",
     "openapi:check": "npm run build --silent && node scripts/openapi.mjs --check",
-    "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90 test/*.test.mjs",
+    "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-exclude=test/** --test-coverage-lines=90 --test-coverage-exclude=**/usr/share/nodejs/** --test-coverage-branches=80 --test-coverage-functions=90 test/*.test.mjs",
     "verify": "npm run lint && npm run typecheck && npm run audit && npm test",
     "ci:local": "bash scripts/ci-local.sh",
     "gate": "node scripts/ops/merge-gate.mjs",
