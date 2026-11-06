@@ -10,7 +10,9 @@ import datetime as dt
 import hashlib
 import os
 import re
+import selectors
 import subprocess
+import time
 import tempfile
 from pathlib import Path
 
@@ -30,17 +32,57 @@ class BackupFailure(Exception):
         super().__init__(code)
 
 
-def remote(*args: str, timeout: int = 40, output=None) -> bytes:
-    p = subprocess.run(
-        [*SSH, "sudo", "-n", *args],
-        check=False,
-        stdout=subprocess.PIPE if output is None else output,
-        stderr=subprocess.PIPE,
-        timeout=timeout,
-    )
-    if p.returncode:
-        raise BackupFailure("remote_read_failed")
-    return p.stdout if output is None else b""
+def remote(*args: str, timeout: int = 40, output=None, max_bytes: int | None = None) -> bytes:
+    command = [*SSH, "sudo", "-n", *args]
+    if output is None:
+        p = subprocess.run(
+            command,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+        )
+        if p.returncode:
+            raise BackupFailure("remote_read_failed")
+        return p.stdout
+
+    # Streaming ciphertext directly to an unbounded stdout file can exhaust
+    # local disk if HEL1 replaces the archive after metadata() is checked.
+    # Read at most expected_size + 1 bytes, and kill the SSH process on excess.
+    if not isinstance(max_bytes, int) or not 0 < max_bytes <= MAX_SIZE:
+        raise BackupFailure("invalid_stream_byte_limit")
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    received = 0
+    deadline = time.monotonic() + timeout
+    try:
+        if process.stdout is None:
+            raise BackupFailure("missing_remote_stdout")
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise BackupFailure("remote_stream_timeout")
+                chunk = os.read(process.stdout.fileno(), min(65536, max_bytes - received + 1))
+                if not chunk:
+                    break
+                if received + len(chunk) > max_bytes:
+                    raise BackupFailure("remote_archive_exceeds_expected_size")
+                output.write(chunk)
+                received += len(chunk)
+        if process.wait(timeout=max(0.01, deadline - time.monotonic())) != 0:
+            raise BackupFailure("remote_read_failed")
+        if received != max_bytes:
+            raise BackupFailure("remote_archive_size_mismatch")
+        return b""
+    except BaseException:
+        if process.poll() is None:
+            process.kill()
+        process.wait()
+        raise
+    finally:
+        if process.stdout is not None:
+            process.stdout.close()
 
 
 def latest_name(listing: bytes, *, now: dt.datetime) -> str:
@@ -130,7 +172,7 @@ def pull(*, destination: Path = LOCAL_DIR, now: dt.datetime | None = None) -> st
     try:
         os.fchmod(fd, 0o600)
         with os.fdopen(fd, "wb") as out:
-            remote("cat", f"{REMOTE_DIR}/{name}", timeout=120, output=out)
+            remote("cat", f"{REMOTE_DIR}/{name}", timeout=120, output=out, max_bytes=size)
             out.flush()
             os.fsync(out.fileno())
         validate_encrypted_file(partial, expected=expected, size=size)

@@ -15,6 +15,8 @@ Status: **CODE CANDIDATE ONLY / NOT INSTALLED / PRODUCTION RECOVERY NO-GO**. Rel
 
 `scripts/ops/pull-grants-age-offhost.py` is a **candidate** replacement for the old off-host transport. It is not wired into any cron, systemd timer, CI deployment or HEL1 runtime. It intentionally does not decrypt or hold private keys. It uses the existing approved `salesos-hel1` SSH alias, `sudo -n` **read-only** remote operations and the existing age sidecar; strict timestamp-named filenames and freshness, source SHA-256, destination size/hash and age-file header checks, exclusive no-overwrite publication, `0700` destination directory and `0600` archive mode.
 
+Codex review found a P2 source-race disk-exhaustion risk in the initial code: a growing source could be streamed to the temporary destination before the post-transfer size check. The revised implementation reads through a bounded SSH stdout pipe, accepts at most the already verified remote size, aborts and reaps the transfer process on byte overflow or deadline, and removes any partial file. Two additional subprocess-based tests verify rejection of a 1,220,000-byte stream advertised as 122 bytes and acceptance of an exact-sized 122-byte stream.
+
 It reports `encrypted=yes restore=unproven` even on successful transfer. A locally verified digest **must never** be described as proven recovery. It refuses stale/malformed names, mismatched sidecars, an existing corrupted copy, symlink destinations and unencrypted payloads.
 
 ## Verification and rollout gates

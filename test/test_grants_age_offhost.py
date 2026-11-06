@@ -2,6 +2,7 @@
 
 import datetime as dt
 import hashlib
+import io
 import importlib.util
 import tempfile
 import unittest
@@ -21,7 +22,7 @@ HASH = hashlib.sha256(PAYLOAD).hexdigest()
 REMOTE = mod.REMOTE_DIR + "/" + NAME
 
 
-def remote_stub(*args, timeout=40, output=None, payload=PAYLOAD, name=NAME, sha=HASH):
+def remote_stub(*args, timeout=40, output=None, max_bytes=None, payload=PAYLOAD, name=NAME, sha=HASH):
     if args == ("ls", "-1", mod.REMOTE_DIR):
         return ("grants-20261028.tar.gz.age\n" + name + "\n" + name + ".sha256\n").encode()
     if args == ("cat", REMOTE + ".sha256"):
@@ -59,6 +60,26 @@ class Names(unittest.TestCase):
 
 
 class Transfers(unittest.TestCase):
+    def test_real_subprocess_stream_aborts_at_expected_byte_limit(self):
+        # Exercise the actual streaming implementation, not the mocked remote().
+        with patch.object(
+            mod, "SSH",
+            ("python3", "-c", "import sys; sys.stdout.buffer.write(b'X' * 1220000)"),
+        ):
+            out = io.BytesIO()
+            with self.assertRaisesRegex(mod.BackupFailure, "remote_archive_exceeds_expected_size"):
+                mod.remote("cat", "synthetic", timeout=10, output=out, max_bytes=122)
+            self.assertLessEqual(len(out.getvalue()), 122)
+
+    def test_real_subprocess_stream_accepts_exact_expected_length(self):
+        with patch.object(
+            mod, "SSH",
+            ("python3", "-c", "import sys; sys.stdout.buffer.write(b'Y' * 122)"),
+        ):
+            out = io.BytesIO()
+            mod.remote("cat", "synthetic", timeout=10, output=out, max_bytes=122)
+            self.assertEqual(out.getvalue(), b'Y' * 122)
+
     def test_synthetic_ciphertext_published_with_verified_hash(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "remote", remote_stub):
             root = Path(tmp) / "out"
