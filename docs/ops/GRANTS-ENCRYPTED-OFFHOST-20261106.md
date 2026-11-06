@@ -1,0 +1,30 @@
+# Grants encrypted off-host replication – staged remediation (2026-11-06)
+
+Status: **CODE CANDIDATE ONLY / NOT INSTALLED / PRODUCTION RECOVERY NO-GO**. Relates to [Grants #6](https://github.com/mattex-labs-dev/salesos-grants/issues/6).
+
+## Verified discrepancy
+
+- MATTEX `grants-hel1-offhost-backup.timer` is active, but the service failed on 2026-11-06 05:31:58 CET with exit 1 (`GRANTS_OFFHOST_BACKUP_FAIL reason=ValueError`).
+- Its deployed helper pulls legacy `/opt/salesos/backups/grants-runtime/grants-runtime-*.tar.gz`. The latest legacy tar is **118 bytes**, contains exactly one directory member and no `runtime/state.json`. The fail-closed populated-state check is working and must not be disabled.
+- The active HEL1 Grants service uses `WorkingDirectory=/opt/grants/current` with a dedicated writable `/var/lib/salesos-grants` (contains `runtime/state.json` and `runtime/state.json.bak`, contents never read in this investigation).
+- HEL1 `salesos-grants-backup.service` completed successfully at 2026-11-06 04:31:14 UTC. Its current backup program archives **/var/lib/salesos-grants/runtime** to the separate encrypted `/opt/salesos/backups/grants-encrypted/grants-runtime-YYYYMMDDTHHMMSSZ.tar.gz.age`, using age encryption and an adjacent SHA-256 sidecar.
+- Latest encrypted file `grants-runtime-20261106T043114Z.tar.gz.age` is approximately 1.3 KiB. The HEL1 read-only `sha256sum --check` verified the matching sidecar as **OK**. This proves source-side byte integrity, **not** independent decryption, presence of meaningful application records or off-host recovery.
+- The old MATTEX timer is not connected to the source of actual encrypted archives. The failure should not be repaired by accepting empty plaintext tarballs.
+
+## Staged source-controlled replacement
+
+`scripts/ops/pull-grants-age-offhost.py` is a **candidate** replacement for the old off-host transport. It is not wired into any cron, systemd timer, CI deployment or HEL1 runtime. It intentionally does not decrypt or hold private keys. It uses the existing approved `salesos-hel1` SSH alias, `sudo -n` **read-only** remote operations and the existing age sidecar; strict timestamp-named filenames and freshness, source SHA-256, destination size/hash and age-file header checks, exclusive no-overwrite publication, `0700` destination directory and `0600` archive mode.
+
+It reports `encrypted=yes restore=unproven` even on successful transfer. A locally verified digest **must never** be described as proven recovery. It refuses stale/malformed names, mismatched sidecars, an existing corrupted copy, symlink destinations and unencrypted payloads.
+
+## Verification and rollout gates
+
+1. Run synthetic isolated tests on MATTEX and ZBOOK. Tests cannot use HEL1 or actual customer data. Validate malformed filename/concatenation, freshness, mismatch, symlink, no-overwrite, non-age payload and successful synthetic copy.
+2. Independently review the script for shell argument handling, untrusted archives, strict source restrictions, output redaction, TOCTOU, existing-file safety and dependency-free deployment.
+3. Confirm **documented, separately escrowed age identity** by proving a **populated** archive can be decrypted and restored on an isolated machine; verify the actual Grants application state schema, hash, database references and credentials remain protected. Do **not** copy the age private key into the running timer or its logs.
+4. Decide a separately approved off-host destination, key management, retention, evidence freshness and on-failure alerting. Only after the above tests pass, prepare an explicit rollbackable update of MATTEX's user timer from the legacy helper to the reviewed source-controlled replacement. Do not run both writers into the same final filename.
+5. Post-migration, verify two real scheduled successful encrypted copies and an independently checked restore before closing #6. Until then, mark recovery **NO-GO**.
+
+## No changes to production
+
+No HEL1 service, filesystem content, Vault, production key, Grants state, MATTEX timer, SSH alias or active deployment was modified. Source evidence was obtained through read-only systemd metadata, archive listing and SHA-256 verification only.
