@@ -30,3 +30,5 @@ It reports `encrypted=yes restore=unproven` even on successful transfer. A local
 ## No changes to production
 
 No HEL1 service, filesystem content, Vault, production key, Grants state, MATTEX timer, SSH alias or active deployment was modified. Source evidence was obtained through read-only systemd metadata, archive listing and SHA-256 verification only.
+
+Independent Codex read-only re-review (2026-11-06) found an additional P2: a pre-existing age ciphertext file with matching size/hash could be accepted despite a world-readable mode. The transfer now rejects archives if any group/other permission bit is set, including the existing-copy verification path. The negative test uses a matching authentic expected ciphertext digest and mode 0644, checks explicit refusal, and verifies that the file was not overwritten or silently chmod-ed.

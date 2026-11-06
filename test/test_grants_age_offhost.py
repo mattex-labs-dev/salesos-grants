@@ -112,6 +112,18 @@ class Transfers(unittest.TestCase):
                 mod.pull(destination=root, now=NOW)
             self.assertEqual(out.read_bytes(), b"bad-archive")
 
+    def test_matching_existing_archive_with_permissive_mode_refused(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "remote", remote_stub):
+            root = Path(tmp) / "out"
+            root.mkdir(mode=0o700)
+            out = root / NAME
+            out.write_bytes(PAYLOAD)
+            out.chmod(0o644)
+            with self.assertRaisesRegex(mod.BackupFailure, "encrypted_archive_permissions_too_broad"):
+                mod.pull(destination=root, now=NOW)
+            self.assertEqual(out.read_bytes(), PAYLOAD)
+            self.assertEqual(out.stat().st_mode & 0o777, 0o644)
+
     def test_non_age_payload_rejected(self):
         fake = b"not-an-encrypted-payload" + b"x" * 1000
         with tempfile.TemporaryDirectory() as tmp:

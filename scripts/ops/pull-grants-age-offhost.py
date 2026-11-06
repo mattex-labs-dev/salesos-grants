@@ -121,6 +121,8 @@ def sha256_file(path: Path) -> str:
 def validate_encrypted_file(path: Path, *, expected: str, size: int) -> None:
     if path.is_symlink() or not path.is_file():
         raise BackupFailure("invalid_local_archive_type")
+    if path.stat().st_mode & 0o077:
+        raise BackupFailure("encrypted_archive_permissions_too_broad")
     if path.stat().st_size != size:
         raise BackupFailure("encrypted_archive_size_mismatch")
     with path.open("rb") as handle:
