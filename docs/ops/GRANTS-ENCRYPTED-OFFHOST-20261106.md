@@ -19,6 +19,12 @@ Codex review found a P2 source-race disk-exhaustion risk in the initial code: a 
 
 It reports `encrypted=yes restore=unproven` even on successful transfer. A locally verified digest **must never** be described as proven recovery. It refuses stale/malformed names, mismatched sidecars, an existing corrupted copy, symlink destinations and unencrypted payloads.
 
+## Offline populated age restore drill (test fixture only)
+
+Run `python3 -B -m unittest discover -s test -p test_grants_age_restore_integration.py -v` on Linux with `age` and `ssh-keygen`. The test generates a disposable SSH identity under a private temporary directory, constructs a populated Grants version-1 state fixture, encrypts a real `.tar.gz.age` archive, exercises the existing bounded off-host transfer through a mocked read-only remote, decrypts the copy, and compares state bytes and all four record counts. Separate negative controls reject a wrong identity and ciphertext tampering. Test identity and fixture are destroyed on exit and are never checked into Git.
+
+If a host lacks either tool, the tests are **skipped**, not proven; confirm two executed PASS results in release evidence. This tests the `age` backup transport and archive restore structure, **not** the actual HEL1 archive, independently escrowed production identity, or live data consistency. The Grants AES-256-GCM `runtime-snapshot.cjs` format is a separate format and is not interchangeable with the HEL1 `age` tarball.
+
 ## Verification and rollout gates
 
 1. Run synthetic isolated tests on MATTEX and ZBOOK. Tests cannot use HEL1 or actual customer data. Validate malformed filename/concatenation, freshness, mismatch, symlink, no-overwrite, non-age payload and successful synthetic copy.
