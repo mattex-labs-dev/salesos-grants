@@ -203,3 +203,18 @@ test('T-HP-11 the pack is committed where the generator says it is', () => {
   assert.ok(fs.existsSync(PACK_PATH), 'docs/RESOLVE-BLOCKERS-GPT.md is not committed');
   assert.equal(fs.readFileSync(PACK_PATH, 'utf8'), pack);
 });
+
+test('T-HP-15 the pack reflects permanent MATTEX -> ZBOOK -> HEL1 node separation and ZBOOK hardening flags', () => {
+  assert.match(pack, /MATTEX → ZBOOK → HEL1/);
+  assert.match(pack, /deploy\/zbook-ci-runner\.compose\.example\.yml/);
+  for (const flag of ['--require-memory-limit', '--require-pids-limit', '--require-no-new-privs', '--require-dropped-caps']) {
+    assert.ok(pack.includes(flag), `missing ZBOOK hardening flag: ${flag}`);
+  }
+});
+
+test('T-HP-16 the pack documents HEL1 rollback evidence (R9) and staged MATTEX age cutover (#6)', () => {
+  assert.match(pack, /host-rollback\.txt/);
+  assert.match(pack, /ROLLBACK_REHEARSAL_PASS/);
+  assert.match(pack, /rehearse-hel1-rollback\.sh/);
+  assert.match(pack, /deploy\/mattex-offhost-age-pull/);
+});

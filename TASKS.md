@@ -1,17 +1,15 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-10-11 — prior hardening slices **T-051/T-032b/T-052/T-053/T-054/T-056–T-063 remain DONE**.
-> Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch are
-> deferred; no CRM, per-user auth or tenant integration is authorized. Human approved the existing
-> isolated/ephemeral runner labels `self-hosted, linux, x64`; `.github/workflows/ci.yml` now targets
-> them, but availability and a green hosted run remain unverified (BL-014/BL-003). The six-job local
-> Node/TZ matrix passes; no branch-protection change is claimed.
+> **Reviewed:** 2026-11-12 — hardening, governance, ceremony/readiness, CI-parity, and staged recovery slices through **PR #35 (`59dfb98`)** are **DONE**.
+> Hosted six-job Node `{20, 22}` × `{UTC, Europe/Stockholm, Pacific/Auckland}` runs on `[self-hosted, linux, x64]` (`grants-zbook-isolated-02`) are verified green on `main` (e.g. run `43215500621`, `2026-11-12`).
+> Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch remain deferred; capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`.
+> Open blockers (`BL-003`, `BL-014` narrowed, `BL-019`, `BL-020`) require GitHub Admin or ZBOOK/HEL1/MATTEX host execution, not code changes.
 
 > **Plan:** systemkarta, riskavstämning och fasplan ligger i [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md)
 > (uppdaterad 2026-09-27). Det här registret äger uppgiftstillstånd och bevis; planen äger ordning och motiv.
 
-_Generated 2026-09-07, reconciled after PR #4 merged (`a84cd6e`) and refreshed after PR #8 merged (`2dc7f37`)._
+_Generated 2026-09-07, reconciled through PR #35 (`59dfb98`, 2026-11-12)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
@@ -23,7 +21,20 @@ open `BL-`/`HD-` item. BL-014 is a GitHub-admin/runner blocker, not a local-code
 work may continue, but merge confidence and required-check setup remain blocked until BL-014/BL-003
 are closed.
 
-## Current decision update — 2026-10-11
+## Current decision & status update — 2026-11-12
+
+- **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`59dfb98`, run `43215500621` / `43215500649`) on ZBOOK (`grants-zbook-isolated-02`), with **578 Node tests + 27 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
+- **Governance & node roles (`PR #28`–`#35`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.
+- **Ceremony, readiness & staged recovery (`BL-014` / `#8`, `BL-020` / `#6`):**
+  - `backup-run.cjs` and sibling ops emitters write `ALERT_DELIVERED {...,"delivered":true}` on sink exit `0`, wired end-to-end into `close-blockers-remote.mjs`, `blocker-status.mjs`, and `release-readiness.mjs` (`R3`, `R5`–`R9` incl. `host-rollback.txt`).
+  - ZBOOK container hardening template (`deploy/zbook-ci-runner.compose.example.yml`) and `--require-*` cgroup/`NoNewPrivs`/`CapEff` checks in `runner-isolation-check.cjs` are staged for `#8`.
+  - MATTEX ciphertext-only `age` puller (`scripts/ops/pull-grants-age-offhost.py`) has completed independent security review and hardening, with staged systemd `--user` units in `deploy/mattex-offhost-age-pull/` for `#6`.
+- **Catalog freshness (`HD-016` / `AGENTS.md` §3.4):** 6 of 22 catalog rows have closed 2026 windows (`vinnova-test-demo-smf-2026`, `eic-accelerator`, `interreg-oks`, `dk-innobooster-2026`, `energimyndigheten-cetpartnership-2026`, `eurostars`); all fail closed as non-actionable under `T-038` and are summarized for Human fact review in [`docs/catalog/FRESHNESS-REVIEW-20261112.md`](docs/catalog/FRESHNESS-REVIEW-20261112.md).
+- **Queue state:** **No implementation task is `READY`** without Human scope/fact approval (`T-016`, `T-017`, `T-040` regional FI, or catalog rollover facts) or external admin/host execution (`BL-003`, `BL-014`, `BL-019`, `BL-020`).
+
+---
+
+## Historical snapshot — 2026-10-11
 
 - Human resolved HD-014: restricted standalone sidecar, local persistent JSON volume, shared API key
   for trusted operators, no CRM write/per-user auth/tenant model, and real dispatch OFF. T-014 and

@@ -24,6 +24,17 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **CI parity, silent-pass guard, and workflow SHA-pinning (`ci.yml`, `decision-documentation.yml`,
+  `ci-local.sh`, `lint.mjs`).** Added `scripts/check_node_roles.py` and the 27 Python ops/backup
+  tests (`test/test_*.py`) to `.github/workflows/ci.yml`, `scripts/ci-local.sh`, and `npm run verify`;
+  fixed a silent-pass `job_failed=1` bug on `handoff-pack --check` in `scripts/ci-local.sh`
+  (`T-PARITY-5`); SHA-pinned all GitHub Actions in `decision-documentation.yml` and enforced 40-char
+  action SHA pins in `scripts/lint.mjs` (`T-PARITY-6`).
+- **Operator handoff & governance documentation aligned with `MATTEX → ZBOOK → HEL1`.** Regenerated
+  `docs/RESOLVE-BLOCKERS-GPT.md` (`T-HP-15`, `T-HP-16`) and reconciled `docs/BLOCKER-RESOLUTION.md`,
+  `TASKS.md`, and `BLOCKERS.md` with ZBOOK container hardening (`#8`), HEL1 rollback evidence (`R9`),
+  staged MATTEX `age` off-host units (`#6`), and added `docs/catalog/FRESHNESS-REVIEW-20261112.md`
+  for the 6 closed 2026 catalog windows without altering `data/grants/*.json`.
 - **Parallel `node --test` race in `check-package-boundary.mjs` (`T-PKG-8`).** Running `npm pack --dry-run`
   in the live working tree caused npm 10 to execute `"prepare": "npm run build"` (`tsc`) in place,
   truncating and rewriting `lib/**/*.js` while sibling test workers imported `lib/*`. `check-package-boundary.mjs`

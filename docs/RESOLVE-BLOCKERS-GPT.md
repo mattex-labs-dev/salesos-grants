@@ -62,12 +62,19 @@ npm run release:readiness             # förväntat: R3 blir VERIFIED
 
 Ingen kodändring behövs — båda verktygen läser den live-inställningen.
 
-## Blocker 2–4 — `BL-014`, `BL-019`, `BL-020`: host-ceremonin
+## Blocker 2–4 — `BL-014`, `BL-019`, `BL-020`: nodseparation (`MATTEX → ZBOOK → HEL1`) och host-ceremonin
 
+Enligt `docs/governance/INFRA-ROLES-20261102-001.md` är nodrollerna permanent separerade:
+**MATTEX** (kontrollplan + off-host krypterad backup), **ZBOOK** (isolerad CI-runner
+`grants-zbook-isolated-02`) och **HEL1** (produktions-/staging-runtime och backuptimers).
 Ceremonin producerar evidensen för `BL-014` och `BL-020`, i den ordning som är säker.
 `BL-019` stängs **inte** av den: den kräver att runner-användaren når docker-daemonen
-och att `image.yml` därefter går grönt (se avsnittet nedan). Kör från en maskin som når
-värden (MATTEX) och som har repo-checkouten på `/opt/salesos-grants`:
+och att `image.yml` därefter går grönt (se avsnittet nedan).
+
+När CI-runnern körs i Docker på **ZBOOK** (inte på HEL1) utelämnas `--runner-user` mot
+`deploy@hel1-01` och `host-runner-isolation.txt` samlas i stället in direkt från
+`grants-zbook-isolated-02` på ZBOOK (se nedan). Om runnern är samlokaliserad anges
+`--runner-user <runner-user>`. Kör från MATTEX med repo-checkout på `/opt/salesos-grants`:
 
 ```bash
 cd /opt/salesos-grants
@@ -105,17 +112,48 @@ Det sista steget körs alltså på MATTEX, inte på värden, men det arkiveras s
 Verktyget stannar vid första fel och skriver evidens **endast** från output det faktiskt
 fångat. Ett misslyckat steg skriver ingenting.
 
-### Om `BL-019` (docker-daemon) behöver fixas först
+### ZBOOK (`BL-014` / Issue #8 och `BL-019`): containerhärdning och `image.yml`
 
-`image.yml` kan inte bygga förrän runner-användaren når daemonen:
+På **ZBOOK** körs CI-runnern i containern `grants-zbook-isolated-02`. Återskapa den från
+`deploy/zbook-ci-runner.compose.example.yml` (`mem_limit: 5g`, `pids_limit: 512`,
+`cap_drop: [ALL]`, `no-new-privileges:true`, ingen monterad värd-`docker.sock`) och
+verifiera inifrån containern:
 
 ```bash
-sudo usermod -aG docker <runner-user>      # eller, föredraget: rootless docker / podman
+docker exec grants-zbook-isolated-02 \
+  node /home/runner/_work/salesos-grants/salesos-grants/scripts/ops/runner-isolation-check.cjs \
+  --expect-user runner --forbid-port 5432 --forbid-port 6379 \
+  --require-memory-limit --require-pids-limit --require-no-new-privs --require-dropped-caps \
+  > docs/evidence/host-runner-isolation.txt
+```
+
+För `BL-019`: `image.yml` kan inte bygga förrän runner-användaren når en container-builder
+(föredraget: rootless podman / rootless docker utan värdens `/var/run/docker.sock`):
+
+```bash
+# Föredraget på ZBOOK: rootless podman/docker för runnern (undvik host /var/run/docker.sock).
+# Om en systemtjänst-runner används med explicit riskacceptans:
+sudo usermod -aG docker <runner-user>
 sudo systemctl restart 'actions.runner.*.service'
 ```
 
 Dispatcha sedan `Image` från Actions-UI:t och **återaktivera de kommenterade
 trigger-raderna** längst ned i `.github/workflows/image.yml`.
+
+### HEL1 rollback-övning (`R9`) och MATTEX off-host `age`-timer (Issue #6)
+
+För att även release-grind `R9` ska slå om till `VERIFIED` i `npm run release:readiness`,
+kör rollback-övningen på HEL1 och spara utdata i `docs/evidence/host-rollback.txt`:
+
+```bash
+bash scripts/ops/rehearse-hel1-rollback.sh <prev-tag> <curr-tag> | tee docs/evidence/host-rollback.txt
+```
+
+På **MATTEX** ligger stageade systemd `--user`-enheter i `deploy/mattex-offhost-age-pull/`
+för övergång från den fallerande legacy-timern till `scripts/ops/pull-grants-age-offhost.py`
+(`/home/guyverx/backups/hel1/grants-encrypted`). Aktivera först när `age`-escrow och
+isolerad återställning av ett populat HEL1-`age`-arkiv är verifierade enligt
+`deploy/mattex-offhost-age-pull/README.md`.
 
 ### Om escrow inte är gjord än
 
@@ -136,18 +174,19 @@ inte två. Ett `ESCROW_VERIFY_PASS`
 betyder att just den personens nyckelkopia **faktiskt öppnar** ett riktigt arkiv —
 existens är inte escrow.
 
-## Evidensfilerna som stänger `BL-020` och `BL-014`
+## Evidensfilerna som stänger `BL-020`, `BL-014` och `R9`
 
-Dessa filer läses av `npm run blockers`. En fil som saknas, är tom eller saknar sin
-markör håller blockern öppen.
+Dessa filer läses av `npm run blockers` och `npm run release:readiness`. En fil som saknas,
+är tom eller saknar sin markör håller blockern/grinden öppen.
 
 | Fil | Måste innehålla | Produceras av |
 |---|---|---|
 | `host-restore-drill.txt` | `/^RESTORE_DRILL_PASS/m` | node scripts/ops/restore-drill.cjs  (on the host, with the real key) |
 | `host-alert-proof.txt` | `/"event":"backup_failed".*"delivered"|"delivered":true/` | remove the key, run grants-backup.service, then paste the journal line and the sink receipt |
 | `host-staging-smoke.txt` | `/STAGING_SMOKE_PASS/` | the HEL1 smoke run against synthetic data |
-| `host-runner-isolation.txt` | `RUNNER_ISOLATION_PASS` + JSON-fakta | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` |
+| `host-runner-isolation.txt` | `RUNNER_ISOLATION_PASS` + JSON-fakta | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` (inkl. `--require-*` på ZBOOK) |
 | `escrow-<namn>.txt` (två stycken) | `ESCROW_VERIFY_PASS custodian=<namn>`, där `<namn>` är filnamnet | `node scripts/ops/escrow-verify.cjs` |
+| `host-rollback.txt` | `ROLLBACK_REHEARSAL_PASS` | `bash scripts/ops/rehearse-hel1-rollback.sh <prev-tag> <curr-tag>` (stänger `R9`) |
 
 Filerna får innehålla sökvägar, antal poster, tidsstämplar, digesten, exit-koder och
 larmhändelser. **Aldrig** nyckelmaterial, API-nycklar eller innehållet i en återställd

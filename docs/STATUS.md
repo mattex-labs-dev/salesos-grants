@@ -4,6 +4,13 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-11-12 (forts.) — CI parity for Python & node-roles, SHA-pinned workflows, and node-role handoff alignment
+
+| Item | State |
+|---|---|
+| CI & supply-chain gaps closed | (1) `.github/workflows/ci.yml` and `npm run verify` previously skipped `scripts/check_node_roles.py` and all 27 Python ops/security tests (`test/test_*.py`), and `scripts/ci-local.sh` had a dead `job_failed=1` assignment on `handoff-pack --check` that silently left `result="PASS"`. Wired both Python checks into `package.json` (`roles:check`, `test:py`, `verify`), `ci.yml`, `ci-local.sh`, and `test/ci-parity.test.mjs` (`T-PARITY-1`, `T-PARITY-5`). (2) SHA-pinned `actions/checkout` and `actions/setup-python` in `.github/workflows/decision-documentation.yml` and added `findUnpinnedWorkflowActions()` to `scripts/lint.mjs` (`T-PARITY-6`). |
+| Operator handoff & docs reconciled | Updated `scripts/ops/handoff-pack.mjs` (`docs/RESOLVE-BLOCKERS-GPT.md`, `T-HP-15`, `T-HP-16`) and `docs/BLOCKER-RESOLUTION.md` to reflect permanent `MATTEX → ZBOOK → HEL1` node separation, ZBOOK container hardening (`deploy/zbook-ci-runner.compose.example.yml` + `--require-*` flags), HEL1 rollback evidence (`host-rollback.txt` for `R9`), and MATTEX `age` cutover (`deploy/mattex-offhost-age-pull/`). Reconciled `TASKS.md` and `BLOCKERS.md` through PR `#35` (`59dfb98`) and added Human fact-review sheet `docs/catalog/FRESHNESS-REVIEW-20261112.md` for the 6 closed 2026 calls (`data/grants/*.json` untouched per `AGENTS.md` §3.4). |
+
 ## 2026-11-12 — ceremony/readiness seam fixes, off-host puller hardening, and doc reconciliation
 
 | Item | State |

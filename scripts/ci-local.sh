@@ -222,6 +222,12 @@ for major in ${NODE_MAJORS}; do
     fi
 
     if [ "${result}" = "PASS" ]; then
+      if ! run_step "node-roles" python3 scripts/check_node_roles.py; then
+        result="FAIL"
+      fi
+    fi
+
+    if [ "${result}" = "PASS" ]; then
       if ! run_step "typecheck" npm run typecheck; then
         result="FAIL"
       fi
@@ -249,6 +255,12 @@ for major in ${NODE_MAJORS}; do
       fi
     fi
 
+    if [ "${result}" = "PASS" ]; then
+      if ! run_step "python-tests" python3 -B -m unittest discover -s test -p 'test_*.py'; then
+        result="FAIL"
+      fi
+    fi
+
     if [ "${result}" = "PASS" ] && [ "${major}" = "22" ] && [ "${tz}" = "UTC" ]; then
       if ! run_step "coverage" npm run coverage; then
         result="FAIL"
@@ -271,11 +283,13 @@ for major in ${NODE_MAJORS}; do
       fi
     fi
 
-    # Mirrors ci.yml "Package boundary (npm pack)" (T-065).
+    # Mirrors ci.yml "Handoff pack is current" and "Package boundary (npm pack)" (T-065).
     if [ "${result}" = "PASS" ]; then
       if ! run_step "handoff-pack" node scripts/ops/handoff-pack.mjs --check; then
-        job_failed=1
+        result="FAIL"
       fi
+    fi
+    if [ "${result}" = "PASS" ]; then
       if ! run_step "package-boundary" node scripts/check-package-boundary.mjs; then
         result="FAIL"
       fi
@@ -297,20 +311,6 @@ for major in ${NODE_MAJORS}; do
       h="$(sha256sum "${job_dir}/tap.txt" | awk '{print $1}')"
       printf '%s %s\n' "${h}" "node${major}/${tz}" >>"${TMP_DIR}/parity.txt"
       PARITY_HASHES="${PARITY_HASHES}${h}\n"
-    fi
-
-    # Sanity: the package boundary must not be affected by a TZ run (cheap, non-fatal).
-    if [ "${result}" = "PASS" ] && [ -z "${SKIP_PACK_CHECK:-}" ]; then
-      if ! npm pack --dry-run >"${job_dir}/pack.txt" 2>&1; then
-        echo "--- pack check could not run" >>"${LOG}"
-      else
-        for forbidden in 'web/' 'docs/' 'test/' 'src/' 'data/companies/'; do
-          if grep -qE "(^| )${forbidden}" "${job_dir}/pack.txt"; then
-            echo "--- pack check: LEAK ${forbidden}" >>"${LOG}"
-            result="FAIL"
-          fi
-        done
-      fi
     fi
 
     case "${result}" in

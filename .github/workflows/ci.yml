@@ -48,12 +48,16 @@ jobs:
         run: npm run audit
       - name: Lint
         run: npm run lint
+      - name: Node-role policy
+        run: python3 scripts/check_node_roles.py
       - name: Typecheck
         run: npm run typecheck
       - name: Build
         run: npm run build
       - name: Test (node --test; TZ=${{ matrix.tz }})
         run: npm test
+      - name: Python ops & backup tests
+        run: python3 -B -m unittest discover -s test -p 'test_*.py'
       # Coverage thresholds need the Node 22 runner flags; running it once is
       # enough — the suite itself already runs in every matrix job.
       - name: Coverage (Node 22, UTC only)
