@@ -102,7 +102,7 @@ function hostFixture({ keyBytes = 32, keyMode = 0o600, placeholderKey = false, a
   return {
     root,
     preflight: (extra = []) =>
-      spawnSync(process.execPath, [PREFLIGHT, '--root', root, ...extra], { encoding: 'utf8' }),
+      spawnSync(process.execPath, ['--', PREFLIGHT, '--root', root, ...extra], { encoding: 'utf8' }),
     cleanup: () => fs.rmSync(root, { recursive: true, force: true }),
   };
 }
