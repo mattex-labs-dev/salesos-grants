@@ -1,14 +1,11 @@
 # Release process
 
-> **Documentation status:** UP TO DATE — created 2026-10-29.
+> **Documentation status:** UP TO DATE — reconciled 2026-11-12.
 > **Why:** before this file there was no release process at all — no tags, no changelog,
 > no recorded artifact identity — which made a real rollback impossible and made "which
 > code is deployed?" unanswerable. Both were audit findings (`G-T12`, `F-REL-1`).
 
-> **Merge gate (2026-10-29):** branch protection is unavailable on this plan (`BL-003`), so merges are
-> gated locally by `npm run gate -- --pr N --merge`, which refuses unless every `build-test (node, tz)`
-> context is green on the pull request's current head commit. See [`MERGE-GATE.md`](MERGE-GATE.md) for
-> the rules, the verdicts, and — importantly — what it cannot enforce.
+> **Merge gate (reconciled 2026-11-12):** classic branch protection returns `403 Resource not accessible by integration` to non-admin tokens (`BL-003` — missing `Administration` permission, not a plan limit), so merges remain gated locally by `npm run gate -- --pr N --merge`, which refuses unless every `build-test (node, tz)` context is green on the pull request's current head commit. See [`MERGE-GATE.md`](MERGE-GATE.md) for the rules, the verdicts, and — importantly — what it cannot enforce.
 
 ## 1. Gates
 
@@ -17,15 +14,15 @@ evidence is open, regardless of how the product feels.
 
 | Gate | Requirement | Evidence artifact | Where it is produced |
 |---|---|---|---|
-| R1 | `npm run verify` green at the release SHA | pasted output in `docs/STATUS.md` | local or CI |
+| R1 | `npm run verify` green at the release SHA | `--with-verify` execution or recorded output in `docs/STATUS.md` | local or CI |
 | R2 | CI 6/6 green at the release SHA | run id + job list | `ci.yml` |
-| R3 | Six `build-test (node, tz)` contexts **required** on `main` | branch-protection settings | GitHub admin (open: `BL-003`) |
+| R3 | Six `build-test (node, tz)` contexts **required** on `main` | `/branches/main/protection` (`required_status_checks.contexts`) | GitHub admin (open: `BL-003`) |
 | R4 | Image built, smoke-tested, digest recorded | `image.yml` run + digest | `image.yml` (open: `BL-019`) |
-| R5 | Populated restore drill passed | `RESTORE_DRILL_PASS {...}` line | `ci.yml` (Node 22/UTC) or host run |
-| R6 | Alerting proven by an induced failure | alert transcript | host (open: `BL-020`) |
-| R7 | Key escrow + restore-from-escrow proven | custodian record + restore log | host (open: `BL-020`) |
-| R8 | Staging validated on HEL1 with synthetic data | smoke output | host (open: `BL-020`) |
-| R9 | Rollback rehearsed | previous digest redeployed + health verified | host |
+| R5 | Populated restore drill passed | `RESTORE_DRILL_PASS {...}` (`--with-drill` or `docs/evidence/host-restore-drill.txt`) | `ci.yml` (Node 22/UTC) or host run |
+| R6 | Alerting proven by an induced failure | `docs/evidence/host-alert-proof.txt` (`ALERT_DELIVERED {...,"delivered":true}`) | host (open: `BL-020`) |
+| R7 | Key escrow + restore-from-escrow proven | two `docs/evidence/escrow-<custodian>.txt` transcripts | host (open: `BL-020`) |
+| R8 | Staging validated on HEL1 with synthetic data | `docs/evidence/host-staging-smoke.txt` (`STAGING_SMOKE_PASS`) | host (open: `BL-020`) |
+| R9 | Rollback rehearsed | `docs/evidence/host-rollback.txt` (`ROLLBACK_REHEARSAL_PASS`) | host (`scripts/ops/rehearse-hel1-rollback.sh`) |
 | R10 | Changelog + SemVer tag + version agreement | `CHANGELOG.md`, tag, `package.json` | this repo |
 
 ### The table above is executable

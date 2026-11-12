@@ -43,7 +43,7 @@ const EVIDENCE_DIR = path.join(ROOT, 'docs/evidence');
 export const MARKERS = {
   drill: /^RESTORE_DRILL_PASS/m,
   verify: /^VERIFY_REMOTE_PASS/m,
-  alert: /ALERT \{"event":"backup_failed"/,
+  alert: /^ALERT(?:_DELIVERED)? \{"event":"backup_failed"[^\n]*"delivered":true/m,
   staging: /^STAGING_SMOKE_PASS/m,
   escrow: /^ESCROW_VERIFY_PASS custodian=(\S+)/m,
   runnerIsolation: /^RUNNER_ISOLATION_PASS/m,
@@ -82,7 +82,15 @@ export function parseArgs(argv) {
     else if (arg === '--api-key-env') options.apiKeyEnv = take(arg, ++i);
     else if (arg === '--sink-jsonl') options.sinkJsonl = take(arg, ++i);
     else if (arg === '--custodian') options.custodians.push(take(arg, ++i));
-    else if (arg === '--runner-user') options.runnerUser = take(arg, ++i);
+    else if (arg === '--runner-user') {
+      const user = take(arg, ++i);
+      if (!/^[a-z_][a-z0-9._-]*$/i.test(user)) {
+        const error = new Error(`--runner-user "${user}" must be a simple account identifier`);
+        error.isUsage = true;
+        throw error;
+      }
+      options.runnerUser = user;
+    }
     else if (arg === '--forbid-port') {
         const port = Number(take(arg, ++i));
         if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -139,6 +147,13 @@ export function parseCustodians(specs) {
  * whatever the operator's interactive shell happens to export.
  */
 export function remoteSteps(options) {
+  if (
+    options.runnerUser &&
+    options.runnerUser !== '<runner-user>' &&
+    !/^[a-z_][a-z0-9._-]*$/i.test(options.runnerUser)
+  ) {
+    throw new Error(`unsafe --runner-user '${options.runnerUser}': expected a POSIX account name`);
+  }
   // Defaults, because a caller building options by hand (a test, a wrapper script)
   // should not have to know that an empty port list is expected to be an array.
   const forbidPorts = options.forbidPorts ?? [];
@@ -181,13 +196,15 @@ export function remoteSteps(options) {
       // Without a declared runner identity the check cannot judge anything, and
       // guessing one would defeat the purpose. Skipped, and said so.
       optional: !options.runnerUser,
-      // Runs over SSH as the deploy user, which IS the host operator; the check is
-      // about the CI runner's identity, so it is told which user to expect rather
-      // than assuming it is running as one. BL-014 stayed open for weeks because
-      // nobody could say what "isolated" meant; this declares it.
-      command:
-        `${cd} node scripts/ops/runner-isolation-check.cjs --expect-user ${options.runnerUser} ` +
-        (forbidPorts.length ? forbidPorts.map((p) => `--forbid-port ${p}`).join(' ') : ''),
+      // Runs over SSH as the deploy user unless already logged in as the runner;
+      // switch to the declared runner account so `id -un` and `$HOME/.ssh` inspect
+      // the CI runner identity rather than the SSH operator account.
+      command: (() => {
+        const checkCmd =
+          `node scripts/ops/runner-isolation-check.cjs --expect-user ${options.runnerUser}` +
+          (forbidPorts.length ? ` ${forbidPorts.map((p) => `--forbid-port ${p}`).join(' ')}` : '');
+        return `${cd} if [ "$(id -un)" = "${options.runnerUser}" ]; then ${checkCmd}; else sudo -n -u ${options.runnerUser} ${checkCmd}; fi`;
+      })(),
       expect: MARKERS.runnerIsolation,
     },
     {
@@ -302,18 +319,28 @@ export function runCeremony(options, run, { dryRun = false } = {}) {
       steps.push({ id: step.id, title: step.title, status: 'failed', detail: 'expected marker absent from output' });
       break;
     }
-    steps.push({ id: step.id, title: step.title, status: 'passed', detail: combined.trim().split('\n').slice(-1)[0] ?? '' });
+    const trimmed = combined.trim();
+    steps.push({
+      id: step.id,
+      title: step.title,
+      status: 'passed',
+      detail: trimmed.split('\n').slice(-1)[0] ?? '',
+      output: trimmed,
+    });
   }
 
   const local = localStep(options);
   if (local && steps.every((s) => s.status !== 'failed')) {
     const result = run(local.command, { local: true });
     const combined = `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
+    const trimmed = combined.trim();
+    const passed = result.status === 0 && local.expect.test(combined);
     steps.push({
       id: local.id,
       title: local.title,
-      status: result.status === 0 && local.expect.test(combined) ? 'passed' : 'failed',
-      detail: combined.trim().split('\n').slice(-1)[0] ?? '',
+      status: passed ? 'passed' : 'failed',
+      detail: trimmed.split('\n').slice(-1)[0] ?? '',
+      ...(passed ? { output: trimmed } : {}),
     });
   }
 
@@ -340,10 +367,11 @@ export function readCustodian({ name, file }) {
  * Write the evidence files. A file is written only when its marker was observed in
  * real output this run — there is no code path here that writes a placeholder.
  */
-export function writeEvidence({ steps, custodians, outputs, dir = EVIDENCE_DIR }) {
+export function writeEvidence({ steps, custodians, outputs = {}, dir = EVIDENCE_DIR }) {
   fs.mkdirSync(dir, { recursive: true });
   const written = [];
   const byId = Object.fromEntries(steps.map((s) => [s.id, s]));
+  const textOf = (id) => outputs[id] ?? byId[id]?.output ?? byId[id]?.detail ?? '';
 
   const put = (file, body) => {
     fs.writeFileSync(path.join(dir, file), body, { mode: 0o600 });
@@ -358,9 +386,9 @@ export function writeEvidence({ steps, custodians, outputs, dir = EVIDENCE_DIR }
         `# at ${new Date().toISOString()}`,
         '',
         '## newest real archive authenticated (verify-remote)',
-        outputs['archive-verify'] ?? '',
+        textOf('archive-verify'),
         '## restore drill on the host',
-        outputs.drill ?? '',
+        textOf('drill'),
       ].join('\n'),
     );
   }
@@ -368,19 +396,19 @@ export function writeEvidence({ steps, custodians, outputs, dir = EVIDENCE_DIR }
   if (byId['induced-failure']?.status === 'passed') {
     put(
       'host-alert-proof.txt',
-      ['# Collected by scripts/ops/close-blockers-remote.mjs', '', outputs['induced-failure'] ?? ''].join('\n'),
+      ['# Collected by scripts/ops/close-blockers-remote.mjs', '', textOf('induced-failure')].join('\n'),
     );
   }
 
   if (byId['runner-isolation']?.status === 'passed') {
     put(
       'host-runner-isolation.txt',
-      ['# Collected by scripts/ops/close-blockers-remote.mjs', '', outputs['runner-isolation'] ?? ''].join('\n'),
+      ['# Collected by scripts/ops/close-blockers-remote.mjs', '', textOf('runner-isolation')].join('\n'),
     );
   }
 
   if (byId['staging-smoke']?.status === 'passed') {
-    put('host-staging-smoke.txt', ['# Collected by scripts/ops/close-blockers-remote.mjs', '', outputs['staging-smoke'] ?? ''].join('\n'));
+    put('host-staging-smoke.txt', ['# Collected by scripts/ops/close-blockers-remote.mjs', '', textOf('staging-smoke')].join('\n'));
   }
 
   for (const custodian of custodians) {
@@ -441,7 +469,7 @@ function main() {
   }
 
   const failed = steps.filter((s) => s.status === 'failed');
-  const outputs = Object.fromEntries(steps.map((s) => [s.id, s.detail]));
+  const outputs = Object.fromEntries(steps.map((s) => [s.id, s.output ?? s.detail]));
 
   if (failed.length) {
     for (const step of failed) process.stderr.write(`CLOSE_BLOCKERS_STEP_FAILED ${step.id}: ${step.detail}\n`);

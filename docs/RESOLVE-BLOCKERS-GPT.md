@@ -213,7 +213,7 @@ BLOCKERS_SOLVED — 4/4 solved
 Exit-koden är `0` endast när alla fyra är lösta. Därefter:
 
 ```bash
-npm run release:readiness      # R3, R4, R6, R7, R8, R9 ska nu vara VERIFIED
+npm run release:readiness -- --with-verify   # R1–R8 och R10 ska nu vara VERIFIED (R9 kräver docs/evidence/host-rollback.txt med ROLLBACK_REHEARSAL_PASS)
 ```
 
 ## Vad du ska rapportera tillbaka

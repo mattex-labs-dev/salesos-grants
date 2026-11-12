@@ -29,6 +29,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expectedCheckNames, evaluateGate } from './merge-gate.mjs';
+import { probeApi, ghRunner, OK, PERMISSION, PLAN, ABSENT } from './github-probe.mjs';
+import { HOST_EVIDENCE, escrowCeremonies } from './blocker-status.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../..');
@@ -36,6 +38,8 @@ const ROOT = path.resolve(HERE, '../..');
 export const VERIFIED = 'VERIFIED';
 export const UNVERIFIED = 'UNVERIFIED';
 export const BLOCKED = 'BLOCKED';
+export const ROLLBACK_EVIDENCE_FILE = 'host-rollback.txt';
+export const ROLLBACK_MARKER = /^ROLLBACK_REHEARSAL_PASS\b/m;
 
 /**
  * The gate table, executable. Each gate receives the collected facts and returns
@@ -77,16 +81,28 @@ export const GATES = [
     id: 'R3',
     requirement: 'six build-test contexts required on main',
     evaluate: (facts) => {
-      if (facts.branchProtection?.readable && facts.branchProtection.required?.length) {
-        const missing = facts.ci?.expected?.filter((name) => !facts.branchProtection.required.includes(name)) ?? [];
+      if (facts.branchProtection?.readable) {
+        const required = facts.branchProtection.required ?? [];
+        if (required.length === 0) {
+          return { status: UNVERIFIED, evidence: 'no required status checks configured on main' };
+        }
+        const missing = facts.ci?.expected?.filter((name) => !required.includes(name)) ?? [];
         return missing.length
           ? { status: UNVERIFIED, evidence: `not required: ${missing.join(', ')}` }
-          : { status: VERIFIED, evidence: `required: ${facts.branchProtection.required.join(', ')}` };
+          : { status: VERIFIED, evidence: `required: ${required.join(', ')}` };
+      }
+      if (facts.branchProtection?.permissionLimited) {
+        return {
+          status: BLOCKED,
+          evidence:
+            'branch protection API returned 403 (credential lacks Administration, not a plan limit); ' +
+            'mitigated locally by npm run gate, not equivalent',
+        };
       }
       if (facts.branchProtection?.forbidden) {
         return {
           status: BLOCKED,
-          evidence: 'branch protection is not available on this plan (403); mitigated locally by npm run gate, not equivalent',
+          evidence: 'branch protection requires plan/permission (403); mitigated locally by npm run gate, not equivalent',
         };
       }
       return { status: UNVERIFIED, evidence: 'branch-protection settings unreadable' };
@@ -205,22 +221,92 @@ function ghJson(args) {
   return JSON.parse(out);
 }
 
-function ghAllowed(args) {
-  try {
-    ghJson(args);
-    return { ok: true };
-  } catch (error) {
-    const detail = `${error.stderr ?? ''}${error.message ?? ''}`.toLowerCase();
-    if (detail.includes('403') || detail.includes('not available') || detail.includes('upgrade')) {
-      return { ok: false, forbidden: true };
-    }
-    return { ok: false, forbidden: false };
+/**
+ * Translate a `probeApi` result for `/branches/main/protection` into `facts.branchProtection`.
+ * Pure so tests verify real GitHub payload parsing and 403/404 classification offline.
+ */
+export function readBranchProtection(probe) {
+  if (probe?.kind === OK) {
+    const required = probe.body?.required_status_checks?.contexts ?? [];
+    return { readable: true, required };
   }
+  if (probe?.kind === ABSENT) {
+    return { readable: true, required: [] };
+  }
+  if (probe?.kind === PERMISSION) {
+    return { readable: false, forbidden: true, permissionLimited: true };
+  }
+  if (probe?.kind === PLAN) {
+    return { readable: false, forbidden: true, planLimited: true };
+  }
+  return { readable: false, forbidden: false };
+}
+
+/**
+ * Read host evidence under `docs/evidence/` using the same markers `blocker-status.mjs`
+ * enforces, plus `host-rollback.txt` (`ROLLBACK_REHEARSAL_PASS`) for R9.
+ */
+export function collectHostEvidence(evidenceDir = path.join(ROOT, 'docs/evidence')) {
+  const readFile = (name) => {
+    try {
+      return fs.readFileSync(path.join(evidenceDir, name), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  const listFiles = () => {
+    try {
+      return fs.readdirSync(evidenceDir);
+    } catch {
+      return [];
+    }
+  };
+  const findMatch = (file, marker) => {
+    const body = readFile(file);
+    if (!body || !marker.test(body)) return null;
+    return (
+      body
+        .split('\n')
+        .map((line) => line.trim())
+        .find((line) => marker.test(line)) || file
+    );
+  };
+
+  const ruleFor = (file) => HOST_EVIDENCE.find((item) => item.file === file);
+  const drillRule = ruleFor('host-restore-drill.txt');
+  const alertRule = ruleFor('host-alert-proof.txt');
+  const stagingRule = ruleFor('host-staging-smoke.txt');
+
+  const hostDrill = drillRule ? findMatch(drillRule.file, drillRule.marker) : null;
+  const hostAlert = alertRule ? findMatch(alertRule.file, alertRule.marker) : null;
+  const hostStaging = stagingRule ? findMatch(stagingRule.file, stagingRule.marker) : null;
+  const hostRollback = findMatch(ROLLBACK_EVIDENCE_FILE, ROLLBACK_MARKER);
+  const escrow = escrowCeremonies(readFile, listFiles);
+
+  return {
+    drill: hostDrill ? { passed: true, detail: `docs/evidence/host-restore-drill.txt: ${hostDrill}` } : null,
+    alertProof: hostAlert ? { host: `docs/evidence/host-alert-proof.txt (${hostAlert})` } : {},
+    escrow: escrow.accepted.length >= 2 ? { custodians: escrow.accepted.map((c) => c.name) } : {},
+    staging: hostStaging ? { host: `docs/evidence/host-staging-smoke.txt (${hostStaging})` } : {},
+    rollback: hostRollback ? { host: `docs/evidence/${ROLLBACK_EVIDENCE_FILE} (${hostRollback})` } : {},
+  };
 }
 
 /** Collect what this environment can actually see. Nothing here guesses. */
-export function collectFacts({ sha, repo, network = true, runDrill = false, runVerify = false } = {}) {
+export function collectFacts({
+  sha,
+  repo,
+  network = true,
+  runDrill = false,
+  runVerify = false,
+  evidenceDir = path.join(ROOT, 'docs/evidence'),
+} = {}) {
   const facts = { sha, network };
+  const hostEvidence = collectHostEvidence(evidenceDir);
+  facts.alertProof = hostEvidence.alertProof;
+  facts.escrow = hostEvidence.escrow;
+  facts.staging = hostEvidence.staging;
+  facts.rollback = hostEvidence.rollback;
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
@@ -263,6 +349,8 @@ export function collectFacts({ sha, repo, network = true, runDrill = false, runV
     } catch (error) {
       facts.drill = { passed: false, reason: `drill failed: ${`${error.stdout ?? ''}${error.stderr ?? ''}`.trim().split('\n').pop()}` };
     }
+  } else if (hostEvidence.drill) {
+    facts.drill = hostEvidence.drill;
   } else {
     facts.drill = { passed: false, reason: 'drill not requested (pass --with-drill)' };
   }
@@ -278,10 +366,7 @@ export function collectFacts({ sha, repo, network = true, runDrill = false, runV
     facts.ci = null;
   }
 
-  const protection = ghAllowed(['api', `repos/${repo}/branches/main/protection`]);
-  facts.branchProtection = protection.ok
-    ? { readable: true, required: [] } // populated by the caller if it has a parser
-    : { readable: false, forbidden: protection.forbidden };
+  facts.branchProtection = readBranchProtection(probeApi(`repos/${repo}/branches/main/protection`, ghRunner));
 
   try {
     const runs = ghJson(['run', 'list', '--workflow', 'image.yml', '--limit', '20', '--json', 'conclusion,headSha,databaseId']);

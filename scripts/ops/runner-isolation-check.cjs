@@ -42,7 +42,18 @@ function usage(message) {
 }
 
 function parseArgs(argv) {
-  const options = { expectUser: undefined, forbidPorts: [], allowDockerGroup: false, run: undefined, dryRun: false, home: undefined };
+  const options = {
+    expectUser: undefined,
+    forbidPorts: [],
+    allowDockerGroup: false,
+    requireMemoryLimit: false,
+    requirePidsLimit: false,
+    requireNoNewPrivs: false,
+    requireDroppedCaps: false,
+    run: undefined,
+    dryRun: false,
+    home: undefined,
+  };
   const take = (flag, i) => {
     const value = argv[i];
     if (value === undefined || value.startsWith('--')) throw usage(`${flag} requires a value`);
@@ -53,6 +64,10 @@ function parseArgs(argv) {
     if (arg === '--expect-user') options.expectUser = take(arg, ++i);
     else if (arg === '--forbid-port') options.forbidPorts.push(Number(take(arg, ++i)));
     else if (arg === '--allow-docker-group') options.allowDockerGroup = true;
+    else if (arg === '--require-memory-limit') options.requireMemoryLimit = true;
+    else if (arg === '--require-pids-limit') options.requirePidsLimit = true;
+    else if (arg === '--require-no-new-privs') options.requireNoNewPrivs = true;
+    else if (arg === '--require-dropped-caps') options.requireDroppedCaps = true;
     else if (arg === '--home') options.home = take(arg, ++i);
     else if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '--help' || arg === '-h') options.help = true;
@@ -92,6 +107,27 @@ function findPrivateKeyFiles(listing) {
     .filter(Boolean);
   // A deploy key for this repository is expected; an operator's personal key is not.
   return names.filter((name) => /^(id_rsa|id_dsa|id_ecdsa|id_ed25519)$/.test(name) || /\.(pem|ppk)$/i.test(name));
+}
+
+/**
+ * Parse cgroup v2 ceilings and `/proc/self/status` hardening attributes (Issue #8).
+ */
+function parseContainerHardening({ memoryMax, pidsMax, procStatus } = {}) {
+  const mem = String(memoryMax || '').trim();
+  const pids = String(pidsMax || '').trim();
+  const status = String(procStatus || '');
+  const nnpMatch = status.match(/^NoNewPrivs:\s*(\d+)\s*$/m);
+  const capMatch = status.match(/^CapEff:\s*([0-9a-fA-F]+)\s*$/m);
+  const capEff = capMatch ? capMatch[1].toLowerCase() : null;
+  return {
+    memoryMax: mem || null,
+    memoryBounded: /^\d+$/.test(mem) && Number(mem) > 0,
+    pidsMax: pids || null,
+    pidsBounded: /^\d+$/.test(pids) && Number(pids) > 0,
+    noNewPrivs: nnpMatch ? nnpMatch[1] === '1' : false,
+    capEff,
+    capsDropped: Boolean(capEff && /^0+$/.test(capEff)),
+  };
 }
 
 function evaluate(options, facts) {
@@ -143,8 +179,42 @@ function evaluate(options, facts) {
     record('R-05', 'runner is not in the docker group', true, `groups: ${facts.groups ?? '(unknown)'}`);
   }
 
+  const hardening = facts.hardening ?? parseContainerHardening(facts);
+  if (options.requireMemoryLimit) {
+    record(
+      'R-06',
+      'cgroup memory ceiling is enforced',
+      hardening.memoryBounded,
+      `memory.max=${hardening.memoryMax ?? '(unreadable)'}`,
+    );
+  }
+  if (options.requirePidsLimit) {
+    record(
+      'R-07',
+      'cgroup PID ceiling is enforced',
+      hardening.pidsBounded,
+      `pids.max=${hardening.pidsMax ?? '(unreadable)'}`,
+    );
+  }
+  if (options.requireNoNewPrivs) {
+    record(
+      'R-08',
+      'NoNewPrivs is active',
+      hardening.noNewPrivs,
+      `NoNewPrivs=${hardening.noNewPrivs ? '1' : '0'}`,
+    );
+  }
+  if (options.requireDroppedCaps) {
+    record(
+      'R-09',
+      'effective Linux capabilities are dropped',
+      hardening.capsDropped,
+      `CapEff=${hardening.capEff ?? '(unreadable)'}`,
+    );
+  }
+
   const hardFailures = checks.filter((c) => c.status === 'fail');
-  return { checks, ok: hardFailures.length === 0, failures: hardFailures.length };
+  return { checks, ok: hardFailures.length === 0, failures: hardFailures.length, hardening };
 }
 
 function collect(commandRunner, options) {
@@ -155,14 +225,18 @@ function collect(commandRunner, options) {
       return `__ERROR__ ${error.message}`;
     }
   };
+  const clean = (value) => (value.startsWith('__ERROR__') ? '' : value);
   const home = options.home || run('printf %s "$HOME"');
   const sshListing = run('ls -la "$HOME/.ssh" 2>/dev/null');
   return {
     user: run('id -un'),
     groups: run('id -Gn'),
     home,
-    sshListing: sshListing.startsWith('__ERROR__') ? '' : sshListing,
+    sshListing: clean(sshListing),
     listeningPorts: parseListeningPorts(run('ss -tlnp 2>/dev/null || ss -tln 2>/dev/null')),
+    memoryMax: clean(run('cat /sys/fs/cgroup/memory.max 2>/dev/null')),
+    pidsMax: clean(run('cat /sys/fs/cgroup/pids.max 2>/dev/null')),
+    procStatus: clean(run('cat /proc/self/status 2>/dev/null')),
   };
 }
 
@@ -175,7 +249,10 @@ function main() {
     return 2;
   }
   if (options.help) {
-    process.stdout.write('usage: runner-isolation-check.cjs [--expect-user NAME] [--forbid-port N]... [--dry-run]\n');
+    process.stdout.write(
+      'usage: runner-isolation-check.cjs [--expect-user NAME] [--forbid-port N]... ' +
+        '[--require-memory-limit] [--require-pids-limit] [--require-no-new-privs] [--require-dropped-caps] [--dry-run]\n',
+    );
     return 0;
   }
   if (options.dryRun) {
@@ -213,6 +290,7 @@ function main() {
       home: facts.home,
       listeningPorts: facts.listeningPorts,
       forbidden: options.forbidPorts,
+      hardening: result.hardening,
       at: new Date().toISOString(),
     })}\n`,
   );
@@ -223,4 +301,13 @@ if (require.main === module) {
   process.exitCode = main();
 }
 
-module.exports = { parseListeningPorts, findPrivateKeyFiles, evaluate, collect, PASS_MARKER, FAIL_MARKER };
+module.exports = {
+  parseArgs,
+  parseListeningPorts,
+  findPrivateKeyFiles,
+  parseContainerHardening,
+  evaluate,
+  collect,
+  PASS_MARKER,
+  FAIL_MARKER,
+};

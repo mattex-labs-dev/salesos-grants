@@ -1,0 +1,12 @@
+# Staged MATTEX user timer for Issue #6 (NOT enabled automatically).
+[Unit]
+Description=Daily off-host pull of age-encrypted SalesOS Grants archive from HEL1
+
+[Timer]
+OnCalendar=*-*-* 05:35:00
+Persistent=true
+RandomizedDelaySec=120
+Unit=grants-hel1-age-offhost.service
+
+[Install]
+WantedBy=timers.target

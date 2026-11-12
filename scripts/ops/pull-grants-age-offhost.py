@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import io
 import os
 import re
 import selectors
@@ -24,6 +25,7 @@ SHA256 = re.compile(r"^[a-f0-9]{64}$")
 AGE_HEADER = b"age-encryption.org/v1\n"
 MAX_AGE = dt.timedelta(hours=48)
 MAX_SIZE = 16 * 1024**3
+MAX_CONTROL_BYTES = 1024 * 1024
 
 
 class BackupFailure(Exception):
@@ -33,24 +35,24 @@ class BackupFailure(Exception):
 
 
 def remote(*args: str, timeout: int = 40, output=None, max_bytes: int | None = None) -> bytes:
-    command = [*SSH, "sudo", "-n", *args]
-    if output is None:
-        p = subprocess.run(
-            command,
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout,
-        )
-        if p.returncode:
-            raise BackupFailure("remote_read_failed")
-        return p.stdout
+    command = [*SSH, "sudo", "-n", "--", *args]
+    streaming = output is not None
+    if streaming:
+        # Streaming ciphertext directly to an unbounded stdout file can exhaust
+        # local disk if HEL1 replaces the archive after metadata() is checked.
+        # Read at most expected_size + 1 bytes, and kill the SSH process on excess.
+        if not isinstance(max_bytes, int) or not 0 < max_bytes <= MAX_SIZE:
+            raise BackupFailure("invalid_stream_byte_limit")
+        sink = output
+        limit = max_bytes
+        overflow_code = "remote_archive_exceeds_expected_size"
+    else:
+        # Control commands (ls, sidecar cat, sha256sum, stat) are also bounded so
+        # an unexpected remote output cannot exhaust memory via subprocess.PIPE.
+        sink = io.BytesIO()
+        limit = max_bytes if isinstance(max_bytes, int) and 0 < max_bytes <= MAX_CONTROL_BYTES else MAX_CONTROL_BYTES
+        overflow_code = "remote_control_exceeds_limit"
 
-    # Streaming ciphertext directly to an unbounded stdout file can exhaust
-    # local disk if HEL1 replaces the archive after metadata() is checked.
-    # Read at most expected_size + 1 bytes, and kill the SSH process on excess.
-    if not isinstance(max_bytes, int) or not 0 < max_bytes <= MAX_SIZE:
-        raise BackupFailure("invalid_stream_byte_limit")
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     received = 0
     deadline = time.monotonic() + timeout
@@ -63,18 +65,18 @@ def remote(*args: str, timeout: int = 40, output=None, max_bytes: int | None = N
                 remaining = deadline - time.monotonic()
                 if remaining <= 0 or not selector.select(remaining):
                     raise BackupFailure("remote_stream_timeout")
-                chunk = os.read(process.stdout.fileno(), min(65536, max_bytes - received + 1))
+                chunk = os.read(process.stdout.fileno(), min(65536, limit - received + 1))
                 if not chunk:
                     break
-                if received + len(chunk) > max_bytes:
-                    raise BackupFailure("remote_archive_exceeds_expected_size")
-                output.write(chunk)
+                if received + len(chunk) > limit:
+                    raise BackupFailure(overflow_code)
+                sink.write(chunk)
                 received += len(chunk)
         if process.wait(timeout=max(0.01, deadline - time.monotonic())) != 0:
             raise BackupFailure("remote_read_failed")
-        if received != max_bytes:
+        if streaming and received != limit:
             raise BackupFailure("remote_archive_size_mismatch")
-        return b""
+        return b"" if streaming else sink.getvalue()
     except BaseException:
         if process.poll() is None:
             process.kill()
@@ -160,34 +162,41 @@ def pull(*, destination: Path = LOCAL_DIR, now: dt.datetime | None = None) -> st
         raise BackupFailure("clock_must_be_timezone_aware")
     name = latest_name(remote("ls", "-1", REMOTE_DIR, timeout=20), now=instant)
     expected, size = metadata(name)
+    for candidate in (destination, *destination.parents):
+        if candidate.is_symlink():
+            raise BackupFailure("unsafe_destination_symlink")
+    destination.mkdir(parents=True, mode=0o700, exist_ok=True)
     if destination.is_symlink():
         raise BackupFailure("unsafe_destination_symlink")
-    destination.mkdir(parents=True, mode=0o700, exist_ok=True)
-    if destination.stat().st_mode & 0o077:
-        raise BackupFailure("destination_permissions_too_broad")
-    final = destination / name
-    if final.exists() or final.is_symlink():
-        validate_encrypted_file(final, expected=expected, size=size)
-        return f"GRANTS_ENCRYPTED_OFFHOST_VERIFIED bytes={size} encrypted=yes restore=unproven"
-    fd, temp = tempfile.mkstemp(prefix=".grants-age-", suffix=".partial", dir=destination)
-    partial = Path(temp)
+    open_flags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0)
     try:
-        os.fchmod(fd, 0o600)
-        with os.fdopen(fd, "wb") as out:
-            remote("cat", f"{REMOTE_DIR}/{name}", timeout=120, output=out, max_bytes=size)
-            out.flush()
-            os.fsync(out.fileno())
-        validate_encrypted_file(partial, expected=expected, size=size)
-        # Exclusive publish: never replace a previously verified backup.
-        os.link(partial, final, follow_symlinks=False)
-        dir_fd = os.open(destination, os.O_RDONLY | os.O_DIRECTORY)
+        dir_fd = os.open(destination, open_flags)
+    except OSError as exc:
+        raise BackupFailure("unsafe_destination_symlink") from exc
+    try:
+        if os.fstat(dir_fd).st_mode & 0o077:
+            raise BackupFailure("destination_permissions_too_broad")
+        final = destination / name
+        if final.exists() or final.is_symlink():
+            validate_encrypted_file(final, expected=expected, size=size)
+            return f"GRANTS_ENCRYPTED_OFFHOST_VERIFIED bytes={size} encrypted=yes restore=unproven"
+        fd, temp = tempfile.mkstemp(prefix=".grants-age-", suffix=".partial", dir=destination)
+        partial = Path(temp)
         try:
+            os.fchmod(fd, 0o600)
+            with os.fdopen(fd, "wb") as out:
+                remote("cat", f"{REMOTE_DIR}/{name}", timeout=120, output=out, max_bytes=size)
+                out.flush()
+                os.fsync(out.fileno())
+            validate_encrypted_file(partial, expected=expected, size=size)
+            # Exclusive publish: never replace a previously verified backup.
+            os.link(partial, final, follow_symlinks=False)
             os.fsync(dir_fd)
+            return f"GRANTS_ENCRYPTED_OFFHOST_TRANSFER_VERIFIED bytes={size} encrypted=yes restore=unproven"
         finally:
-            os.close(dir_fd)
-        return f"GRANTS_ENCRYPTED_OFFHOST_TRANSFER_VERIFIED bytes={size} encrypted=yes restore=unproven"
+            partial.unlink(missing_ok=True)
     finally:
-        partial.unlink(missing_ok=True)
+        os.close(dir_fd)
 
 
 def main() -> int:

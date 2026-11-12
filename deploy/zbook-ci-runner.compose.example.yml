@@ -1,0 +1,53 @@
+# Hardened ZBOOK Docker configuration for `grants-zbook-isolated-02` (Issue #8 / BL-014).
+#
+# Stage-only template; do not apply without operator verification on ZBOOK.
+# Addresses the four gaps noted in the 2026-11-04 ZBOOK read-only audit:
+#   1. explicit memory ceiling (`mem_limit` / `memswap_limit`: 5 GiB)
+#   2. explicit PID ceiling (`pids_limit`: 512)
+#   3. explicit capability drop (`cap_drop: [ALL]`)
+#   4. explicit `no-new-privileges:true` security policy
+#
+# Preserves existing verified properties:
+#   - pinned image digest sha256:759a1d94a15b05941aba5196974ff43fe15b4cbba29b694b35cbc32a1166b232
+#   - unprivileged UID:GID 1001:1001, Privileged=false
+#   - isolated bridge network, only /config and /home/runner/_work mounted
+#   - NO host /var/run/docker.sock mount
+#
+# Verify inside the container after recreating:
+#   docker exec grants-zbook-isolated-02 node /home/runner/_work/salesos-grants/salesos-grants/scripts/ops/runner-isolation-check.cjs \
+#     --expect-user runner --forbid-port 5432 --forbid-port 6379 \
+#     --require-memory-limit --require-pids-limit --require-no-new-privs --require-dropped-caps
+
+services:
+  grants-zbook-isolated-02:
+    image: ghcr.io/actions/actions-runner@sha256:759a1d94a15b05941aba5196974ff43fe15b4cbba29b694b35cbc32a1166b232
+    container_name: grants-zbook-isolated-02
+    user: "1001:1001"
+    restart: unless-stopped
+    privileged: false
+    read_only: true
+    mem_limit: 5g
+    memswap_limit: 5g
+    cpus: 3.5
+    pids_limit: 512
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=1g
+    volumes:
+      - grants-runner-config:/config
+      - grants-runner-work:/home/runner/_work
+    networks:
+      - grants-runner-isolated
+
+volumes:
+  grants-runner-config:
+    external: true
+  grants-runner-work:
+    external: true
+
+networks:
+  grants-runner-isolated:
+    driver: bridge

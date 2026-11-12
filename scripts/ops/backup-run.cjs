@@ -177,7 +177,11 @@ function emitAlert(event, alertCommand) {
   const result = spawnSync(alertCommand, { shell: true, input: `${line}\n`, encoding: 'utf8' });
   if (result.status !== 0) {
     process.stderr.write(`ALERT_DELIVERY_FAIL: ${firstLine(result.stderr) || `exit ${result.status}`}\n`);
+    return;
   }
+  process.stderr.write(
+    `ALERT_DELIVERED ${JSON.stringify({ event: event.event, severity: event.severity, delivered: true, at: new Date().toISOString() })}\n`,
+  );
 }
 
 function main() {

@@ -57,7 +57,11 @@ function emitAlert(event, alertCommand) {
   const result = spawnSync(alertCommand, { shell: true, input: `${line}\n`, encoding: 'utf8' });
   if (result.status !== 0) {
     process.stderr.write(`ALERT_DELIVERY_FAIL: ${(result.stderr || '').trim() || `exit ${result.status}`}\n`);
+    return;
   }
+  process.stderr.write(
+    `ALERT_DELIVERED ${JSON.stringify({ event: event.event, severity: event.severity, delivered: true, at: new Date().toISOString() })}\n`,
+  );
 }
 
 /** Pure assessment, so the decision is testable without shelling out. */
