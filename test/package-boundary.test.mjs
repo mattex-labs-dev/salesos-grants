@@ -110,10 +110,15 @@ test('T-PKG-7: unknown options and --help behave predictably', () => {
   assert.match(help.stdout, /usage:/);
 });
 
-test('T-PKG-8: the real repository tarball is within the boundary', () => {
+test('T-PKG-8: the real repository tarball is within the boundary and does not rebuild lib/ mid-run', () => {
   // Runs the check the way CI does: no --pack-json, so it invokes npm itself.
+  // Must NOT trigger `prepare` (`tsc`), which races parallel `node --test` workers importing `lib/*`.
+  const entry = path.join(process.cwd(), 'lib', 'index.js');
+  const before = fs.statSync(entry).mtimeMs;
   const result = spawnSync(process.execPath, [script], { encoding: 'utf8', cwd: process.cwd() });
+  const after = fs.statSync(entry).mtimeMs;
   assert.equal(result.status, 0, result.stderr);
+  assert.equal(after, before, 'check-package-boundary must not rewrite lib/index.js via npm prepare');
   assert.match(result.stdout, /PACKAGE_BOUNDARY_PASS files=\d+/);
   assert.doesNotMatch(result.stdout, /files=0/);
 });

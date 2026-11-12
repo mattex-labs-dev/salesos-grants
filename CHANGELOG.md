@@ -24,6 +24,11 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **Parallel `node --test` race in `check-package-boundary.mjs` (`T-PKG-8`).** Running `npm pack --dry-run`
+  in the live working tree caused npm 10 to execute `"prepare": "npm run build"` (`tsc`) in place,
+  truncating and rewriting `lib/**/*.js` while sibling test workers imported `lib/*`. `check-package-boundary.mjs`
+  now stages into an isolated temporary directory before invoking `npm pack --dry-run --json`, and
+  `T-PKG-8` asserts that `lib/index.js` `mtimeMs` is untouched.
 - **Ceremony alert-proof and evidence seam (`backup-run.cjs` ↔ `close-blockers-remote.mjs` ↔
   `blocker-status.mjs`).** `backup-run.cjs`, `freshness-check.cjs`, `backup-retention.cjs`,
   `verify-remote.cjs`, and `unit-failure-alert.cjs` now emit `ALERT_DELIVERED {...,"delivered":true}`
