@@ -1,0 +1,12 @@
+# Staged MATTEX user timer for local age archive freshness checks (Issue #6).
+[Unit]
+Description=Daily freshness check of MATTEX off-host Grants age archive
+
+[Timer]
+OnCalendar=*-*-* 06:15:00
+Persistent=true
+RandomizedDelaySec=60
+Unit=grants-hel1-age-offhost-freshness.service
+
+[Install]
+WantedBy=timers.target

@@ -163,7 +163,7 @@ export function remoteSteps(options) {
     {
       id: 'preflight',
       title: 'host preflight (read-only)',
-      command: `${cd} node scripts/ops/host-preflight.cjs --app-dir ${options.appDir} --env-file ${options.envFile}`,
+      command: `${cd} node -- scripts/ops/host-preflight.cjs --app-dir ${options.appDir} --env-file ${options.envFile}`,
       expect: /HOST_PREFLIGHT/,
     },
     {

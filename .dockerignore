@@ -10,7 +10,10 @@ coverage
 !.env.example
 test
 docs
+deploy
+reports
 branding
 BLOCKERS.md
 HUMAN-DECISIONS.md
 TASKS.md
+CHANGELOG.md

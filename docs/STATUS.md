@@ -4,6 +4,14 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-11-12 (forts. 2) — R9 rollback-rehearsal marker/CLI fix, Issue #6 Gate #4 alerting/freshness/retention, and host-installer fail-closed guard
+
+| Item | State |
+|---|---|
+| `R9` rollback rehearsal (`rehearse-hel1-rollback.sh`) | `scripts/ops/rehearse-hel1-rollback.sh` previously ignored all CLI arguments (hardcoding `/opt/grants/releases/7027b91-candidate`), emitted `HEL1_ROLLBACK_REHEARSAL=PASS` instead of `ROLLBACK_REHEARSAL_PASS` (so `release-readiness.mjs` `R9` would stay `PENDING` even after saving `docs/evidence/host-rollback.txt`), did not assert `capabilities.hostAdapter === false`, and had zero automated tests. Parameterized `<base-dir> <candidate-dir>` (`--base`/`--candidate`/`--port`/`--local`), aligned the `ROLLBACK_REHEARSAL_PASS` marker with `release-readiness.mjs`, and added end-to-end tests `T-RB-1`–`T-RB-3`. |
+| Issue `#6` Gate #4 completion (`pull-grants-age-offhost.py` + `deploy/mattex-offhost-age-pull/`) | Extended `scripts/ops/pull-grants-age-offhost.py` (preserving zero-arg `main([])` compatibility) with shell-free failure/staleness alerting (`--alert-command` / `GRANTS_OFFHOST_ALERT_COMMAND` via `shlex.split` → `alert-sink.cjs` events `offhost_backup_failed` / `offhost_backup_stale`), offline `--check-local-freshness`, and fail-closed `--retain-keep N` (`N >= 7`, dry-run unless `--apply-retention`). Added `grants-hel1-age-offhost-alert@.service`, `grants-hel1-age-offhost-freshness.{service,timer}`, `offhost.env.example`, and `OnFailure=` wiring (`T-HOST-27` + 5 new Python tests). |
+| Host installer & container hardening (`deploy/install-host.sh`, `close-blockers-remote.mjs`, `compose.production.yml`) | Fixed three compounding bugs in `deploy/install-host.sh` and `scripts/ops/close-blockers-remote.mjs`: (1) invoking `node scripts/ops/host-preflight.cjs ... --env-file <path>` without `node --` caused Node 22's built-in `--env-file` runtime flag to intercept `<path>` before `host-preflight.cjs` started (`rc=9` when absent or unreadable); (2) surrounding quotes in `GRANTS_SNAPSHOT_DIR` / `GRANTS_RETENTION_APPLY` were not stripped when writing systemd drop-ins (breaking `P-15`); and (3) the post-install `host-preflight.cjs` check ended with `\|\| true` right before `systemctl enable --now`. Added `node --`, quote stripping, stale drop-in cleanup, staged `--root` verification, and fatal post-install preflight enforcement (`T-INSTALL-5`). Added `cap_drop: [ALL]` to `compose.production.yml` and `deploy` / `reports` to `.dockerignore`. |
+
 ## 2026-11-12 (forts.) — CI parity for Python & node-roles, SHA-pinned workflows, and node-role handoff alignment
 
 | Item | State |

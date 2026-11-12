@@ -6,13 +6,17 @@ migration, encrypted key escrow, populated restore, and runbook.
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import hashlib
 import io
+import json
 import os
 import re
 import selectors
+import shlex
 import subprocess
+import sys
 import time
 import tempfile
 from pathlib import Path
@@ -26,6 +30,7 @@ AGE_HEADER = b"age-encryption.org/v1\n"
 MAX_AGE = dt.timedelta(hours=48)
 MAX_SIZE = 16 * 1024**3
 MAX_CONTROL_BYTES = 1024 * 1024
+MIN_RETENTION_KEEP = 7
 
 
 class BackupFailure(Exception):
@@ -199,12 +204,179 @@ def pull(*, destination: Path = LOCAL_DIR, now: dt.datetime | None = None) -> st
         os.close(dir_fd)
 
 
-def main() -> int:
+def _open_safe_destination(destination: Path) -> int:
+    for candidate in (destination, *destination.parents):
+        if candidate.is_symlink():
+            raise BackupFailure("unsafe_destination_symlink")
+    if not destination.exists():
+        raise BackupFailure("destination_missing")
+    open_flags = os.O_RDONLY | os.O_DIRECTORY | getattr(os, "O_NOFOLLOW", 0)
     try:
-        print(pull(), flush=True)
+        dir_fd = os.open(destination, open_flags)
+    except OSError as exc:
+        raise BackupFailure("unsafe_destination_symlink") from exc
+    if os.fstat(dir_fd).st_mode & 0o077:
+        os.close(dir_fd)
+        raise BackupFailure("destination_permissions_too_broad")
+    return dir_fd
+
+
+def _verified_local_age_files(destination: Path) -> list[tuple[dt.datetime, str, Path, int]]:
+    items: list[tuple[dt.datetime, str, Path, int]] = []
+    for entry in destination.iterdir():
+        if entry.name.startswith(".grants-age-") and entry.name.endswith(".partial"):
+            continue
+        match = NAME.fullmatch(entry.name)
+        if not match:
+            raise BackupFailure("invalid_local_archive_name")
+        if entry.is_symlink() or not entry.is_file():
+            raise BackupFailure("invalid_local_archive_type")
+        st = entry.stat()
+        if st.st_mode & 0o077:
+            raise BackupFailure("encrypted_archive_permissions_too_broad")
+        if not len(AGE_HEADER) < st.st_size <= MAX_SIZE:
+            raise BackupFailure("invalid_encrypted_archive_size")
+        with entry.open("rb") as handle:
+            if handle.read(len(AGE_HEADER)) != AGE_HEADER:
+                raise BackupFailure("not_age_encrypted_archive")
+        try:
+            when = dt.datetime.strptime(match.group(1), "%Y%m%dT%H%M%SZ").replace(tzinfo=dt.timezone.utc)
+        except ValueError as exc:
+            raise BackupFailure("invalid_archive_time") from exc
+        items.append((when, entry.name, entry, st.st_size))
+    items.sort(key=lambda row: (row[0], row[1]))
+    return items
+
+
+def check_local_freshness(
+    *,
+    destination: Path = LOCAL_DIR,
+    max_age: dt.timedelta = MAX_AGE,
+    now: dt.datetime | None = None,
+) -> str:
+    instant = now or dt.datetime.now(dt.timezone.utc)
+    if instant.tzinfo is None:
+        raise BackupFailure("clock_must_be_timezone_aware")
+    dir_fd = _open_safe_destination(destination)
+    try:
+        items = _verified_local_age_files(destination)
+        if not items:
+            raise BackupFailure("missing_encrypted_archives")
+        when, name, _, size = items[-1]
+        age = instant - when
+        if age < -dt.timedelta(minutes=5) or age > max_age:
+            raise BackupFailure("encrypted_archive_stale_or_future")
+        return f"GRANTS_ENCRYPTED_OFFHOST_FRESHNESS_PASS archive={name} bytes={size} encrypted=yes restore=unproven"
+    finally:
+        os.close(dir_fd)
+
+
+def prune_local_archives(*, destination: Path = LOCAL_DIR, keep: int = 30, apply: bool = False) -> str:
+    if not isinstance(keep, int) or keep < MIN_RETENTION_KEEP:
+        raise BackupFailure("retention_keep_below_minimum")
+    dir_fd = _open_safe_destination(destination)
+    try:
+        items = _verified_local_age_files(destination)
+        if len(items) <= keep:
+            mode = "PASS" if apply else "DRYRUN"
+            key = "deleted" if apply else "candidates"
+            return f"GRANTS_ENCRYPTED_OFFHOST_RETENTION_{mode} keep={keep} kept={len(items)} {key}=0"
+        candidates = items[:-keep]
+        if not apply:
+            return f"GRANTS_ENCRYPTED_OFFHOST_RETENTION_DRYRUN keep={keep} kept={keep} candidates={len(candidates)}"
+        for _, _, target, _ in candidates:
+            target.unlink()
+        os.fsync(dir_fd)
+        return f"GRANTS_ENCRYPTED_OFFHOST_RETENTION_PASS keep={keep} kept={keep} deleted={len(candidates)}"
+    finally:
+        os.close(dir_fd)
+
+
+def emit_alert(
+    event: str,
+    *,
+    reason: str,
+    alert_command: str | None = None,
+    now: dt.datetime | None = None,
+) -> None:
+    instant = (now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    payload = {
+        "event": event,
+        "severity": "critical",
+        "service": "salesos-grants",
+        "reason": reason,
+        "at": instant,
+    }
+    line = json.dumps(payload, separators=(",", ":"))
+    print(f"ALERT {line}", file=sys.stderr, flush=True)
+    cmd = (alert_command if alert_command is not None else os.environ.get("GRANTS_OFFHOST_ALERT_COMMAND", "")).strip()
+    if not cmd:
+        print("ALERT_DELIVERY_FAIL: no --alert-command configured (logged to stderr only)", file=sys.stderr, flush=True)
+        return
+    try:
+        argv = shlex.split(cmd)
+        if not argv:
+            raise ValueError("empty_alert_command")
+        proc = subprocess.run(
+            argv,
+            input=(line + "\n").encode("utf-8"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=20,
+            check=False,
+        )
+        if proc.returncode == 0:
+            receipt = json.dumps(
+                {"event": event, "severity": "critical", "delivered": True, "at": instant},
+                separators=(",", ":"),
+            )
+            print(f"ALERT_DELIVERED {receipt}", file=sys.stderr, flush=True)
+        else:
+            print(f"ALERT_DELIVERY_FAIL: exit={proc.returncode}", file=sys.stderr, flush=True)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"ALERT_DELIVERY_FAIL: {type(exc).__name__}", file=sys.stderr, flush=True)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--destination", type=Path, default=None)
+    parser.add_argument("--alert-command", default=None)
+    parser.add_argument("--check-local-freshness", action="store_true")
+    parser.add_argument("--max-age-hours", type=float, default=48.0)
+    parser.add_argument("--retain-keep", type=int, default=None)
+    parser.add_argument("--apply-retention", action="store_true")
+    args = parser.parse_args(argv)
+    destination = args.destination if args.destination is not None else LOCAL_DIR
+
+    alert_event = "offhost_backup_stale" if args.check_local_freshness else "offhost_backup_failed"
+    try:
+        if args.check_local_freshness and args.retain_keep is not None:
+            raise BackupFailure("mutually_exclusive_modes")
+        if args.max_age_hours <= 0:
+            raise BackupFailure("invalid_max_age_hours")
+        if args.check_local_freshness:
+            print(
+                check_local_freshness(
+                    destination=destination,
+                    max_age=dt.timedelta(hours=args.max_age_hours),
+                ),
+                flush=True,
+            )
+        elif args.retain_keep is not None:
+            print(
+                prune_local_archives(
+                    destination=destination,
+                    keep=args.retain_keep,
+                    apply=args.apply_retention,
+                ),
+                flush=True,
+            )
+        else:
+            print(pull(destination=destination), flush=True)
         return 0
     except (BackupFailure, OSError, UnicodeError, subprocess.TimeoutExpired) as exc:
         code = exc.code if isinstance(exc, BackupFailure) else type(exc).__name__
+        emit_alert(alert_event, reason=code, alert_command=args.alert_command)
         # Never log token, key, payload, shell command, or untrusted stdout.
         print(f"GRANTS_ENCRYPTED_OFFHOST_FAIL reason={code}", flush=True)
         return 1

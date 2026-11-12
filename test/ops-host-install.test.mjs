@@ -899,3 +899,84 @@ test('T-HOST-26 the rehearsal harness itself rejects a POSIX-only expansion', ()
   assert.ok(!words.join(' ').includes(':-'), 'a POSIX default-expansion survived expansion');
   assert.ok(!/\\$\\{/.test(words.join(' ')), 'unexpanded variable survived into argv');
 });
+
+test('T-INSTALL-5 staged --root --apply --enable strips quotes, passes P-15, and cleans stale drop-ins', () => {
+  const host = hostFixture({
+    enved: {
+      GRANTS_SNAPSHOT_DIR: '"/var/backups/grants-snaps"',
+      GRANTS_RETENTION_APPLY: '"1"',
+    },
+  });
+  try {
+    fs.mkdirSync(path.join(host.root, 'var/backups/grants-snaps'), { recursive: true, mode: 0o700 });
+    fs.symlinkSync(path.join(ROOT, 'deploy'), path.join(host.root, 'opt/salesos-grants/deploy'));
+    fs.symlinkSync(path.join(ROOT, 'scripts'), path.join(host.root, 'opt/salesos-grants/scripts'));
+
+    const first = spawnSync('bash', [INSTALL, '--root', host.root, '--apply', '--enable'], {
+      encoding: 'utf8',
+      env: { ...process.env, GRANTS_INSTALL_ALLOW_NONROOT: '1' },
+    });
+    assert.equal(first.status, 0, `stderr:\n${first.stderr}\nstdout:\n${first.stdout}`);
+    assert.match(first.stdout, /INSTALL_OK/);
+    const dropInPath = path.join(host.root, 'etc/systemd/system/grants-backup.service.d/10-paths.conf');
+    const applyDropIn = path.join(host.root, 'etc/systemd/system/grants-retention.service.d/20-apply.conf');
+    assert.equal(fs.readFileSync(dropInPath, 'utf8'), '[Service]\nReadWritePaths=/var/backups/grants-snaps\n');
+    assert.ok(fs.existsSync(applyDropIn), '20-apply.conf must be created when GRANTS_RETENTION_APPLY="1"');
+
+    // Revert back to default snapshot dir and retention dry-run; stale drop-ins must be removed.
+    const envPath = path.join(host.root, 'etc/salesos-grants/backup.env');
+    const reverted = fs
+      .readFileSync(envPath, 'utf8')
+      .replace('GRANTS_SNAPSHOT_DIR="/var/backups/grants-snaps"', 'GRANTS_SNAPSHOT_DIR="/secure/grants-snapshots"')
+      .replace('GRANTS_RETENTION_APPLY="1"', 'GRANTS_RETENTION_APPLY="0"');
+    fs.writeFileSync(envPath, reverted, { mode: 0o600 });
+
+    const second = spawnSync('bash', [INSTALL, '--root', host.root, '--apply'], {
+      encoding: 'utf8',
+      env: { ...process.env, GRANTS_INSTALL_ALLOW_NONROOT: '1' },
+    });
+    assert.equal(second.status, 0, `stderr:\n${second.stderr}\nstdout:\n${second.stdout}`);
+    assert.ok(!fs.existsSync(dropInPath), 'stale 10-paths.conf must be removed when reverted to default');
+    assert.ok(!fs.existsSync(applyDropIn), 'stale 20-apply.conf must be removed when GRANTS_RETENTION_APPLY="0"');
+  } finally {
+    host.cleanup();
+  }
+});
+
+test('T-HOST-27 staged MATTEX off-host age systemd units enforce hardening, OnFailure alerting, and defined env vars', () => {
+  const offhostDir = path.join(ROOT, 'deploy/mattex-offhost-age-pull');
+  const unitFiles = fs.readdirSync(offhostDir).filter((f) => f.endsWith('.service') || f.endsWith('.timer'));
+  assert.deepEqual(
+    unitFiles.sort(),
+    [
+      'grants-hel1-age-offhost-alert@.service',
+      'grants-hel1-age-offhost-freshness.service',
+      'grants-hel1-age-offhost-freshness.timer',
+      'grants-hel1-age-offhost.service',
+      'grants-hel1-age-offhost.timer',
+    ],
+  );
+  const example = parseEnv(fs.readFileSync(path.join(offhostDir, 'offhost.env.example'), 'utf8'));
+  for (const file of unitFiles.filter((f) => f.endsWith('.service'))) {
+    const raw = fs.readFileSync(path.join(offhostDir, file), 'utf8');
+    const lines = raw
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+    assert.ok(lines.includes('NoNewPrivileges=yes'), `${file} missing NoNewPrivileges=yes`);
+    assert.ok(lines.includes('UMask=0077'), `${file} missing UMask=0077`);
+    for (const line of lines) {
+      assert.ok(!/\b(sh|bash)\s+-c\b/.test(line), `${file} invokes a shell: ${line}`);
+      for (const m of line.matchAll(/\$\{([A-Z_][A-Z0-9_]*)\}|\$([A-Z_][A-Z0-9_]*)/g)) {
+        const key = m[1] || m[2];
+        assert.ok(key in example, `${file} references $${key} missing from offhost.env.example`);
+      }
+    }
+    if (!file.includes('alert@')) {
+      assert.ok(
+        lines.includes('OnFailure=grants-hel1-age-offhost-alert@%n.service'),
+        `${file} missing OnFailure= alert wiring`,
+      );
+    }
+  }
+});

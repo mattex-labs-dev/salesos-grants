@@ -44,6 +44,8 @@ const KNOWN_EVENTS = new Set([
   'backup_record_count_collapsed',
   'backup_retention_anomaly',
   'backup_retention_failed',
+  'offhost_backup_failed',
+  'offhost_backup_stale',
   'unit_failed',
 ]);
 
