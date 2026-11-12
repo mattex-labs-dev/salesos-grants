@@ -80,6 +80,26 @@ class Transfers(unittest.TestCase):
             mod.remote("cat", "synthetic", timeout=10, output=out, max_bytes=122)
             self.assertEqual(out.getvalue(), b'Y' * 122)
 
+    def test_real_subprocess_control_stream_aborts_at_control_limit(self):
+        with patch.object(
+            mod, "SSH",
+            ("python3", "-c", "import sys; sys.stdout.buffer.write(b'A' * 5000)"),
+        ):
+            with self.assertRaisesRegex(mod.BackupFailure, "remote_control_exceeds_limit"):
+                mod.remote("ls", "-1", mod.REMOTE_DIR, timeout=10, max_bytes=256)
+
+    def test_ancestor_destination_symlink_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            real = base / "real"
+            real.mkdir(mode=0o700)
+            link = base / "linked-parent"
+            link.symlink_to(real)
+            nested = link / "grants-encrypted"
+            with patch.object(mod, "remote", remote_stub):
+                with self.assertRaisesRegex(mod.BackupFailure, "unsafe_destination_symlink"):
+                    mod.pull(destination=nested, now=NOW)
+
     def test_synthetic_ciphertext_published_with_verified_hash(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "remote", remote_stub):
             root = Path(tmp) / "out"

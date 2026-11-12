@@ -17,7 +17,9 @@
  * Exit codes: 0 = boundary intact; 1 = leak or missing entry point; 2 = cannot check.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import fs, { readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 /** Prefixes that must never appear in the published tarball. */
 const FORBIDDEN_PREFIXES = ['web/', 'docs/', 'test/', 'src/', 'data/companies/', 'reports/'];
@@ -39,13 +41,34 @@ function readPackJson(argument) {
     }
   }
   let raw;
+  const cwd = process.cwd();
+  // Stage into a private temp directory before running `npm pack --dry-run --json`:
+  // npm 10 unconditionally runs `"prepare": "npm run build"` (`tsc`) during `npm pack`,
+  // which otherwise truncates and rewrites `lib/**/*.js` in place while parallel
+  // `node --test` workers are importing `lib/*`.
+  const stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-pack-stage-'));
   try {
-    raw = execFileSync('npm', ['pack', '--dry-run', '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const skipTop = new Set(['.git', 'node_modules', '.ci-local']);
+    for (const entry of fs.readdirSync(cwd)) {
+      if (skipTop.has(entry)) continue;
+      fs.cpSync(path.join(cwd, entry), path.join(stageDir, entry), { recursive: true });
+    }
+    const nm = path.join(cwd, 'node_modules');
+    if (fs.existsSync(nm)) {
+      fs.symlinkSync(nm, path.join(stageDir, 'node_modules'), 'dir');
+    }
+    raw = execFileSync('npm', ['pack', '--dry-run', '--json'], {
+      cwd: stageDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
   } catch (error) {
     // npm prints the tarball summary on stderr; a non-zero exit here means the
     // package cannot be produced at all, which is a harder failure than a leak.
     console.error(`PACKAGE_BOUNDARY_FAIL: npm pack --dry-run failed: ${(error.stderr || error.message || '').trim()}`);
     process.exit(2);
+  } finally {
+    fs.rmSync(stageDir, { recursive: true, force: true });
   }
   try {
     return JSON.parse(raw);

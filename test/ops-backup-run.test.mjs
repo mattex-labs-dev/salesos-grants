@@ -102,12 +102,24 @@ test('T-BKP-3: a failing backup emits an alert event, and no alert is silent', (
   assert.equal(result.status, 1);
   // stderr always carries the event, so the journal sees it even with no sink.
   assert.match(result.stderr, /ALERT \{.*"event":"backup_failed"/);
+  assert.match(result.stderr, /ALERT_DELIVERED \{.*"event":"backup_failed".*"delivered":true/);
   assert.ok(fs.existsSync(alertLog), 'alert command received the event');
   const events = fs.readFileSync(alertLog, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   assert.equal(events.length, 1);
   assert.equal(events[0].event, 'backup_failed');
   assert.equal(events[0].severity, 'critical');
   assert.equal(events[0].service, 'salesos-grants');
+
+  // When the alert sink fails, ALERT_DELIVERED / "delivered":true must NOT be emitted.
+  const failedSink = invoke([
+    '--runtime-dir', path.join(base, 'does-not-exist'),
+    '--key-file', keyFile,
+    '--out-dir', outDir,
+    '--alert-command', 'exit 2',
+  ]);
+  assert.equal(failedSink.status, 1);
+  assert.match(failedSink.stderr, /ALERT_DELIVERY_FAIL/);
+  assert.doesNotMatch(failedSink.stderr, /"delivered":true/);
 }));
 
 test('T-BKP-4: a placeholder key is refused instead of producing a green backup nobody can restore', () => fixture(({ runtime, outDir, keyFile, invoke }) => {

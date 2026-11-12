@@ -1,0 +1,17 @@
+# Staged MATTEX user unit for Issue #6 (NOT installed automatically).
+# Enable ONLY after:
+#   1. production age recipient identity is separately escrowed,
+#   2. an isolated populated HEL1 age archive restore is proven, and
+#   3. alert forwarding for failed runs is verified.
+[Unit]
+Description=Pull age-encrypted SalesOS Grants archive from HEL1 (ciphertext-only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ExecStart=/usr/bin/python3 -B %h/salesos-grants/scripts/ops/pull-grants-age-offhost.py
+TimeoutStartSec=180

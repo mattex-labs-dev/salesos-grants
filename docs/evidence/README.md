@@ -13,11 +13,12 @@ identical to a completed one. A path that a program checks does not.
 | File | Must contain | Produced by |
 |---|---|---|
 | `host-restore-drill.txt` | a line starting `RESTORE_DRILL_PASS` | `node scripts/ops/restore-drill.cjs` on the host, with the real key |
-| `host-alert-proof.txt` | `{"event":"backup_failed", ... "delivered":true}` | remove the key, start `grants-backup.service`, then record the journal line **and** the sink receipt |
+| `host-alert-proof.txt` | `{"event":"backup_failed", ... "delivered":true}` (e.g. `ALERT_DELIVERED {...}`) | induced backup failure with `--alert-command` configured so the sink exits `0` and `backup-run.cjs` emits `ALERT_DELIVERED` |
 | `host-staging-smoke.txt` | `STAGING_SMOKE_PASS` | `npm run smoke:staging -- --base-url URL` (nine HTTP checks incl. fail-closed `/v1/*`) |
 | `escrow-<custodian>.txt` | a line starting `ESCROW_VERIFY_PASS custodian=<custodian>` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` |
-| `host-runner-isolation.txt` | a line starting `RUNNER_ISOLATION_PASS` with JSON facts | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` (closes `BL-014`) |
 | `escrow-<other-custodian>.txt` | ditto, a **different** custodian | ditto |
+| `host-runner-isolation.txt` | a line starting `RUNNER_ISOLATION_PASS` with JSON facts | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` (closes `BL-014`; optional `--require-memory-limit --require-pids-limit --require-no-new-privs --require-dropped-caps` for container hardening) |
+| `host-rollback.txt` | a line starting `ROLLBACK_REHEARSAL_PASS` | `bash scripts/ops/rehearse-hel1-rollback.sh <prev-tag> <curr-tag>` on HEL1 (read by `npm run release:readiness` for gate `R9`) |
 
 Two escrow files are required on purpose: "escrowed with two custodians" is the
 requirement, and one file cannot demonstrate it. The names are yours to choose — they

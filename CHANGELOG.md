@@ -7,6 +7,44 @@ version is an honest statement that recovery and deployment gates are still open
 
 ## [Unreleased]
 
+### Added
+
+- **Container hardening checks and staged operator templates for ZBOOK (`#8`) and MATTEX (`#6`).**
+  `scripts/ops/runner-isolation-check.cjs` accepts `--require-memory-limit`,
+  `--require-pids-limit`, `--require-no-new-privs`, and `--require-dropped-caps` (`R-06`–`R-09`)
+  against cgroup v2/v1 and `/proc/self/status`, matching `deploy/zbook-ci-runner.compose.example.yml`.
+  Staged MATTEX systemd `--user` units in `deploy/mattex-offhost-age-pull/` prepare a rollbackable
+  cutover to `/home/guyverx/backups/hel1/grants-encrypted` once key escrow and isolated production
+  restore gates pass.
+- **Governance, node-role, rollback rehearsal, and staged `age` off-host tooling (`#28`–`#34`,
+  2026-11-01–2026-11-06).** Added `scripts/ops/rehearse-hel1-rollback.sh`,
+  `scripts/decision-doc-gate.py`, `scripts/check_node_roles.py` (`MATTEX → ZBOOK → HEL1`),
+  `DECISION-20261103-001`, and `scripts/ops/pull-grants-age-offhost.py` with unit and offline
+  `age` restore integration tests.
+
+### Fixed
+
+- **Parallel `node --test` race in `check-package-boundary.mjs` (`T-PKG-8`).** Running `npm pack --dry-run`
+  in the live working tree caused npm 10 to execute `"prepare": "npm run build"` (`tsc`) in place,
+  truncating and rewriting `lib/**/*.js` while sibling test workers imported `lib/*`. `check-package-boundary.mjs`
+  now stages into an isolated temporary directory before invoking `npm pack --dry-run --json`, and
+  `T-PKG-8` asserts that `lib/index.js` `mtimeMs` is untouched.
+- **Ceremony alert-proof and evidence seam (`backup-run.cjs` ↔ `close-blockers-remote.mjs` ↔
+  `blocker-status.mjs`).** `backup-run.cjs`, `freshness-check.cjs`, `backup-retention.cjs`,
+  `verify-remote.cjs`, and `unit-failure-alert.cjs` now emit `ALERT_DELIVERED {...,"delivered":true}`
+  when `--alert-command` exits `0`. `close-blockers-remote.mjs` requires `"delivered":true` on the
+  induced-failure step, preserves full multi-line step output into `docs/evidence/*`, validates
+  `--runner-user`, and switches to the runner account via `sudo -n -u` (`T-CL-9c`, `T-RI-7`, `T-RI-8`).
+- **`release-readiness.mjs` wired to real branch-protection payloads and `docs/evidence/*` (`R3`,
+  `R5`–`R9`).** `readBranchProtection()` parses `required_status_checks.contexts` and distinguishes
+  `403` missing `Administration` permission from plan limits; `collectHostEvidence()` reads
+  `host-restore-drill.txt`, `host-alert-proof.txt`, `escrow-*.txt`, `host-staging-smoke.txt`, and
+  `host-rollback.txt` (`ROLLBACK_REHEARSAL_PASS`) (`T-RR-14`, `T-RR-15`).
+- **Off-host `age` puller defence-in-depth (`pull-grants-age-offhost.py`, `#6`).** Bounded SSH
+  control-command stdout (`MAX_CONTROL_BYTES = 1 MiB`), added `--` after `sudo -n`, refused
+  ancestor symlinks on `destination`, and verified directory permissions via `O_DIRECTORY | O_NOFOLLOW`
+  + `os.fstat()`.
+
 ### Fixed
 
 - **A test measured the shared temp root, so it failed whenever a neighbour was running —

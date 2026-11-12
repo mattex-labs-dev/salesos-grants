@@ -1,14 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
   evaluateReadiness,
+  readBranchProtection,
+  collectHostEvidence,
+  collectFacts,
   GATES,
   VERIFIED,
   UNVERIFIED,
   BLOCKED,
 } from '../scripts/ops/release-readiness.mjs';
+import { OK, ABSENT, PERMISSION, PLAN } from '../scripts/ops/github-probe.mjs';
 
 /**
  * The release gate table (R1–R10) used to be prose: a status line somebody edited by
@@ -169,4 +176,70 @@ test('T-RR-13 --json emits exactly one parseable document', () => {
   assert.equal(report.gates.length, 10);
   assert.equal(typeof report.ready, 'boolean');
   assert.ok(report.counts.VERIFIED >= 1, 'R10 should be verifiable offline');
+});
+
+test('T-RR-14 readBranchProtection parses required contexts and classifies 403 permission vs plan', () => {
+  const full = readBranchProtection({
+    kind: OK,
+    body: { required_status_checks: { contexts: six } },
+  });
+  assert.equal(statusOf(evaluateReadiness(readyFacts({ branchProtection: full })), 'R3'), VERIFIED);
+
+  const partial = readBranchProtection({
+    kind: OK,
+    body: { required_status_checks: { contexts: six.slice(0, 5) } },
+  });
+  assert.equal(statusOf(evaluateReadiness(readyFacts({ branchProtection: partial })), 'R3'), UNVERIFIED);
+
+  const absent = readBranchProtection({ kind: ABSENT, body: null });
+  const absentReport = evaluateReadiness(readyFacts({ branchProtection: absent }));
+  assert.equal(statusOf(absentReport, 'R3'), UNVERIFIED);
+  assert.match(absentReport.gates.find((g) => g.id === 'R3').evidence, /no required status checks/);
+
+  const perm = readBranchProtection({ kind: PERMISSION, body: null });
+  const permReport = evaluateReadiness(readyFacts({ branchProtection: perm }));
+  assert.equal(statusOf(permReport, 'R3'), BLOCKED);
+  assert.match(permReport.gates.find((g) => g.id === 'R3').evidence, /credential lacks Administration/);
+
+  const plan = readBranchProtection({ kind: PLAN, body: null });
+  assert.equal(statusOf(evaluateReadiness(readyFacts({ branchProtection: plan })), 'R3'), BLOCKED);
+});
+
+test('T-RR-15 collectHostEvidence reads real evidence files for R5–R9 and rejects hollow files', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-rr-ev-'));
+  try {
+    // Hollow / single-custodian files must leave R5–R9 unverified/blocked.
+    fs.writeFileSync(path.join(dir, 'host-restore-drill.txt'), 'almost passed\n');
+    fs.writeFileSync(path.join(dir, 'host-alert-proof.txt'), 'ALERT {"event":"backup_failed"}\n');
+    fs.writeFileSync(path.join(dir, 'escrow-alice.txt'), 'ESCROW_VERIFY_PASS custodian=alice\n');
+    const hollowFacts = collectFacts({ sha, network: false, evidenceDir: dir });
+    const hollowReport = evaluateReadiness(hollowFacts);
+    assert.equal(statusOf(hollowReport, 'R5'), UNVERIFIED);
+    for (const id of ['R6', 'R7', 'R8', 'R9']) assert.equal(statusOf(hollowReport, id), BLOCKED, id);
+
+    // Real markers flip R5–R9 to VERIFIED.
+    fs.writeFileSync(path.join(dir, 'host-restore-drill.txt'), 'RESTORE_DRILL_PASS {"companies":3}\n');
+    fs.writeFileSync(
+      path.join(dir, 'host-alert-proof.txt'),
+      'ALERT_DELIVERED {"event":"backup_failed","severity":"critical","delivered":true}\n',
+    );
+    fs.writeFileSync(path.join(dir, 'escrow-bob.txt'), 'ESCROW_VERIFY_PASS custodian=bob\n');
+    fs.writeFileSync(path.join(dir, 'host-staging-smoke.txt'), 'STAGING_SMOKE_PASS {"checks":9}\n');
+    fs.writeFileSync(path.join(dir, 'host-rollback.txt'), 'ROLLBACK_REHEARSAL_PASS previous-tag->current-tag\n');
+
+    const hostEv = collectHostEvidence(dir);
+    assert.equal(hostEv.drill.passed, true);
+    const fullFacts = collectFacts({ sha, network: false, evidenceDir: dir });
+    const fullReport = evaluateReadiness({
+      ...readyFacts(),
+      drill: fullFacts.drill,
+      alertProof: fullFacts.alertProof,
+      escrow: fullFacts.escrow,
+      staging: fullFacts.staging,
+      rollback: fullFacts.rollback,
+    });
+    assert.equal(fullReport.ready, true, JSON.stringify(fullReport.gates));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

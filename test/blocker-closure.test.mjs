@@ -16,9 +16,12 @@ import {
 } from '../scripts/ops/close-blockers-remote.mjs';
 import { evaluateBlockers, requiredContexts, SOLVED } from '../scripts/ops/blocker-status.mjs';
 import { OK, PERMISSION } from '../scripts/ops/github-probe.mjs';
+import { collectHostEvidence, evaluateReadiness, VERIFIED } from '../scripts/ops/release-readiness.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('../scripts/ops/close-blockers-remote.mjs', import.meta.url));
+const BACKUP_RUN = fileURLToPath(new URL('../scripts/ops/backup-run.cjs', import.meta.url));
+const ALERT_SINK = fileURLToPath(new URL('../scripts/ops/alert-sink.cjs', import.meta.url));
 
 /**
  * The closure tooling is the part that will run unattended, on a host, at a time when
@@ -44,14 +47,16 @@ const okOutput = {
   backup: 'success',
   'archive-verify': 'VERIFY_REMOTE_PASS {"files":1,"records":3}',
   drill: 'DRILL_PASS 15 checks\nRESTORE_DRILL_PASS {"companies":3}',
-  'induced-failure': 'ALERT {"event":"backup_failed","severity":"critical"}',
+  'induced-failure':
+    'BACKUP_FAIL: key file does not exist\n' +
+    'ALERT {"event":"backup_failed","severity":"critical"}\n' +
+    'ALERT_DELIVERED {"event":"backup_failed","severity":"critical","delivered":true}',
   'staging-smoke': 'STAGING_SMOKE_PASS {"checks":9}',
 };
 
 /** A transport that answers each command with the canned output that matches it. */
 const goodRun = (calls = []) => (command, meta = {}) => {
   calls.push({ command, meta });
-  const key = Object.keys(okOutput).find((id) => command.includes(id === 'archive-verify' ? 'verify-remote' : id));
   const map = {
     'host-preflight': okOutput.preflight,
     'systemctl start': okOutput.backup,
@@ -61,10 +66,10 @@ const goodRun = (calls = []) => (command, meta = {}) => {
     'staging-smoke': okOutput['staging-smoke'],
   };
   const match = Object.keys(map).find((needle) => command.includes(needle));
-  const stdout = match ? map[match] : '';
-  // The induced-failure step is expected to exit non-zero.
-  const status = command.includes('backup-run') ? 1 : 0;
-  return { status, stdout, stderr: stdout.startsWith('ALERT') ? stdout : '' };
+  const payload = match ? map[match] : '';
+  const isInduced = command.includes('backup-run');
+  // The induced-failure step writes diagnostics + ALERT + ALERT_DELIVERED to stderr and exits non-zero.
+  return { status: isInduced ? 1 : 0, stdout: isInduced ? '' : payload, stderr: isInduced ? payload : '' };
 };
 
 // ------------------------------------------------------------- argument safety ---
@@ -285,6 +290,144 @@ test('T-CL-9b what the ceremony writes is what the blocker report reads', () => 
   });
 });
 
+// T-CL-9c: end-to-end subprocess seam test — runs the real backup-run.cjs + alert-sink.cjs
+// through runCeremony -> writeEvidence (with empty `outputs`, matching main()) -> evaluateBlockers
+// AND collectHostEvidence + evaluateReadiness.
+test('T-CL-9c real backup-run + alert-sink output survives runCeremony and writeEvidence into blocker and readiness gates', () => {
+  withEvidenceDir((dir) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'grants-e2e-seam-'));
+    try {
+      const sinkFile = path.join(tmp, 'alerts.jsonl');
+      const alertCmd = `${JSON.stringify(process.execPath)} ${JSON.stringify(ALERT_SINK)} --jsonl ${JSON.stringify(sinkFile)}`;
+      const realInduced = spawnSync(
+        process.execPath,
+        [
+          BACKUP_RUN,
+          '--runtime-dir', path.join(tmp, 'runtime'),
+          '--key-file', path.join(tmp, 'absent.key'),
+          '--out-dir', path.join(tmp, 'backups'),
+          '--alert-command', alertCmd,
+        ],
+        { encoding: 'utf8' },
+      );
+      assert.notEqual(realInduced.status, 0);
+      assert.match(realInduced.stderr, /ALERT_DELIVERED \{.*"delivered":true/);
+
+      // Also verify that a failing sink (no ALERT_DELIVERED) is rejected by runCeremony.
+      const unconfiguredInduced = spawnSync(
+        process.execPath,
+        [
+          BACKUP_RUN,
+          '--runtime-dir', path.join(tmp, 'runtime'),
+          '--key-file', path.join(tmp, 'absent.key'),
+          '--out-dir', path.join(tmp, 'backups'),
+        ],
+        { encoding: 'utf8' },
+      );
+      const rejectedSteps = runCeremony(baseOptions(), (command) => {
+        if (command.includes('backup-run')) {
+          return { status: unconfiguredInduced.status, stdout: unconfiguredInduced.stdout, stderr: unconfiguredInduced.stderr };
+        }
+        return goodRun()(command);
+      });
+      assert.equal(
+        rejectedSteps.find((s) => s.id === 'induced-failure').status,
+        'failed',
+        'an alert without delivered:true must fail the ceremony step',
+      );
+
+      fs.writeFileSync(path.join(tmp, 'a.txt'), 'ESCROW_VERIFY_PASS custodian=alice archive=x\n');
+      fs.writeFileSync(path.join(tmp, 'b.txt'), 'ESCROW_VERIFY_PASS custodian=bob archive=x\n');
+
+      const opts = {
+        ...baseOptions({
+          custodians: [
+            { name: 'alice', file: path.join(tmp, 'a.txt') },
+            { name: 'bob', file: path.join(tmp, 'b.txt') },
+          ],
+          runnerUser: 'grants-runner',
+          forbidPorts: [5432],
+        }),
+      };
+
+      const steps = runCeremony(opts, (command) => {
+        if (command.includes('backup-run')) {
+          return { status: realInduced.status, stdout: realInduced.stdout, stderr: realInduced.stderr };
+        }
+        if (command.includes('runner-isolation-check')) {
+          return {
+            status: 0,
+            stdout:
+              'PASS R-01: running as grants-runner\n' +
+              'RUNNER_ISOLATION_PASS {"user":"grants-runner","groups":["grants-runner"],"home":"/home/grants-runner","listeningPorts":[],"forbidden":[5432]}\n',
+            stderr: '',
+          };
+        }
+        return goodRun()(command);
+      });
+      assert.ok(
+        steps.every((s) => s.status === 'passed' || s.status === 'skipped'),
+        steps.map((s) => `${s.id}:${s.status}:${s.detail}`).join('; '),
+      );
+      steps.push({
+        id: 'staging-smoke',
+        title: 'staging smoke',
+        status: 'passed',
+        detail: okOutput['staging-smoke'],
+        output: okOutput['staging-smoke'],
+      });
+
+      // Match main(): pass outputs: {} so writeEvidence relies on step.output captured by runCeremony.
+      const written = writeEvidence({ steps, custodians: opts.custodians, outputs: {}, dir });
+      assert.equal(written.length, 6);
+
+      const blockerReport = evaluateBlockers({
+        contexts: requiredContexts(),
+        probes: {
+          protection: { kind: OK, body: { required_status_checks: { contexts: requiredContexts() } }, cause: 'x' },
+          rulesets: { kind: OK, body: [], cause: 'x' },
+          runners: { kind: PERMISSION, body: null, cause: 'x' },
+          image: { kind: OK, body: [{ conclusion: 'success', databaseId: 7, headSha: 'abcdef1' }], cause: 'x' },
+        },
+        evidence: (name) => {
+          try {
+            return fs.readFileSync(path.join(dir, name), 'utf8');
+          } catch {
+            return null;
+          }
+        },
+        listEvidence: () => fs.readdirSync(dir),
+      });
+      assert.equal(blockerReport.solved, true, JSON.stringify(blockerReport.results));
+
+      const hostEv = collectHostEvidence(dir);
+      const readiness = evaluateReadiness({
+        sha: 'a'.repeat(40),
+        network: false,
+        verify: { green: true, detail: 'ok' },
+        ci: { expected: [], checkRuns: [] },
+        branchProtection: { readable: true, required: ['x'] },
+        image: { digest: 'sha256:abc' },
+        drill: hostEv.drill,
+        alertProof: hostEv.alertProof,
+        escrow: hostEv.escrow,
+        staging: hostEv.staging,
+        rollback: { host: 'ROLLBACK_REHEARSAL_PASS' },
+        version: { packageVersion: '0.4.0', changelogHasUnreleased: true, tagMatchesVersion: false },
+      });
+      for (const gateId of ['R5', 'R6', 'R7', 'R8']) {
+        assert.equal(
+          readiness.gates.find((g) => g.id === gateId).status,
+          VERIFIED,
+          `expected ${gateId} to be VERIFIED from real ceremony evidence`,
+        );
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+});
+
 // T-CL-10: no failed step may leave an evidence file behind for a later run to trust.
 test('T-CL-10 a failed drill writes no drill evidence', () => {
   withEvidenceDir((dir) => {
@@ -416,7 +559,13 @@ test('T-SMOKE-2 a transport error is a failed check, not a crash', async () => {
 
 // ------------------------------------------------------ runner isolation check ---
 
-import { parseListeningPorts, findPrivateKeyFiles, evaluate as evaluateIsolation } from '../scripts/ops/runner-isolation-check.cjs';
+import {
+  parseListeningPorts,
+  findPrivateKeyFiles,
+  parseContainerHardening,
+  parseArgs as parseIsolationArgs,
+  evaluate as evaluateIsolation,
+} from '../scripts/ops/runner-isolation-check.cjs';
 
 const isolationOptions = { expectUser: 'grants-runner', forbidPorts: [5432], allowDockerGroup: false, home: '/home/grants-runner' };
 const cleanFacts = {
@@ -496,4 +645,54 @@ test('T-RI-7 the check is required by the ceremony once a runner identity is dec
   const step = withRunner.find((s) => s.id === 'runner-isolation');
   assert.ok(!step.optional);
   assert.match(step.command, /--expect-user grants-runner --forbid-port 5432/);
+  assert.match(step.command, /sudo -n -u grants-runner/, 'switches to the runner account when SSH user differs');
+
+  assert.throws(
+    () => remoteSteps({ ...baseOptions(), runnerUser: 'bad;id' }),
+    /unsafe --runner-user/,
+  );
+});
+
+test('T-RI-8 container hardening checks verify cgroup memory/PID limits, NoNewPrivs, and dropped capabilities', () => {
+  const opts = parseIsolationArgs([
+    '--expect-user', 'runner',
+    '--forbid-port', '5432',
+    '--require-memory-limit',
+    '--require-pids-limit',
+    '--require-no-new-privs',
+    '--require-dropped-caps',
+  ]);
+  const hardened = parseContainerHardening({
+    memoryMax: '5368709120\n',
+    pidsMax: '512\n',
+    procStatus: 'Name:\tnode\nNoNewPrivs:\t1\nCapEff:\t0000000000000000\n',
+  });
+  const pass = evaluateIsolation(opts, {
+    ...cleanFacts,
+    user: 'runner',
+    groups: 'runner',
+    home: '/home/runner',
+    hardening: hardened,
+  });
+  assert.equal(pass.ok, true);
+  for (const id of ['R-06', 'R-07', 'R-08', 'R-09']) {
+    assert.equal(pass.checks.find((c) => c.id === id).status, 'pass', id);
+  }
+
+  const unhardened = parseContainerHardening({
+    memoryMax: 'max\n',
+    pidsMax: 'max\n',
+    procStatus: 'Name:\tnode\nNoNewPrivs:\t0\nCapEff:\t00000000a80425fb\n',
+  });
+  const fail = evaluateIsolation(opts, {
+    ...cleanFacts,
+    user: 'runner',
+    groups: 'runner',
+    home: '/home/runner',
+    hardening: unhardened,
+  });
+  assert.equal(fail.ok, false);
+  for (const id of ['R-06', 'R-07', 'R-08', 'R-09']) {
+    assert.equal(fail.checks.find((c) => c.id === id).status, 'fail', id);
+  }
 });

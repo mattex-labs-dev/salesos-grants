@@ -85,6 +85,9 @@ function main() {
     process.stderr.write(`ALERT_DELIVERY_FAIL: ${detail}\n`);
     return 1;
   }
+  process.stderr.write(
+    `ALERT_DELIVERED ${JSON.stringify({ event: event.event, severity: event.severity, unit: options.unit, delivered: true, at: new Date().toISOString() })}\n`,
+  );
   process.stdout.write(`UNIT_ALERT_SENT ${options.unit}\n`);
   return 0;
 }
