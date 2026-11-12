@@ -1,9 +1,11 @@
 # Solving the remaining blockers
 
-> **Status:** 2026-10-30. Four blockers are open: `BL-003`, `BL-014` (narrowed),
-> `BL-019`, `BL-020`. This file records what was attempted, the exact error each
-> attempt produced, and the precise action that closes each one. Run
-> `npm run blockers` to re-evaluate at any time — it reads the same evidence this
+> **Status:** Reconciled 2026-11-12. Four blockers are open: `BL-003`, `BL-014`
+> (narrowed — ZBOOK container hardening + repo evidence artifact pending), `BL-019`,
+> `BL-020`. This file records what was attempted, the exact error each attempt
+> produced, and the precise action that closes each one under the permanent
+> `MATTEX → ZBOOK → HEL1` node-role contract (`docs/governance/INFRA-ROLES-20261102-001.md`).
+> Run `npm run blockers` to re-evaluate at any time — it reads the same evidence this
 > file describes.
 
 ## The first finding: `BL-003` was mis-diagnosed, and the fix is cheaper than recorded
@@ -75,24 +77,30 @@ The API cannot answer this — `gh api .../actions/runners` returns
 `Resource not accessible by integration`, and even with access it reports labels and
 status, not filesystem reachability.
 
-**Action (on the host, as the runner user):**
+**Action (on ZBOOK, inside container `grants-zbook-isolated-02` after applying `deploy/zbook-ci-runner.compose.example.yml`):**
 
 ```bash
-node scripts/ops/runner-isolation-check.cjs --expect-user <runner-user> \
-  --forbid-port 5432 --forbid-port 6379 \
-  | tee /opt/salesos-grants/docs/evidence/host-runner-isolation.txt
+docker exec grants-zbook-isolated-02 \
+  node /home/runner/_work/salesos-grants/salesos-grants/scripts/ops/runner-isolation-check.cjs \
+  --expect-user runner --forbid-port 5432 --forbid-port 6379 \
+  --require-memory-limit --require-pids-limit --require-no-new-privs --require-dropped-caps \
+  > docs/evidence/host-runner-isolation.txt
 ```
 
-The operator declares what "isolated" means for this host; the tool verifies it and
+The operator declares what "isolated" means for this runner; the tool verifies it and
 prints `RUNNER_ISOLATION_PASS` with the facts only when the expectations hold:
 
 | Check | Kind |
 |---|---|
-| not root | hard fail |
-| is the declared user | hard fail |
-| no operator private keys in the runner's home | hard fail |
-| no forbidden port listening | hard fail |
-| docker-group membership | **warning** |
+| not root (`R-01`) | hard fail |
+| is the declared user (`R-02`) | hard fail |
+| no operator private keys in the runner's home (`R-03`) | hard fail |
+| no forbidden port listening (`R-04`) | hard fail |
+| docker-group membership (`R-05`) | **warning** |
+| cgroup memory ceiling (`R-06`, `--require-memory-limit`) | hard fail when requested |
+| cgroup PID ceiling (`R-07`, `--require-pids-limit`) | hard fail when requested |
+| `NoNewPrivs=1` (`R-08`, `--require-no-new-privs`) | hard fail when requested |
+| dropped Linux capabilities `CapEff=0` (`R-09`, `--require-dropped-caps`) | hard fail when requested |
 
 The last one is deliberate. `docker` group membership is root-equivalent, so it is a
 real isolation finding — but it is also the documented fix for `BL-019`, and failing on
@@ -193,9 +201,9 @@ $ getent hosts hel1-01.mattex    → no resolution
 
 `ssh` is installed and outbound TCP is reachable, so the missing pieces are exactly two:
 a resolvable address (Tailscale auth, or a public IP/port) and a private key present in
-the environment. Neither is something to paste into a chat message — provision them to
-the sandbox and the command above closes `BL-019`, `BL-020` and most of `BL-014` in one
-run.
+the environment. Neither is something to paste into a chat message — run the HEL1
+ceremony from MATTEX to close `BL-020` (and `BL-014` once `host-runner-isolation.txt`
+is collected from ZBOOK); `BL-019` closes separately once `image.yml` succeeds on ZBOOK.
 
 ## BL-020 — operated recovery proof
 
@@ -208,9 +216,10 @@ skipped, and a skipped instruction is indistinguishable from a completed one.
 | Artifact | Command / procedure | Marker |
 |---|---|---|
 | `host-restore-drill.txt` | `node scripts/ops/restore-drill.cjs` on the host with the real key | `RESTORE_DRILL_PASS` |
-| `host-alert-proof.txt` | remove the key, `systemctl start grants-backup.service`, record the journal line and the sink receipt | `"delivered":true` |
+| `host-alert-proof.txt` | run `backup-run.cjs` with an **absent** `--key-file` path and `--alert-command` wired to the sink (`never` delete the real snapshot key) | `"delivered":true` (`ALERT_DELIVERED`) |
 | `host-staging-smoke.txt` | HEL1 smoke against synthetic data | `STAGING_SMOKE_PASS` |
 | `escrow-<custodian>.txt` | `node scripts/ops/escrow-verify.cjs --custodian <name> ...` | `ESCROW_VERIFY_PASS custodian=<name>` |
+| `host-rollback.txt` *(for release gate `R9`)* | `bash scripts/ops/rehearse-hel1-rollback.sh <prev-tag> <curr-tag>` on HEL1 | `ROLLBACK_REHEARSAL_PASS` |
 
 Two escrow files are required because one file cannot demonstrate "two custodians",
 so the names are discovered rather than fixed: any two custodian names satisfy the

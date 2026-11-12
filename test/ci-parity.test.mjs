@@ -1,9 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { findUnpinnedWorkflowActions } from '../scripts/lint.mjs';
 
-const read = (relative) => fs.readFileSync(fileURLToPath(new URL(`../${relative}`, import.meta.url)), 'utf8');
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const read = (relative) => fs.readFileSync(path.join(ROOT, relative), 'utf8');
 
 const workflow = read('.github/workflows/ci.yml');
 const localMatrix = read('scripts/ci-local.sh');
@@ -24,13 +28,16 @@ const REQUIRED_IN_BOTH = [
   ['install dependencies', 'npm ci'],
   ['dependency audit', 'npm run audit'],
   ['lint', 'npm run lint'],
+  ['node-role policy', 'scripts/check_node_roles.py'],
   ['typecheck', 'npm run typecheck'],
   ['build', 'npm run build'],
   ['unit/integration tests', 'npm test'],
+  ['python ops & backup tests', 'unittest discover -s test -p'],
   ['coverage gate', 'npm run coverage'],
   ['populated restore drill', 'scripts/ops/restore-drill.cjs'],
   ['CLI smoke (list)', 'lib/cli.js list'],
   ['package boundary', 'scripts/check-package-boundary.mjs'],
+  ['handoff pack drift gate', 'scripts/ops/handoff-pack.mjs --check'],
 ];
 
 test('T-PARITY-1: every CI step has a local equivalent in scripts/ci-local.sh', () => {
@@ -81,8 +88,37 @@ test('T-PARITY-4: the local matrix reads its node/tz list from ci.yml rather tha
 });
 
 test('T-PARITY-5: no step silently ignores failure', () => {
-  // `run_step` returns non-zero on failure and every caller must react. A `|| true`
-  // or a trailing `; ok` in the local matrix would make it report PASS regardless.
+  // `run_step` returns non-zero on failure and every caller must react. A `|| true`,
+  // a dead variable (`job_failed=1`), or a trailing `; ok` in the local matrix would
+  // make it report PASS regardless.
   assert.doesNotMatch(localMatrix, /run_step\s+"[^"]+"[^\n]*\|\|\s*true/, 'a step must never be allowed to fail silently');
   assert.doesNotMatch(workflow, /continue-on-error:\s*true/, 'CI steps must not be allow-failure');
+
+  const guardedSteps = [...localMatrix.matchAll(/if ! run_step "([^"]+)"[^\n]*;\s*then([\s\S]*?)\n\s*fi/g)];
+  assert.ok(guardedSteps.length >= 8, 'expected guarded run_step blocks in ci-local.sh');
+  for (const [, stepName, body] of guardedSteps) {
+    assert.match(body, /result="FAIL"/, `run_step "${stepName}" failure handler must set result="FAIL"`);
+  }
+});
+
+test('T-PARITY-6: every workflow action is pinned to a 40-char commit SHA (CI-002)', () => {
+  const wfDir = path.join(ROOT, '.github/workflows');
+  const wfFiles = fs.readdirSync(wfDir).filter((f) => /\.ya?ml$/.test(f));
+  assert.ok(wfFiles.length >= 3);
+  for (const file of wfFiles) {
+    const unpinned = findUnpinnedWorkflowActions(read(`.github/workflows/${file}`));
+    assert.deepEqual(unpinned, [], `unpinned action in ${file}: ${JSON.stringify(unpinned)}`);
+  }
+
+  // Prove the detector is non-vacuous against moving tags and branch refs.
+  const bad = findUnpinnedWorkflowActions(
+    'steps:\n  - uses: actions/checkout@v4\n  - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5\n  - uses: ./local-action\n',
+  );
+  assert.deepEqual(bad, [{ line: 2, ref: 'actions/checkout@v4' }]);
+});
+
+test('T-PARITY-7: scripts/lint.mjs passes end-to-end on the repository', () => {
+  const run = spawnSync(process.execPath, [path.join(ROOT, 'scripts/lint.mjs')], { cwd: ROOT, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /lint passed \(\d+ web files, \d+ workflow files/);
 });
