@@ -24,6 +24,19 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **Rollback rehearsal `R9` marker/CLI alignment, Issue `#6` Gate #4 off-host alerting/freshness/retention,
+  and `deploy/install-host.sh` post-install preflight guard.** Parameterized
+  `scripts/ops/rehearse-hel1-rollback.sh` (`<base-dir> <candidate-dir>`, `--local`), verified
+  `capabilities.hostAdapter === false`, and emitted `ROLLBACK_REHEARSAL_PASS` matching
+  `release-readiness.mjs` `R9` (`T-RB-1`–`T-RB-3`). Extended `scripts/ops/pull-grants-age-offhost.py`
+  and `deploy/mattex-offhost-age-pull/` with shell-free `alert-sink.cjs` alerting
+  (`offhost_backup_failed`, `offhost_backup_stale`), `OnFailure=` unit wiring, offline
+  `--check-local-freshness`, and fail-closed `--retain-keep` (`>= 7`) (`T-HOST-27`). Hardened
+  `deploy/install-host.sh` and `scripts/ops/close-blockers-remote.mjs` to pass `node --` before
+  `host-preflight.cjs ... --env-file` (preventing Node 22's built-in `--env-file` runtime flag from
+  intercepting the argument), strip surrounding quotes, remove stale systemd drop-ins, support
+  staged `--root` rehearsals, and fail closed when post-install `host-preflight.cjs` (`P-15`) fails
+  (`T-INSTALL-5`); added `cap_drop: [ALL]` to `compose.production.yml`.
 - **CI parity, silent-pass guard, and workflow SHA-pinning (`ci.yml`, `decision-documentation.yml`,
   `ci-local.sh`, `lint.mjs`).** Added `scripts/check_node_roles.py` and the 27 Python ops/backup
   tests (`test/test_*.py`) to `.github/workflows/ci.yml`, `scripts/ci-local.sh`, and `npm run verify`;

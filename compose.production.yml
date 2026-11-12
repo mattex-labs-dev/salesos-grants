@@ -23,6 +23,8 @@ services:
     # in a dependency from escalating inside the container.
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     healthcheck:
       # Readiness, not liveness: a process that is up but has not loaded the
       # catalog must not receive traffic from an orchestrator. `/health/live`

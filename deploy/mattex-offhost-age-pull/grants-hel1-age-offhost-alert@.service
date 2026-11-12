@@ -1,0 +1,12 @@
+# Staged MATTEX user failure-alert unit for Issue #6 (invoked via OnFailure=).
+[Unit]
+Description=Alert on failed SalesOS Grants off-host age pull/freshness (%i)
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+EnvironmentFile=%h/.config/salesos-grants/offhost.env
+ExecStart=/usr/bin/node %h/salesos-grants/scripts/ops/unit-failure-alert.cjs --unit %i --alert-command $GRANTS_OFFHOST_ALERT_COMMAND
+TimeoutStartSec=30

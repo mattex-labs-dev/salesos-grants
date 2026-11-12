@@ -1,0 +1,13 @@
+# Staged MATTEX user freshness-check unit for Issue #6 (NOT enabled automatically).
+[Unit]
+Description=Verify local MATTEX Grants age backup freshness (ciphertext-only)
+OnFailure=grants-hel1-age-offhost-alert@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+EnvironmentFile=-%h/.config/salesos-grants/offhost.env
+ExecStart=/usr/bin/python3 -B %h/salesos-grants/scripts/ops/pull-grants-age-offhost.py --check-local-freshness --max-age-hours 30
+TimeoutStartSec=30

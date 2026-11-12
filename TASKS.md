@@ -1,7 +1,7 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-11-12 — hardening, governance, ceremony/readiness, CI-parity, and staged recovery slices through **PR #35 (`59dfb98`)** are **DONE**.
+> **Reviewed:** 2026-11-12 — hardening, governance, ceremony/readiness, CI-parity, rollback-rehearsal (`R9`), and staged recovery slices through **PR #36 (`e6972b0`)** + follow-up ops hardening are **DONE**.
 > Hosted six-job Node `{20, 22}` × `{UTC, Europe/Stockholm, Pacific/Auckland}` runs on `[self-hosted, linux, x64]` (`grants-zbook-isolated-02`) are verified green on `main` (e.g. run `43215500621`, `2026-11-12`).
 > Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch remain deferred; capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`.
 > Open blockers (`BL-003`, `BL-014` narrowed, `BL-019`, `BL-020`) require GitHub Admin or ZBOOK/HEL1/MATTEX host execution, not code changes.
@@ -23,12 +23,14 @@ are closed.
 
 ## Current decision & status update — 2026-11-12
 
-- **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`59dfb98`, run `43215500621` / `43215500649`) on ZBOOK (`grants-zbook-isolated-02`), with **578 Node tests + 27 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
-- **Governance & node roles (`PR #28`–`#35`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.
-- **Ceremony, readiness & staged recovery (`BL-014` / `#8`, `BL-020` / `#6`):**
+- **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`e6972b0`, run `43262150237` / `43262150098`) on ZBOOK (`grants-zbook-isolated-02`), with **583 Node tests + 32 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
+- **Governance & node roles (`PR #28`–`#36`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.
+- **Ceremony, readiness & staged recovery (`BL-014` / `#8`, `BL-020` / `#6`, `R9`):**
   - `backup-run.cjs` and sibling ops emitters write `ALERT_DELIVERED {...,"delivered":true}` on sink exit `0`, wired end-to-end into `close-blockers-remote.mjs`, `blocker-status.mjs`, and `release-readiness.mjs` (`R3`, `R5`–`R9` incl. `host-rollback.txt`).
+  - `scripts/ops/rehearse-hel1-rollback.sh` now accepts parameterized `<base-dir> <candidate-dir>` (plus `--local` rehearsal mode), verifies `capabilities.hostAdapter === false` alongside `runtimeWrites` and `liveDispatch`, and emits `ROLLBACK_REHEARSAL_PASS` matching `release-readiness.mjs` `R9` (`T-RB-1`–`T-RB-3`).
+  - `deploy/install-host.sh` strips surrounding quotes in `backup.env` values, cleans stale systemd drop-ins when reverted, supports `--root` staged verification, and refuses to declare `INSTALL_OK` or `--enable` timers if post-install `host-preflight.cjs` (`P-15`) fails (`T-INSTALL-5`). `compose.production.yml` drops all Linux capabilities (`cap_drop: [ALL]`).
   - ZBOOK container hardening template (`deploy/zbook-ci-runner.compose.example.yml`) and `--require-*` cgroup/`NoNewPrivs`/`CapEff` checks in `runner-isolation-check.cjs` are staged for `#8`.
-  - MATTEX ciphertext-only `age` puller (`scripts/ops/pull-grants-age-offhost.py`) has completed independent security review and hardening, with staged systemd `--user` units in `deploy/mattex-offhost-age-pull/` for `#6`.
+  - MATTEX ciphertext-only `age` puller (`scripts/ops/pull-grants-age-offhost.py`) includes shell-free failure/staleness alerting into `alert-sink.cjs` (`offhost_backup_failed`, `offhost_backup_stale`), offline `--check-local-freshness`, and fail-closed `--retain-keep` (`>= 7`), paired with `OnFailure=` and freshness timer templates in `deploy/mattex-offhost-age-pull/` (`T-HOST-27`) for `#6`.
 - **Catalog freshness (`HD-016` / `AGENTS.md` §3.4):** 6 of 22 catalog rows have closed 2026 windows (`vinnova-test-demo-smf-2026`, `eic-accelerator`, `interreg-oks`, `dk-innobooster-2026`, `energimyndigheten-cetpartnership-2026`, `eurostars`); all fail closed as non-actionable under `T-038` and are summarized for Human fact review in [`docs/catalog/FRESHNESS-REVIEW-20261112.md`](docs/catalog/FRESHNESS-REVIEW-20261112.md).
 - **Queue state:** **No implementation task is `READY`** without Human scope/fact approval (`T-016`, `T-017`, `T-040` regional FI, or catalog rollover facts) or external admin/host execution (`BL-003`, `BL-014`, `BL-019`, `BL-020`).
 

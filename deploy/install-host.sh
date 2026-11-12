@@ -12,42 +12,89 @@
 #   sudo deploy/install-host.sh --apply --enable
 #                                               # ...and start the timers
 #   deploy/install-host.sh --check              # preflight only, unprivileged
+#   deploy/install-host.sh --root DIR --apply   # staged rehearsal under DIR
 #
 # The script never generates the key and never touches an existing one: key
 # creation and escrow are a ceremony with two custodians (runbook §3, G-T10).
 set -euo pipefail
 
-APP_DIR="${GRANTS_APP_DIR:-/opt/salesos-grants}"
-UNIT_DIR="/etc/systemd/system"
-ENV_DIR="/etc/salesos-grants"
-ENV_FILE="$ENV_DIR/backup.env"
-KEY_DIR="/secure/grants-keyring"
-SNAP_DIR="/secure/grants-snapshots"
-RUN_USER="grants-backup"
-
+INSTALL_ROOT="${GRANTS_INSTALL_ROOT:-/}"
 APPLY=0
 ENABLE=0
 CHECK_ONLY=0
-for arg in "$@"; do
-  case "$arg" in
+
+while [ $# -gt 0 ]; do
+  case "$1" in
     --apply) APPLY=1 ;;
     --enable) ENABLE=1 ;;
     --check) CHECK_ONLY=1 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
-    *) echo "install-host: unknown argument $arg" >&2; exit 2 ;;
+    --root)
+      shift
+      [ $# -gt 0 ] || { echo "install-host: --root requires a directory" >&2; exit 2; }
+      INSTALL_ROOT="$1"
+      ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    *) echo "install-host: unknown argument $1" >&2; exit 2 ;;
   esac
+  shift
 done
+
+if [ "$INSTALL_ROOT" != "/" ]; then
+  INSTALL_ROOT="${INSTALL_ROOT%/}"
+  STAGED=1
+else
+  STAGED=0
+fi
+
+APP_REL="/opt/salesos-grants"
+if [ "$STAGED" = "1" ]; then
+  APP_DIR="${GRANTS_APP_DIR:-${INSTALL_ROOT}${APP_REL}}"
+  UNIT_DIR="${INSTALL_ROOT}/etc/systemd/system"
+  ENV_DIR="${INSTALL_ROOT}/etc/salesos-grants"
+  KEY_DIR="${INSTALL_ROOT}/secure/grants-keyring"
+  SNAP_DIR="${INSTALL_ROOT}/secure/grants-snapshots"
+  RUNTIME_DIR="${INSTALL_ROOT}/var/lib/salesos-grants/runtime"
+else
+  APP_DIR="${GRANTS_APP_DIR:-${APP_REL}}"
+  UNIT_DIR="/etc/systemd/system"
+  ENV_DIR="/etc/salesos-grants"
+  KEY_DIR="/secure/grants-keyring"
+  SNAP_DIR="/secure/grants-snapshots"
+  RUNTIME_DIR="/var/lib/salesos-grants/runtime"
+fi
+ENV_FILE="$ENV_DIR/backup.env"
+RUN_USER="grants-backup"
 
 say() { printf '%s\n' "$*"; }
 plan() { printf '  %s\n' "$*"; }
 fail() { printf 'INSTALL_FAIL: %s\n' "$*" >&2; exit 1; }
+
+strip_env_val() {
+  local val="$1"
+  val="${val#"${val%%[![:space:]]*}"}"
+  val="${val%"${val##*[![:space:]]}"}"
+  if [[ "$val" == \"*\" && "$val" == *\" ]]; then
+    val="${val:1:${#val}-2}"
+  elif [[ "$val" == \'*\' && "$val" == *\' ]]; then
+    val="${val:1:${#val}-2}"
+  fi
+  printf '%s' "$val"
+}
+
+run_preflight() {
+  if [ "$STAGED" = "1" ]; then
+    node -- "$APP_DIR/scripts/ops/host-preflight.cjs" --root "$INSTALL_ROOT" --app-dir "$APP_REL" --env-file "/etc/salesos-grants/backup.env"
+  else
+    node -- "$APP_DIR/scripts/ops/host-preflight.cjs" --app-dir "$APP_DIR" --env-file "$ENV_FILE"
+  fi
+}
 
 [ -d "$APP_DIR" ] || fail "application directory $APP_DIR does not exist (clone the repo there first)"
 [ -d "$APP_DIR/deploy/systemd" ] || fail "$APP_DIR/deploy/systemd is missing — is $APP_DIR the repository?"
 
 # ------------------------------------------------------------------ preflight ---
 say "== preflight =="
-if ! node "$APP_DIR/scripts/ops/host-preflight.cjs" --app-dir "$APP_DIR" --env-file "$ENV_FILE"; then
+if ! run_preflight; then
   fail "preflight reported failures; fix them before installing (this is the point of the preflight)"
 fi
 
@@ -72,27 +119,40 @@ if [ "$APPLY" != "1" ]; then
   exit 0
 fi
 
-[ "$(id -u)" = "0" ] || fail "--apply needs root"
+if [ "$(id -u)" != "0" ]; then
+  if [ "$STAGED" != "1" ] || [ "${GRANTS_INSTALL_ALLOW_NONROOT:-0}" != "1" ]; then
+    fail "--apply needs root"
+  fi
+fi
 
 say ""
 say "== applying =="
-if ! getent group "$RUN_USER" >/dev/null; then
-  say "  creating group $RUN_USER"
-  groupadd --system "$RUN_USER"
-fi
-if ! id "$RUN_USER" >/dev/null 2>&1; then
-  say "  creating user $RUN_USER"
-  useradd --system --gid "$RUN_USER" --home-dir /var/lib/salesos-grants --no-create-home \
-    --shell /usr/sbin/nologin "$RUN_USER"
-fi
+if [ "$STAGED" = "0" ]; then
+  if ! getent group "$RUN_USER" >/dev/null; then
+    say "  creating group $RUN_USER"
+    groupadd --system "$RUN_USER"
+  fi
+  if ! id "$RUN_USER" >/dev/null 2>&1; then
+    say "  creating user $RUN_USER"
+    useradd --system --gid "$RUN_USER" --home-dir /var/lib/salesos-grants --no-create-home \
+      --shell /usr/sbin/nologin "$RUN_USER"
+  fi
 
-install -d -m 0700 -o root -g "$RUN_USER" "$KEY_DIR"
-install -d -m 0700 -o "$RUN_USER" -g "$RUN_USER" "$SNAP_DIR"
-install -d -m 0750 -o root -g "$RUN_USER" "$ENV_DIR"
+  install -d -m 0700 -o root -g "$RUN_USER" "$KEY_DIR"
+  install -d -m 0700 -o "$RUN_USER" -g "$RUN_USER" "$SNAP_DIR"
+  install -d -m 0750 -o root -g "$RUN_USER" "$ENV_DIR"
+else
+  install -d -m 0700 "$KEY_DIR" "$SNAP_DIR"
+  install -d -m 0750 "$ENV_DIR" "$UNIT_DIR"
+fi
 
 if [ ! -f "$ENV_FILE" ]; then
   say "  installing $ENV_FILE from deploy/systemd/backup.env.example"
-  install -m 0600 -o root -g "$RUN_USER" "$APP_DIR/deploy/systemd/backup.env.example" "$ENV_FILE"
+  if [ "$STAGED" = "0" ]; then
+    install -m 0600 -o root -g "$RUN_USER" "$APP_DIR/deploy/systemd/backup.env.example" "$ENV_FILE"
+  else
+    install -m 0600 "$APP_DIR/deploy/systemd/backup.env.example" "$ENV_FILE"
+  fi
   say "  REVIEW IT: paths and the alert command must be real before the first run"
 else
   say "  keeping existing $ENV_FILE"
@@ -100,26 +160,37 @@ fi
 
 # The runtime directory must exist and be readable by the job user; the runtime
 # itself is owned by the service, so only the traversal permissions are adjusted.
-if [ -d /var/lib/salesos-grants/runtime ]; then
+if [ -d "$RUNTIME_DIR" ]; then
   say "  runtime directory present"
 else
-  fail "/var/lib/salesos-grants/runtime does not exist — install the application first, not the backup of it"
+  fail "$RUNTIME_DIR does not exist — install the application first, not the backup of it"
 fi
 
+install -d -m 0755 "$UNIT_DIR"
 for unit in "$APP_DIR"/deploy/systemd/*.service "$APP_DIR"/deploy/systemd/*.timer; do
   name="$(basename "$unit")"
   say "  installing $name"
-  install -m 0644 -o root -g root "$unit" "$UNIT_DIR/$name"
+  if [ "$STAGED" = "0" ]; then
+    install -m 0644 -o root -g root "$unit" "$UNIT_DIR/$name"
+  else
+    install -m 0644 "$unit" "$UNIT_DIR/$name"
+  fi
 done
 
 # systemd does not expand variables in ReadWritePaths/ReadOnlyPaths (see the note
 # in each unit), so when the operator's snapshot directory differs from the
 # documented default, the literal path has to be written into a drop-in.
 say "  deriving sandbox paths from $ENV_FILE"
-SNAP_DIR_ACTUAL="$(sed -n 's|^GRANTS_SNAPSHOT_DIR=||p' "$ENV_FILE" | tail -1)"
+RAW_SNAP_DIR="$(sed -n 's|^GRANTS_SNAPSHOT_DIR=||p' "$ENV_FILE" | tail -1)"
+SNAP_DIR_ACTUAL="$(strip_env_val "$RAW_SNAP_DIR")"
 SNAP_DIR_ACTUAL="${SNAP_DIR_ACTUAL:-/secure/grants-snapshots}"
 if [ "$SNAP_DIR_ACTUAL" != "/secure/grants-snapshots" ]; then
   say "  GRANTS_SNAPSHOT_DIR=$SNAP_DIR_ACTUAL differs from the unit default; writing drop-ins"
+  if [ "$STAGED" = "0" ]; then
+    install -d -m 0700 -o "$RUN_USER" -g "$RUN_USER" "$SNAP_DIR_ACTUAL"
+  else
+    install -d -m 0700 "${INSTALL_ROOT}${SNAP_DIR_ACTUAL}"
+  fi
   install -d -m 0755 "$UNIT_DIR/grants-backup.service.d" "$UNIT_DIR/grants-retention.service.d" \
     "$UNIT_DIR/grants-freshness.service.d"
   for unit in grants-backup grants-retention; do
@@ -131,14 +202,18 @@ if [ "$SNAP_DIR_ACTUAL" != "/secure/grants-snapshots" ]; then
     > "$UNIT_DIR/grants-freshness.service.d/10-paths.conf"
   chmod 0644 "$UNIT_DIR/grants-freshness.service.d/10-paths.conf"
 else
-  say "  snapshot directory matches the unit default; no drop-in needed"
+  say "  snapshot directory matches the unit default; removing any stale path drop-ins"
+  for unit in grants-backup grants-retention grants-freshness; do
+    rm -f "$UNIT_DIR/$unit.service.d/10-paths.conf"
+  done
 fi
 
 # Retention applies only if the operator opted in, and the opt-in is an explicit
 # drop-in rather than a shell expansion: systemd does not implement ${VAR:+word}, and
 # that syntax was previously deciding whether a destructive flag reached the command.
-RETENTION_APPLY="$(sed -n 's|^GRANTS_RETENTION_APPLY=||p' "$ENV_FILE" | tail -1)"
-if [ -n "$RETENTION_APPLY" ] && [ "$RETENTION_APPLY" != "0" ]; then
+RAW_RETENTION_APPLY="$(sed -n 's|^GRANTS_RETENTION_APPLY=||p' "$ENV_FILE" | tail -1)"
+RETENTION_APPLY="$(strip_env_val "$RAW_RETENTION_APPLY")"
+if [ -n "$RETENTION_APPLY" ] && [ "$RETENTION_APPLY" != "0" ] && [ "$RETENTION_APPLY" != "false" ]; then
   say "  GRANTS_RETENTION_APPLY=$RETENTION_APPLY — retention will APPLY deletions"
   install -d -m 0755 "$UNIT_DIR/grants-retention.service.d"
   cat > "$UNIT_DIR/grants-retention.service.d/20-apply.conf" <<APPLYEOF
@@ -149,23 +224,35 @@ APPLYEOF
   chmod 0644 "$UNIT_DIR/grants-retention.service.d/20-apply.conf"
 else
   say "  retention stays a DRY RUN (set GRANTS_RETENTION_APPLY=1 to opt in)"
+  rm -f "$UNIT_DIR/grants-retention.service.d/20-apply.conf"
 fi
 
-say "  reloading systemd"
-systemctl daemon-reload
+if [ "$STAGED" = "0" ]; then
+  say "  reloading systemd"
+  systemctl daemon-reload
+else
+  say "  staged install under $INSTALL_ROOT (skipping systemctl daemon-reload)"
+fi
 
-# Re-run the preflight now that the units and env file exist: P-11/P-12 can only be
-# answered after installation, and a "pass" from before it would be misleading.
+# Re-run the preflight now that the units and drop-ins exist: P-11/P-15 can only be
+# answered after installation, and enabling timers after a failing post-install
+# preflight would activate broken sandboxing.
 say ""
 say "== post-install preflight =="
-node "$APP_DIR/scripts/ops/host-preflight.cjs" --app-dir "$APP_DIR" --env-file "$ENV_FILE" || true
+if ! run_preflight; then
+  fail "post-install preflight failed; refusing to declare install complete or enable timers"
+fi
 
 if [ "$ENABLE" = "1" ]; then
-  for timer in grants-backup.timer grants-freshness.timer grants-retention.timer; do
-    say "  enabling $timer"
-    systemctl enable --now "$timer"
-  done
-  systemctl list-timers 'grants-*' --no-pager || true
+  if [ "$STAGED" = "0" ]; then
+    for timer in grants-backup.timer grants-freshness.timer grants-retention.timer; do
+      say "  enabling $timer"
+      systemctl enable --now "$timer"
+    done
+    systemctl list-timers 'grants-*' --no-pager || true
+  else
+    say "  staged install: timers verified ready for enablement (systemctl skipped)"
+  fi
 else
   say ""
   say "Units installed but NOT enabled. Enable them only after:"

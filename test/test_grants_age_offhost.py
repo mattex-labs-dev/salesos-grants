@@ -1,9 +1,12 @@
 """Synthetic, offline tests for the staged encrypted Grants off-host transfer."""
 
+import contextlib
 import datetime as dt
 import hashlib
 import io
 import importlib.util
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -158,6 +161,99 @@ class Transfers(unittest.TestCase):
             (root / "redirect").symlink_to(root / "target")
             with self.assertRaisesRegex(mod.BackupFailure, "unsafe_destination_symlink"):
                 mod.pull(destination=root / "redirect", now=NOW)
+
+
+class FreshnessRetentionAndAlerts(unittest.TestCase):
+    def _seed_archives(self, root: Path, count: int) -> list[str]:
+        root.mkdir(mode=0o700, exist_ok=True)
+        names: list[str] = []
+        base = dt.datetime(2026, 11, 1, 4, 0, tzinfo=dt.timezone.utc)
+        for idx in range(count):
+            stamp = (base + dt.timedelta(days=idx)).strftime("%Y%m%dT%H%M%SZ")
+            fname = f"grants-runtime-{stamp}.tar.gz.age"
+            target = root / fname
+            target.write_bytes(PAYLOAD)
+            target.chmod(0o600)
+            names.append(fname)
+        return names
+
+    def test_check_local_freshness_passes_for_recent_archive_and_fails_when_stale(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "out"
+            names = self._seed_archives(root, 2)
+            latest_dt = dt.datetime(2026, 11, 2, 12, 0, tzinfo=dt.timezone.utc)
+            res = mod.check_local_freshness(destination=root, max_age=dt.timedelta(hours=30), now=latest_dt)
+            self.assertIn(f"GRANTS_ENCRYPTED_OFFHOST_FRESHNESS_PASS archive={names[-1]}", res)
+            self.assertIn("restore=unproven", res)
+            with self.assertRaisesRegex(mod.BackupFailure, "encrypted_archive_stale_or_future"):
+                mod.check_local_freshness(
+                    destination=root,
+                    max_age=dt.timedelta(hours=30),
+                    now=latest_dt + dt.timedelta(days=3),
+                )
+
+    def test_check_local_freshness_rejects_broad_directory_permissions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "out"
+            self._seed_archives(root, 1)
+            root.chmod(0o755)
+            with self.assertRaisesRegex(mod.BackupFailure, "destination_permissions_too_broad"):
+                mod.check_local_freshness(
+                    destination=root,
+                    now=dt.datetime(2026, 11, 1, 6, 0, tzinfo=dt.timezone.utc),
+                )
+
+    def test_prune_local_archives_enforces_minimum_keep_and_dry_run_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "out"
+            names = self._seed_archives(root, 9)
+            with self.assertRaisesRegex(mod.BackupFailure, "retention_keep_below_minimum"):
+                mod.prune_local_archives(destination=root, keep=6, apply=True)
+            dry = mod.prune_local_archives(destination=root, keep=7, apply=False)
+            self.assertEqual(dry, "GRANTS_ENCRYPTED_OFFHOST_RETENTION_DRYRUN keep=7 kept=7 candidates=2")
+            self.assertEqual(len(list(root.iterdir())), 9)
+            applied = mod.prune_local_archives(destination=root, keep=7, apply=True)
+            self.assertEqual(applied, "GRANTS_ENCRYPTED_OFFHOST_RETENTION_PASS keep=7 kept=7 deleted=2")
+            remaining = sorted(p.name for p in root.iterdir())
+            self.assertEqual(remaining, names[2:])
+
+    def test_main_delivers_redacted_alert_to_alert_sink_on_failure(self):
+        alert_sink = Path(__file__).resolve().parents[1] / "scripts/ops/alert-sink.cjs"
+        with tempfile.TemporaryDirectory() as tmp:
+            jsonl = Path(tmp) / "alerts.jsonl"
+            missing_dest = Path(tmp) / "missing"
+            out = io.StringIO()
+            err = io.StringIO()
+            cmd = f"node {alert_sink} --jsonl {jsonl}"
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                rc = mod.main([
+                    "--destination",
+                    str(missing_dest),
+                    "--check-local-freshness",
+                    "--alert-command",
+                    cmd,
+                ])
+            self.assertEqual(rc, 1)
+            self.assertIn("GRANTS_ENCRYPTED_OFFHOST_FAIL reason=destination_missing", out.getvalue())
+            self.assertIn("ALERT_DELIVERED", err.getvalue())
+            lines = [json.loads(line) for line in jsonl.read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual(len(lines), 1)
+            self.assertEqual(lines[0]["event"], "offhost_backup_stale")
+            self.assertEqual(lines[0]["known"], True)
+            self.assertEqual(lines[0]["reason"], "destination_missing")
+
+    def test_main_backward_compatible_zero_arg_pull(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mod, "remote", remote_stub):
+            dest = Path(tmp) / "out"
+            orig_pull = mod.pull
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), patch.object(mod, "LOCAL_DIR", dest), patch.object(
+                mod, "pull", side_effect=lambda destination=dest: orig_pull(destination=destination, now=NOW)
+            ):
+                rc = mod.main([])
+            self.assertEqual(rc, 0)
+            self.assertIn("GRANTS_ENCRYPTED_OFFHOST_TRANSFER_VERIFIED", out.getvalue())
+            self.assertTrue((dest / NAME).is_file())
 
 
 if __name__ == "__main__":

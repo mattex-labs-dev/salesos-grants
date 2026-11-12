@@ -186,7 +186,7 @@ Dessa filer läses av `npm run blockers` och `npm run release:readiness`. En fil
 | `host-staging-smoke.txt` | `/STAGING_SMOKE_PASS/` | the HEL1 smoke run against synthetic data |
 | `host-runner-isolation.txt` | `RUNNER_ISOLATION_PASS` + JSON-fakta | `node scripts/ops/runner-isolation-check.cjs --expect-user <runner>` (inkl. `--require-*` på ZBOOK) |
 | `escrow-<namn>.txt` (två stycken) | `ESCROW_VERIFY_PASS custodian=<namn>`, där `<namn>` är filnamnet | `node scripts/ops/escrow-verify.cjs` |
-| `host-rollback.txt` | `ROLLBACK_REHEARSAL_PASS` | `bash scripts/ops/rehearse-hel1-rollback.sh <prev-tag> <curr-tag>` (stänger `R9`) |
+| `host-rollback.txt` | `ROLLBACK_REHEARSAL_PASS` | `sudo scripts/ops/rehearse-hel1-rollback.sh <base-dir> <candidate-dir>` på HEL1 (stänger `R9`) |
 
 Filerna får innehålla sökvägar, antal poster, tidsstämplar, digesten, exit-koder och
 larmhändelser. **Aldrig** nyckelmaterial, API-nycklar eller innehållet i en återställd

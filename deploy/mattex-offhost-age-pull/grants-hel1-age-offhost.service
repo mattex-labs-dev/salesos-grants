@@ -2,16 +2,18 @@
 # Enable ONLY after:
 #   1. production age recipient identity is separately escrowed,
 #   2. an isolated populated HEL1 age archive restore is proven, and
-#   3. alert forwarding for failed runs is verified.
+#   3. alert forwarding in ~/.config/salesos-grants/offhost.env is verified.
 [Unit]
 Description=Pull age-encrypted SalesOS Grants archive from HEL1 (ciphertext-only)
 After=network-online.target
 Wants=network-online.target
+OnFailure=grants-hel1-age-offhost-alert@%n.service
 
 [Service]
 Type=oneshot
 UMask=0077
 NoNewPrivileges=yes
 PrivateTmp=yes
+EnvironmentFile=-%h/.config/salesos-grants/offhost.env
 ExecStart=/usr/bin/python3 -B %h/salesos-grants/scripts/ops/pull-grants-age-offhost.py
 TimeoutStartSec=180
