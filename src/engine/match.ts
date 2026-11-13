@@ -23,15 +23,15 @@ function localMonetaryValue(company: CompanyProfile, field: MonetaryRuleField, c
   const local = company.localFinancials;
   if (!local || local.currency !== currency) return undefined;
   switch (field) {
-    case 'revenue': return local.revenue;
-    case 'balanceTotal': return local.balanceTotal;
-    case 'stateAidLast3Years': return local.stateAidLast3Years;
-    case 'budget.total': return local.budget?.total;
-    case 'budget.requested': return local.budget?.requested;
-    case 'budget.ownContribution': return local.budget?.ownContribution;
+    case 'revenue': return local.revenue ?? undefined;
+    case 'balanceTotal': return local.balanceTotal ?? undefined;
+    case 'stateAidLast3Years': return local.stateAidLast3Years ?? undefined;
+    case 'budget.total': return local.budget?.total ?? undefined;
+    case 'budget.requested': return local.budget?.requested ?? undefined;
+    case 'budget.ownContribution': return local.budget?.ownContribution ?? undefined;
     case 'derived.revenueOrBalance': {
-      const revenue = local.revenue ?? (currency === 'SEK' ? company.revenue : undefined);
-      const balance = local.balanceTotal ?? (currency === 'SEK' ? company.balanceTotal : undefined);
+      const revenue = local.revenue ?? (currency === 'SEK' ? (company.revenue ?? undefined) : undefined);
+      const balance = local.balanceTotal ?? (currency === 'SEK' ? (company.balanceTotal ?? undefined) : undefined);
       if (revenue === undefined && balance === undefined) return undefined;
       return Math.max(revenue ?? 0, balance ?? 0);
     }
@@ -40,15 +40,15 @@ function localMonetaryValue(company: CompanyProfile, field: MonetaryRuleField, c
 
 function legacySekValue(company: CompanyProfile, field: MonetaryRuleField): number | undefined {
   switch (field) {
-    case 'revenue': return company.revenue;
-    case 'balanceTotal': return company.balanceTotal;
-    case 'stateAidLast3Years': return company.stateAidLast3Years;
-    case 'budget.total': return company.budget?.totalSEK;
-    case 'budget.requested': return company.budget?.requestedSEK;
-    case 'budget.ownContribution': return company.budget?.ownContributionSEK;
+    case 'revenue': return company.revenue ?? undefined;
+    case 'balanceTotal': return company.balanceTotal ?? undefined;
+    case 'stateAidLast3Years': return company.stateAidLast3Years ?? undefined;
+    case 'budget.total': return company.budget?.totalSEK ?? undefined;
+    case 'budget.requested': return company.budget?.requestedSEK ?? undefined;
+    case 'budget.ownContribution': return company.budget?.ownContributionSEK ?? undefined;
     case 'derived.revenueOrBalance': {
-      const revenue = company.revenue;
-      const balance = company.balanceTotal;
+      const revenue = company.revenue ?? undefined;
+      const balance = company.balanceTotal ?? undefined;
       if (revenue === undefined && balance === undefined) return undefined;
       return Math.max(revenue ?? 0, balance ?? 0);
     }
@@ -82,7 +82,7 @@ function resolveRuleField(
     if (cur === null || cur === undefined) return undefined;
     cur = (cur as Record<string, unknown>)[p];
   }
-  return cur as number | boolean | string | unknown[] | undefined;
+  return cur === null ? undefined : (cur as number | boolean | string | unknown[] | undefined);
 }
 
 /** countIn/includesAny over array fields with named-set expansion (T-006 spec §1). */

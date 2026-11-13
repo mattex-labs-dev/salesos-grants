@@ -14,7 +14,15 @@ function nextCalendarDay(iso: string): string {
 }
 
 function escapeIcs(s: string): string {
-  return s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n|\r|\n/g, '\\n')
+    .replace(/,/g, '\\,')
+    .replace(/;/g, '\\;');
+}
+
+function stripIcsControls(s: string): string {
+  return s.replace(/[\r\n\u0000-\u001f\u007f]+/g, '');
 }
 
 /** RFC 5545 calendar of upcoming grant deadlines. */
@@ -35,16 +43,18 @@ export function toIcs(reminders: DeadlineReminder[], lang: Lang, now: Date = new
     const day = r.closesOn ?? new Date(now.getTime() + (r.daysToClose ?? 0) * 86_400_000).toISOString().slice(0, 10);
     const next = nextCalendarDay(day);
     const title = pick(r.grantName, lang);
-    const desc = `${r.provider} — ${pick(r.note, lang)} ${r.url}`;
+    const safeUrl = stripIcsControls(r.url);
+    const safeUid = stripIcsControls(r.grantId);
+    const desc = `${r.provider} — ${pick(r.note, lang)} ${safeUrl}`;
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${r.grantId}@salesos-grants`,
+      `UID:${safeUid}@salesos-grants`,
       `DTSTAMP:${stamp(now)}`,
       `DTSTART;VALUE=DATE:${dayStamp(day)}`,
       `DTEND;VALUE=DATE:${dayStamp(next)}`,
       `SUMMARY:${escapeIcs(title)}`,
       `DESCRIPTION:${escapeIcs(desc)}`,
-      `URL:${r.url}`,
+      `URL:${safeUrl}`,
       'END:VEVENT',
     );
   }

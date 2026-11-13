@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { ApplicationRecord, CompanyProfile, DispatchRecord, WebhookSubscription } from './types';
 import { loadDataDir } from './catalog';
-import { requireProfileIdentity } from './profile';
+import { requireProfileIdentity, stripNullProfileFields } from './profile';
 
 export const RUNTIME_STATE_VERSION = 1 as const;
 
@@ -200,7 +200,7 @@ function normalizeRuntimeState(value: unknown): RuntimeState {
 
   return {
     version: RUNTIME_STATE_VERSION,
-    companies: companies as CompanyProfile[],
+    companies: (companies as CompanyProfile[]).map((company) => stripNullProfileFields(company)),
     applications: applications as ApplicationRecord[],
     webhooks: webhooks as WebhookSubscription[],
     dispatchLog: pruneDispatchLog(dispatchLog as DispatchRecord[]),
@@ -678,20 +678,20 @@ export function updateCompany(
       : loadSeedCompanies().find((candidate) => candidate.id === id);
     const company = updater(current);
     if (company.id !== id) throw new Error('company updater must preserve id');
-    requireProfileIdentity(company);
-    if (index >= 0) state.companies[index] = company;
-    else state.companies.push(company);
-    return { value: company, changed: true };
+    const normalized = requireProfileIdentity(company);
+    if (index >= 0) state.companies[index] = normalized;
+    else state.companies.push(normalized);
+    return { value: normalized, changed: true };
   });
 }
 
 export function upsertCompany(company: CompanyProfile): CompanyProfile {
-  requireProfileIdentity(company);
+  const normalized = requireProfileIdentity(company);
   return mutateRuntime((state) => {
-    const index = state.companies.findIndex((candidate) => candidate.id === company.id);
-    if (index >= 0) state.companies[index] = company;
-    else state.companies.push(company);
-    return { value: company, changed: true };
+    const index = state.companies.findIndex((candidate) => candidate.id === normalized.id);
+    if (index >= 0) state.companies[index] = normalized;
+    else state.companies.push(normalized);
+    return { value: normalized, changed: true };
   });
 }
 

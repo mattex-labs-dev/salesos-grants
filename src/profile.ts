@@ -83,10 +83,12 @@ function checkLocalizedArray(value: unknown, path: string): void {
   value.forEach((item, index) => checkLocalized(item, `${path}[${index}]`));
 }
 
+export const COMPANY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
 function checkBudget(value: unknown, path: string, fields: readonly string[]): void {
   if (!isPlainObject(value)) fail(`${path} must be an object`);
   for (const field of fields) {
-    if (value[field] !== undefined) checkNonNegativeNumber(value[field], `${path}.${field}`);
+    if (value[field] !== undefined && value[field] !== null) checkNonNegativeNumber(value[field], `${path}.${field}`);
   }
 }
 
@@ -106,9 +108,52 @@ function checkLocalFinancials(value: unknown): void {
     fail(`localFinancials.currency must be one of ${CURRENCIES.join('|')}`);
   }
   for (const field of LOCAL_FINANCIAL_NUMBER_FIELDS) {
-    if (value[field] !== undefined) checkNonNegativeNumber(value[field], `localFinancials.${field}`);
+    if (value[field] !== undefined && value[field] !== null) checkNonNegativeNumber(value[field], `localFinancials.${field}`);
   }
-  if (value.budget !== undefined) checkBudget(value.budget, 'localFinancials.budget', LOCAL_BUDGET_NUMBER_FIELDS);
+  if (value.budget !== undefined && value.budget !== null) {
+    checkBudget(value.budget, 'localFinancials.budget', LOCAL_BUDGET_NUMBER_FIELDS);
+  }
+}
+
+function stripNullSubrecord(record: Record<string, unknown>): Record<string, unknown> | undefined {
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(record)) {
+    if (val === null || val === undefined) continue;
+    out[key] = val;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/**
+ * Remove optional keys explicitly cleared with `null` so persistence and the
+ * eligibility engine see absent (`undefined`) values rather than `null`.
+ */
+export function stripNullProfileFields(company: CompanyProfile): CompanyProfile {
+  const out: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(company as unknown as Record<string, unknown>)) {
+    if (val === null || val === undefined) continue;
+    if (key === 'budget' && isPlainObject(val)) {
+      const cleanedBudget = stripNullSubrecord(val);
+      if (cleanedBudget !== undefined) out.budget = cleanedBudget;
+      continue;
+    }
+    if (key === 'localFinancials' && isPlainObject(val)) {
+      const cleanedLocal: Record<string, unknown> = {};
+      for (const [lfKey, lfVal] of Object.entries(val)) {
+        if (lfVal === null || lfVal === undefined) continue;
+        if (lfKey === 'budget' && isPlainObject(lfVal)) {
+          const cleanedLfBudget = stripNullSubrecord(lfVal);
+          if (cleanedLfBudget !== undefined) cleanedLocal.budget = cleanedLfBudget;
+          continue;
+        }
+        cleanedLocal[lfKey] = lfVal;
+      }
+      out.localFinancials = cleanedLocal;
+      continue;
+    }
+    out[key] = val;
+  }
+  return out as unknown as CompanyProfile;
 }
 
 /**
@@ -139,6 +184,12 @@ export function requireProfileIdentity(input: unknown): CompanyProfile {
       { status: 400 },
     );
   }
+  if (!COMPANY_ID_PATTERN.test(c.id)) {
+    throw Object.assign(
+      new Error('company profile id must match /^[A-Za-z0-9_-]{1,128}$/'),
+      { status: 400 },
+    );
+  }
   if (!/^[A-Z]{2}$/.test(c.country)) {
     throw Object.assign(
       new Error('company profile country must be an uppercase ISO alpha-2 code'),
@@ -146,7 +197,7 @@ export function requireProfileIdentity(input: unknown): CompanyProfile {
     );
   }
   validateProfileShape(c);
-  return c;
+  return stripNullProfileFields(c);
 }
 
 /**

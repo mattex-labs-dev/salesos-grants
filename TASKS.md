@@ -1,15 +1,15 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-11-12 — hardening, governance, ceremony/readiness, CI-parity, rollback-rehearsal (`R9`), and staged recovery slices through **PR #36 (`e6972b0`)** + follow-up ops hardening are **DONE**.
-> Hosted six-job Node `{20, 22}` × `{UTC, Europe/Stockholm, Pacific/Auckland}` runs on `[self-hosted, linux, x64]` (`grants-zbook-isolated-02`) are verified green on `main` (e.g. run `43215500621`, `2026-11-12`).
+> **Reviewed:** 2026-11-13 — hardening, governance, ceremony/readiness, CI-parity, rollback-rehearsal (`R9`), staged recovery, and application boundary/`null`-clearing/static/ICS/CLI/console hardening slices through **PR #37 (`ef1720b`)** + follow-up application audit fixes are **DONE**.
+> Hosted six-job Node `{20, 22}` × `{UTC, Europe/Stockholm, Pacific/Auckland}` runs on `[self-hosted, linux, x64]` (`grants-zbook-isolated-02`) are verified green on `main` (run `43293477680` / `43293477872`, `2026-11-12`).
 > Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch remain deferred; capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`.
 > Open blockers (`BL-003`, `BL-014` narrowed, `BL-019`, `BL-020`) require GitHub Admin or ZBOOK/HEL1/MATTEX host execution, not code changes.
 
 > **Plan:** systemkarta, riskavstämning och fasplan ligger i [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md)
 > (uppdaterad 2026-09-27). Det här registret äger uppgiftstillstånd och bevis; planen äger ordning och motiv.
 
-_Generated 2026-09-07, reconciled through PR #35 (`59dfb98`, 2026-11-12)._
+_Generated 2026-09-07, reconciled through PR #37 (`ef1720b`, 2026-11-13)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
@@ -21,10 +21,11 @@ open `BL-`/`HD-` item. BL-014 is a GitHub-admin/runner blocker, not a local-code
 work may continue, but merge confidence and required-check setup remain blocked until BL-014/BL-003
 are closed.
 
-## Current decision & status update — 2026-11-12
+## Current decision & status update — 2026-11-13
 
-- **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`e6972b0`, run `43262150237` / `43262150098`) on ZBOOK (`grants-zbook-isolated-02`), with **583 Node tests + 32 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
-- **Governance & node roles (`PR #28`–`#36`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.
+- **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`ef1720b`, run `43293477680` / `43293477872`) on ZBOOK (`grants-zbook-isolated-02`), with **590 Node tests + 32 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
+- **Application boundary, eligibility & console hardening (2026-11-13):** enforced URL-safe slug `CompanyProfile.id` (`/^[A-Za-z0-9_-]{1,128}$/`) + `requireProfileIdentity` on `POST /v1/companies` + `GET /v1/report` filename sanitization; closed a `null`-clearing bug where `derived.revenueOrBalance` evaluated cleared `revenue`/`balanceTotal` as `0 SEK` instead of `unknown` (`stripNullProfileFields` + `match.ts` null guards + console/API `null`-clearing); normalized `SALESOS_GRANTS_WEB_DIR`, blocked symlink traversal outside `webRoot()`, and added `HEAD` static asset support; escaped CR/CRLF in `.ics` exports; and hardened CLI flag/subcommand validation + console De Minimis headroom refresh.
+- **Governance & node roles (`PR #28`–`#37`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.
 - **Ceremony, readiness & staged recovery (`BL-014` / `#8`, `BL-020` / `#6`, `R9`):**
   - `backup-run.cjs` and sibling ops emitters write `ALERT_DELIVERED {...,"delivered":true}` on sink exit `0`, wired end-to-end into `close-blockers-remote.mjs`, `blocker-status.mjs`, and `release-readiness.mjs` (`R3`, `R5`–`R9` incl. `host-rollback.txt`).
   - `scripts/ops/rehearse-hel1-rollback.sh` now accepts parameterized `<base-dir> <candidate-dir>` (plus `--local` rehearsal mode), verifies `capabilities.hostAdapter === false` alongside `runtimeWrites` and `liveDispatch`, and emits `ROLLBACK_REHEARSAL_PASS` matching `release-readiness.mjs` `R9` (`T-RB-1`–`T-RB-3`).

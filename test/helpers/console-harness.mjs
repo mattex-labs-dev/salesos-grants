@@ -72,6 +72,7 @@ export function loadConsole({
   storedKey = null,
   remembered = false,
   companies = [],
+  orchestrateCompany = null,
   /** `(url, method) => boolean`: make the stub answer an error for a call. */
   failApi = null,
   failStatus = 500,
@@ -117,7 +118,7 @@ export function loadConsole({
     if (url.startsWith('/v1/stats')) return { grants: 0, openWindows: 0 };
     if (url.startsWith('/v1/orchestrate')) {
       return {
-        company: { id: 'acme', name: 'Acme AB' },
+        company: orchestrateCompany || { id: 'acme', name: 'Acme AB', country: 'SE' },
         completeness: { score: 0, missing: [] },
         stats: { grants: 0, openWindows: 0, closingSoon: 0, applications: 0 },
         next: [],
@@ -137,7 +138,8 @@ export function loadConsole({
   const fetchStub = async (url, opts = {}) => {
     const target = String(url);
     const headers = (opts && opts.headers) || {};
-    calls.push({ url: target, headers, method: (opts && opts.method) || 'GET' });
+    const parsedBody = opts && typeof opts.body === 'string' ? JSON.parse(opts.body) : undefined;
+    calls.push({ url: target, headers, method: (opts && opts.method) || 'GET', body: parsedBody });
     const method = (opts && opts.method) || 'GET';
     if (failApi && failApi(target, method)) {
       const body = { error: failMessage };
@@ -238,6 +240,17 @@ export function loadConsole({
       };
       const event = { target: el, preventDefault() {}, stopPropagation() {} };
       for (const fn of shim.document.listeners.click || []) await fn(event);
+    },
+    /** Fire a change event at an element that matches `selector`. */
+    async change(selector, attributes = {}, value = '') {
+      const el = {
+        ...attributes,
+        value,
+        matches: (sel) => sel === selector,
+        getAttribute: (name) => (name in attributes ? attributes[name] : null),
+      };
+      const event = { target: el, preventDefault() {}, stopPropagation() {} };
+      for (const fn of shim.document.listeners.change || []) await fn(event);
     },
     restore: installInertShim,
   };

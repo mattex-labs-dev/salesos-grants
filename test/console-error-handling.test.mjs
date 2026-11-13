@@ -71,3 +71,80 @@ test('the inert shim is available for late toast timers', () => {
   installInertShim();
   assert.equal(typeof globalThis.document.getElementById, 'function');
 });
+
+test('clearing profile inputs sends explicit nulls instead of keeping stale figures', async () => {
+  const app = loadConsole({
+    companies: [{ id: 'acme', name: 'Acme AB', country: 'SE' }],
+    orchestrateCompany: {
+      id: 'acme',
+      name: 'Acme AB',
+      country: 'SE',
+      employees: 14,
+      revenue: 9_000_000,
+      distributedProfits: true,
+      region: 'Västra Götaland',
+      markets: ['SE', 'EU'],
+      projectTags: ['ai'],
+      budget: { totalSEK: 800_000, requestedSEK: 400_000 },
+    },
+  });
+  try {
+    await tick();
+    await app.submit('[data-profile]', {
+      employees: '',
+      revenue: '',
+      balanceTotal: '',
+      foundedYear: '',
+      stateAidLast3Years: '',
+      trlEstimate: '',
+      consortiumSize: '',
+      distributedProfits: '',
+      hasPrototype: '',
+      region: '',
+      markets: '',
+      projectTags: '',
+      requestedSEK: '',
+    });
+    await tick();
+    const putCall = app.calls.find((c) => c.method === 'PUT' && c.url.startsWith('/v1/companies/acme'));
+    assert.ok(putCall, 'expected PUT /v1/companies/acme');
+    assert.equal(putCall.body.employees, null);
+    assert.equal(putCall.body.revenue, null);
+    assert.equal(putCall.body.distributedProfits, null);
+    assert.equal(putCall.body.region, null);
+    assert.equal(putCall.body.markets, null);
+    assert.equal(putCall.body.projectTags, null);
+    assert.deepEqual(putCall.body.budget, { totalSEK: 800_000, requestedSEK: null });
+  } finally {
+    app.restore();
+  }
+});
+
+test('pipeline status, amount clear, and delete refresh orchestration so de minimis headroom stays current', async () => {
+  const app = loadConsole({
+    companies: [{ id: 'acme', name: 'Acme AB', country: 'SE' }],
+  });
+  try {
+    await tick();
+    const beforeStatus = app.calls.filter((c) => c.url.startsWith('/v1/orchestrate')).length;
+    await app.change('[data-app]', { 'data-app': 'app-1' }, 'submitted');
+    await tick();
+    const afterStatus = app.calls.filter((c) => c.url.startsWith('/v1/orchestrate')).length;
+    assert.equal(afterStatus, beforeStatus + 1, 'status change reloads /v1/orchestrate for aidBar');
+
+    await app.change('[data-req]', { 'data-req': 'app-1' }, '');
+    await tick();
+    const patchReq = app.calls.find((c) => c.method === 'PATCH' && c.body && 'requestedSEK' in c.body);
+    assert.ok(patchReq, 'expected PATCH for requestedSEK');
+    assert.equal(patchReq.body.requestedSEK, null, 'empty requestedSEK input sends null so backend clears it');
+
+    const beforeDel = app.calls.filter((c) => c.url.startsWith('/v1/orchestrate')).length;
+    await app.click('[data-del]', { 'data-del': 'app-1' });
+    await tick();
+    const afterDel = app.calls.filter((c) => c.url.startsWith('/v1/orchestrate')).length;
+    assert.equal(afterDel, beforeDel + 1, 'deleting an application reloads /v1/orchestrate for aidBar');
+  } finally {
+    app.restore();
+  }
+});
+

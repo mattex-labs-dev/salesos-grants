@@ -34,13 +34,13 @@ function nonEmptyString(value: unknown, field: string): void {
 }
 
 function optionalString(value: unknown, field: string, maxLength: number): void {
-  if (value === undefined) return;
+  if (value === undefined || value === null) return;
   if (typeof value !== 'string') invalid(`${field} must be a string when present`);
   if (value.length > maxLength) invalid(`${field} exceeds the maximum length of ${maxLength} characters`);
 }
 
 function optionalNonNegativeNumber(value: unknown, field: string): void {
-  if (value === undefined) return;
+  if (value === undefined || value === null) return;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
     invalid(`${field} must be a finite non-negative number when present`);
   }

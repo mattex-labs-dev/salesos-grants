@@ -475,14 +475,25 @@ export function createServer(options: ServerOptions = {}): http.Server {
         const id = companyMatch[1];
         // T-040: validate before persisting — a bad figure would otherwise be
         // stored and quietly turn every dependent rule into `unknown`.
-        validateProfileShape({ ...body, id, name: body.name ?? id });
+        validateProfileShape({ ...body, id, name: typeof body.name === 'string' ? body.name : id });
         const merged = updateCompany(id, (current) => {
           if (!current && (typeof body.country !== 'string' || body.country.trim() === '')) {
             throw Object.assign(new Error('country is required when creating a company profile'), { status: 400 });
           }
+          const base = current ?? ({ id, name: body.name ?? id, country: body.country } as CompanyProfile);
+          const nextBudget = body.budget !== undefined
+            ? (body.budget === null ? null : { ...(base.budget ?? {}), ...body.budget })
+            : base.budget;
+          const nextLocal = body.localFinancials !== undefined
+            ? (body.localFinancials === null
+                ? null
+                : { ...(base.localFinancials ?? { currency: body.localFinancials.currency }), ...body.localFinancials })
+            : base.localFinancials;
           return {
-            ...(current ?? { id, name: body.name ?? id, country: body.country }),
+            ...base,
             ...body,
+            ...(nextBudget !== undefined ? { budget: nextBudget as CompanyProfile['budget'] } : {}),
+            ...(nextLocal !== undefined ? { localFinancials: nextLocal as CompanyProfile['localFinancials'] } : {}),
             id,
           };
         });
@@ -496,8 +507,7 @@ export function createServer(options: ServerOptions = {}): http.Server {
           json(res, 400, { error: 'id, name and country are required' });
           return;
         }
-        validateProfileShape(body);
-        json(res, 201, upsertCompany(body));
+        json(res, 201, upsertCompany(requireProfileIdentity(body)));
         return;
       }
 
@@ -619,13 +629,18 @@ export function createServer(options: ServerOptions = {}): http.Server {
         const co = getCompany(body.companyId);
         const mutation = upsertApplicationForGrant(body.companyId, body.grantId, (current) => {
           const status = body.status ?? current?.status ?? 'identified';
+          const nextNotes = body.notes === null ? undefined : (body.notes ?? current?.notes);
+          const nextRequestedSEK = body.requestedSEK === null
+            ? undefined
+            : (body.requestedSEK ?? (current ? current.requestedSEK : co?.budget?.requestedSEK));
           if (current) {
+            const { notes: _prevNotes, requestedSEK: _prevReq, ...restCurrent } = current;
             return {
-              ...current,
+              ...restCurrent,
               status,
-              notes: body.notes ?? current.notes,
+              ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
               lang: bodyLang(body.lang, current.lang),
-              requestedSEK: body.requestedSEK ?? current.requestedSEK,
+              ...(nextRequestedSEK !== undefined ? { requestedSEK: nextRequestedSEK } : {}),
               checklist: body.checklist ?? current.checklist,
               updatedAt: stamp,
               submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
@@ -636,12 +651,12 @@ export function createServer(options: ServerOptions = {}): http.Server {
             companyId: body.companyId!,
             grantId: body.grantId!,
             status,
-            notes: body.notes,
+            ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
             lang: bodyLang(body.lang, lang),
             createdAt: stamp,
             updatedAt: stamp,
             submittedAt: status === 'submitted' ? stamp : undefined,
-            requestedSEK: body.requestedSEK ?? co?.budget?.requestedSEK,
+            ...(nextRequestedSEK !== undefined ? { requestedSEK: nextRequestedSEK } : {}),
             checklist: body.checklist ?? defaultChecklist(g),
           };
         });
@@ -662,12 +677,15 @@ export function createServer(options: ServerOptions = {}): http.Server {
         const stamp = new Date().toISOString();
         const updated = updateApplication(id, (current) => {
           const status = (body.status && PIPELINE_SET.has(body.status) ? body.status : current.status) as PipelineStatus;
+          const nextNotes = body.notes === null ? undefined : (body.notes ?? current.notes);
+          const nextRequestedSEK = body.requestedSEK === null ? undefined : (body.requestedSEK ?? current.requestedSEK);
+          const { notes: _prevNotes, requestedSEK: _prevReq, ...restCurrent } = current;
           return {
-            ...current,
+            ...restCurrent,
             status,
-            notes: body.notes ?? current.notes,
+            ...(nextNotes !== undefined ? { notes: nextNotes } : {}),
             lang: bodyLang(body.lang, current.lang),
-            requestedSEK: body.requestedSEK ?? current.requestedSEK,
+            ...(nextRequestedSEK !== undefined ? { requestedSEK: nextRequestedSEK } : {}),
             checklist: body.checklist ?? current.checklist,
             updatedAt: stamp,
             submittedAt: status === 'submitted' ? (current.submittedAt ?? stamp) : current.submittedAt,
@@ -757,9 +775,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
       }
       if (method === 'GET' && p === '/v1/report') {
         const company = requireCompany(url.searchParams.get('companyId') ?? undefined);
+        const safeFilenameId = company.id.replace(/[^A-Za-z0-9_-]/g, '_') || 'company';
         res.writeHead(200, {
           'Content-Type': 'text/markdown; charset=utf-8',
-          'Content-Disposition': `attachment; filename="${company.id}-strategy.md"`,
+          'Content-Disposition': `attachment; filename="${safeFilenameId}-strategy.md"`,
           ...cors,
         });
         res.end(orchestrate(company, grants, lang, now).strategy.reportMarkdown);
@@ -812,10 +831,10 @@ export function createServer(options: ServerOptions = {}): http.Server {
         return;
       }
 
-      if (method === 'GET') {
+      if (method === 'GET' || method === 'HEAD') {
         const file = resolveStatic(p);
         if (file) {
-          sendFile(res, file);
+          sendFile(res, file, {}, method === 'HEAD');
           if (verbose) {
             logLine(buildLogLine({ level: 'info', method, path: metricRoute, status: 200, durationMs: Date.now() - startedAt, message: requestId }));
           }
