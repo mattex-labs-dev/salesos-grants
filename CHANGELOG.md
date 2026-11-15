@@ -24,6 +24,25 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **Application boundary, `null`-clearing eligibility invariant, static-asset containment, `.ics` CRLF
+  escaping, CLI flag validation, and console pipeline sync (`src/`, `web/`).**
+  1. Enforced URL-safe slug `CompanyProfile.id` (`/^[A-Za-z0-9_-]{1,128}$/`) in `requireProfileIdentity`,
+     wired `POST /v1/companies` through `requireProfileIdentity` (returning `400` instead of `500`
+     `RUNTIME_STATE_CORRUPT` on non-ISO `country` or blank `name`, and preventing persisted profiles
+     unreachable at `/v1/companies/:id`), added onboarding `pattern` validation in `web/app.js`, and
+     sanitized `Content-Disposition` filenames in `GET /v1/report`.
+  2. Stripped explicitly `null`-cleared optional fields (`stripNullProfileFields` + `match.ts`
+     `derived.revenueOrBalance` null guard + `PATCH /v1/applications/:id` `requestedSEK`/`notes` null
+     support + `web/app.js` profile/pipeline form clearing) so clearing `revenue` and `balanceTotal`
+     evaluates as `unknown` (`needs-review`), never `0 SEK` (`Unknown is never a silent pass`).
+  3. Normalized `SALESOS_GRANTS_WEB_DIR` with `path.resolve()`, added `fs.realpathSync` containment
+     against symlinks escaping `webRoot()`, and supported `HEAD` on static console routes without
+     streaming response bodies.
+  4. Escaped `\r\n` and `\r` alongside `\n` in `toIcs()` and stripped CR/LF control characters from
+     `UID` and `URL` lines against RFC 5545 property injection.
+  5. Hardened `src/cli.ts` to fail loudly (`exit 1`) on unknown subcommands, unknown flags, missing flag
+     values, unsupported `--lang`, and out-of-range `--port`, and refreshed `/v1/orchestrate` on console
+     pipeline status/delete mutations so the De Minimis headroom bar stays synchronized.
 - **Rollback rehearsal `R9` marker/CLI alignment, Issue `#6` Gate #4 off-host alerting/freshness/retention,
   and `deploy/install-host.sh` post-install preflight guard.** Parameterized
   `scripts/ops/rehearse-hel1-rollback.sh` (`<base-dir> <candidate-dir>`, `--local`), verified

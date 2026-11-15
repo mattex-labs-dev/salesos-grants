@@ -23,7 +23,7 @@ const MIME: Record<string, string> = {
 
 export function webRoot(): string {
   const override = process.env.SALESOS_GRANTS_WEB_DIR;
-  if (override) return override;
+  if (override) return path.resolve(override);
   // lib/api/static.js → ../../web
   return path.resolve(__dirname, '..', '..', 'web');
 }
@@ -35,6 +35,7 @@ function contentType(file: string): string {
 /** Map a request path to a file under web/, or null if it is not a static asset. */
 export function resolveStatic(urlPath: string): string | null {
   const root = webRoot();
+  if (!fs.existsSync(root)) return null;
   let rel = urlPath.split('?')[0];
   if (rel === '/' || rel === '' || rel === '/app' || rel === '/console') rel = '/index.html';
   // A malformed escape (`/%zz`) used to throw out of `decodeURIComponent`, which
@@ -47,11 +48,24 @@ export function resolveStatic(urlPath: string): string | null {
   }
   const resolved = path.resolve(root, decoded.replace(/^\//, ''));
   if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
-  if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;
-  return resolved;
+  if (!fs.existsSync(resolved)) return null;
+  try {
+    const realRoot = fs.realpathSync(root);
+    const realTarget = fs.realpathSync(resolved);
+    if (realTarget === realRoot || !realTarget.startsWith(realRoot + path.sep)) return null;
+    if (!fs.statSync(realTarget).isFile()) return null;
+    return realTarget;
+  } catch {
+    return null;
+  }
 }
 
-export function sendFile(res: http.ServerResponse, file: string, extra: Record<string, string> = {}): void {
+export function sendFile(
+  res: http.ServerResponse,
+  file: string,
+  extra: Record<string, string> = {},
+  headOnly = false,
+): void {
   // Static assets are same-origin and do not need wildcard CORS. More
   // importantly, emitting `*` here would override the server's exact-origin
   // policy on a public deployment. Stream the file so the console's audio/image
@@ -64,6 +78,10 @@ export function sendFile(res: http.ServerResponse, file: string, extra: Record<s
     ...extra,
   };
   res.writeHead(200, headers);
+  if (headOnly) {
+    res.end();
+    return;
+  }
   const stream = fs.createReadStream(file);
   stream.on('error', () => res.destroy());
   stream.pipe(res);

@@ -4,6 +4,15 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-11-13 — Application boundary hardening, `null`-clearing eligibility invariant, static/ICS/CLI/console fixes
+
+| Item | State |
+|---|---|
+| `CompanyProfile.id` slug invariant & `POST /v1/companies` boundary (`src/profile.ts`, `src/api/server.ts`, `web/app.js`) | `POST /v1/companies` previously validated shape without `requireProfileIdentity`, turning lowercase/non-ISO `country` or whitespace-only strings into `500 RUNTIME_STATE_CORRUPT` inside persistence, and accepted non-slug `id`s (spaces, slashes, quotes, CRLF) that became unreachable (`404`) at `/v1/companies/:id` and flowed into `GET /v1/report` `Content-Disposition`. `requireProfileIdentity` now enforces `/^[A-Za-z0-9_-]{1,128}$/`, `POST /v1/companies` uses `requireProfileIdentity`, `GET /v1/report` sanitizes the attachment filename, and onboarding `<input name="id">` carries matching `pattern` validation. |
+| `Unknown is never a silent pass` on `null`-cleared fields (`src/profile.ts`, `src/engine/match.ts`, `src/persist.ts`, `src/api/server.ts`, `src/api/validation.ts`, `web/app.js`) | Although `validateProfileShape` documented `null` as "explicitly cleared", `PUT /v1/companies/:id` persisted literal `null` values into `state.json`, causing `legacySekValue` / `localMonetaryValue` (`derived.revenueOrBalance`) to evaluate `revenue: null, balanceTotal: null` as `Math.max(0, 0) = 0` (`pass` on SME hard caps instead of `unknown`), while `web/app.js` could never clear optional profile or `requestedSEK` fields once set. Added `stripNullProfileFields`, hardened `match.ts` null handling, enabled `null` clearing on `budget.*`, `localFinancials.*`, and `PATCH /v1/applications/:id` (`requestedSEK`, `notes`), and updated `web/app.js` to send `null` for blanked inputs and reload `/v1/orchestrate` on pipeline status/delete changes so De Minimis headroom stays current. |
+| Static serving, `.ics` escaping & CLI argument validation (`src/api/static.ts`, `src/engine/ics.ts`, `src/cli.ts`) | `webRoot()` now normalizes `SALESOS_GRANTS_WEB_DIR` via `path.resolve()`, `resolveStatic()` enforces `fs.realpathSync` containment against symlink traversal outside `web/`, and static console routes answer `HEAD` with headers and no body. `toIcs()` escapes `\r\n` and `\r` alongside `\n` and strips CR/LF control characters from `UID`/`URL`. `src/cli.ts` now fails closed (`exit 1`) on unknown subcommands, unknown flags, missing flag values, unsupported `--lang`, and invalid `--port` values. |
+| Verification & safety | Node suite **583 → 590** (`0` failures), Python suite **32/32**, capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) all `false`, `data/grants/*.json` untouched (`AGENTS.md` §3.4). |
+
 ## 2026-11-12 (forts. 2) — R9 rollback-rehearsal marker/CLI fix, Issue #6 Gate #4 alerting/freshness/retention, and host-installer fail-closed guard
 
 | Item | State |

@@ -54,3 +54,31 @@ test('T-030: hand-built legacy reminders without closesOn retain countdown fallb
   const ics = toIcs([legacy], 'en', NOW);
   assert.match(ics, /DTSTART;VALUE=DATE:20260909\r?\n/);
 });
+
+test('ICS output neutralizes CR/CRLF line breaks and control characters against property injection', () => {
+  const hostile = {
+    grantId: 'hostile\r\nX-EVIL:1',
+    grantName: { sv: 'Titel\r\nBEGIN:VALARM\rTRIGGER:-PT1M', en: 'Title\r\nBEGIN:VALARM\rTRIGGER:-PT1M' },
+    provider: 'Provider;Co,Inc\\Test',
+    phase: 1,
+    url: 'https://example.test/call\r\nSUMMARY:Injected',
+    closesOn: '2026-09-15',
+    windowOpen: true,
+    daysToClose: 11,
+    note: { sv: 'Rad 1\r\nRad 2\rRad 3\nRad 4', en: 'Line 1\r\nLine 2\rLine 3\nLine 4' },
+  };
+
+  const ics = toIcs([hostile], 'en', NOW);
+  const rawLines = ics.trimEnd().split('\r\n');
+  for (const line of rawLines) {
+    assert.equal(/[\r\n]/.test(line), false, `unexpected bare CR/LF inside line: ${JSON.stringify(line)}`);
+  }
+  assert.equal(rawLines.some((l) => l.startsWith('X-EVIL:')), false);
+  assert.equal(rawLines.some((l) => l.startsWith('BEGIN:VALARM')), false);
+  assert.equal(rawLines.some((l) => l.startsWith('TRIGGER:')), false);
+  assert.equal(rawLines.filter((l) => l.startsWith('SUMMARY:')).length, 1);
+  assert.match(ics, /SUMMARY:Title\\nBEGIN:VALARM\\nTRIGGER:-PT1M\r\n/);
+  assert.match(ics, /UID:hostileX-EVIL:1@salesos-grants\r\n/);
+  assert.match(ics, /URL:https:\/\/example\.test\/callSUMMARY:Injected\r\n/);
+});
+

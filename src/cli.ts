@@ -79,25 +79,40 @@ function readCompanyProfile(file: string | undefined, command: string): CompanyP
 }
 
 function parseArgs(argv: string[]): { cmd: string; pos: string[]; flags: Record<string, string> } {
-  const cmd = argv[0] ?? 'help';
+  if (argv.length === 0 || argv.includes('--help') || argv.includes('-h')) {
+    return { cmd: 'help', pos: [], flags: {} };
+  }
+  const cmd = argv[0];
+  if (cmd.startsWith('-')) {
+    throw new CliError(`unknown flag '${cmd}'`);
+  }
   const pos: string[] = [];
   const flags: Record<string, string> = {};
+  const takeValue = (flag: string, next: string | undefined): string => {
+    if (next === undefined || next.startsWith('--')) {
+      throw new CliError(`flag '${flag}' requires a value`);
+    }
+    return next;
+  };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--lang') flags.lang = argv[++i];
-    else if (a === '--out') flags.out = argv[++i];
-    else if (a === '--port') flags.port = argv[++i];
-    else if (a === '--host') flags.host = argv[++i];
-    else if (a === '--days') flags.days = argv[++i];
+    if (a === '--lang') flags.lang = takeValue(a, argv[++i]);
+    else if (a === '--out') flags.out = takeValue(a, argv[++i]);
+    else if (a === '--port') flags.port = takeValue(a, argv[++i]);
+    else if (a === '--host') flags.host = takeValue(a, argv[++i]);
+    else if (a === '--days') flags.days = takeValue(a, argv[++i]);
     else if (a === '--verify') flags.verify = 'true';
     else if (a === '--json') flags.json = 'true';
+    else if (a.startsWith('-')) throw new CliError(`unknown flag '${a}'`);
     else pos.push(a);
   }
   return { cmd, pos, flags };
 }
 
 function langOf(flags: Record<string, string>): Lang {
-  return flags.lang === 'en' ? 'en' : 'sv';
+  if (flags.lang === undefined || flags.lang === 'sv') return 'sv';
+  if (flags.lang === 'en') return 'en';
+  throw new CliError(`--lang must be sv or en (got '${flags.lang}')`);
 }
 
 /**
@@ -365,7 +380,14 @@ function main(): void {
     }
 
     case 'server': {
-      const port = flags.port ? Number(flags.port) : undefined;
+      let port: number | undefined;
+      if (flags.port !== undefined) {
+        const parsedPort = Number(flags.port);
+        if (!Number.isInteger(parsedPort) || parsedPort < 0 || parsedPort > 65535) {
+          throw new CliError(`--port must be an integer between 0 and 65535 (got '${flags.port}')`);
+        }
+        port = parsedPort;
+      }
       const host = flags.host ?? undefined;
       startServer({ port, host }).then((server) => {
         let shuttingDown = false;
@@ -409,8 +431,14 @@ function main(): void {
       break;
     }
 
-    default:
+    case 'help':
       printUsage();
+      break;
+
+    default:
+      console.error(`Unknown command: ${cmd}`);
+      printUsage();
+      process.exitCode = 1;
   }
 }
 

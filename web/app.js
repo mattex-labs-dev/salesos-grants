@@ -750,7 +750,7 @@
     return `${pageHead(T('co.kicker'), T('onboard.title'), T('onboard.lead'))}
       <form class="card form-grid" data-onboard>
         <label>${T('onboard.name')}<input name="name" required autocomplete="organization"></label>
-        <label>${T('onboard.id')}<input name="id" required autocomplete="off" placeholder="acme-ab"></label>
+        <label>${T('onboard.id')}<input name="id" required pattern="[A-Za-z0-9_-]{1,128}" autocomplete="off" placeholder="acme-ab"></label>
         <label>${T('onboard.country')}<input name="country" class="uppercase" value="SE" maxlength="2" required></label>
         <label>${T('field.employees')}<input name="employees" type="number" min="0"></label>
         <label>${T('field.revenue')}<input name="revenue" type="number" min="0"></label>
@@ -964,8 +964,9 @@
     const delBtn = e.target.closest('[data-del]');
     if (delBtn) {
       e.preventDefault();
-      await api('/v1/applications/' + delBtn.getAttribute('data-del'), { method: 'DELETE' });
+      await api('/v1/applications/' + encodeURIComponent(delBtn.getAttribute('data-del')), { method: 'DELETE' });
       toast(T('deleted'));
+      await loadOrch(hydrateGeneration);
       await loadApps(hydrateGeneration);
       render();
       return;
@@ -1000,7 +1001,8 @@
       return;
     }
     if (e.target.matches('[data-app]')) {
-      await api('/v1/applications/' + e.target.getAttribute('data-app'), { method: 'PATCH', body: { status: e.target.value } });
+      await api('/v1/applications/' + encodeURIComponent(e.target.getAttribute('data-app')), { method: 'PATCH', body: { status: e.target.value } });
+      await loadOrch(hydrateGeneration);
       await loadApps(hydrateGeneration);
       render();
       return;
@@ -1011,7 +1013,7 @@
       const app = state.applications.find((a) => a.id === id);
       if (!app) return;
       const checklist = (app.checklist || []).map((it) => it.id === itemId ? { ...it, done: e.target.checked } : it);
-      await api('/v1/applications/' + id, { method: 'PATCH', body: { checklist } });
+      await api('/v1/applications/' + encodeURIComponent(id), { method: 'PATCH', body: { checklist } });
       await loadApps(hydrateGeneration);
       render();
     }
@@ -1020,8 +1022,8 @@
   document.addEventListener('change', guard(async (e) => {
     if (!e.target.matches('[data-req]')) return;
     const id = e.target.getAttribute('data-req');
-    const n = e.target.value === '' ? undefined : Number(e.target.value);
-    await api('/v1/applications/' + id, { method: 'PATCH', body: { requestedSEK: n } });
+    const n = e.target.value === '' ? null : Number(e.target.value);
+    await api('/v1/applications/' + encodeURIComponent(id), { method: 'PATCH', body: { requestedSEK: n } });
     await loadOrch(hydrateGeneration);
     await loadApps(hydrateGeneration);
     render();
@@ -1089,15 +1091,22 @@
     const current = (state.orch && state.orch.company) || { id: state.companyId, name: state.companyId, country: 'SE' };
     const num = (k) => {
       const v = fd.get(k);
-      if (v === '' || v == null) return undefined;
+      if (v === '' || v == null) return null;
       return Number(v);
     };
     const bool = (k) => {
       const v = fd.get(k);
       if (v === 'true') return true;
       if (v === 'false') return false;
-      return undefined;
+      return null;
     };
+    const split = (k) => {
+      const v = String(fd.get(k) || '').trim();
+      if (!v) return null;
+      const items = v.split(',').map((s) => s.trim()).filter(Boolean);
+      return items.length ? items : null;
+    };
+    const regionRaw = String(fd.get('region') || '').trim();
     const next = {
       ...current,
       employees: num('employees'),
@@ -1109,15 +1118,11 @@
       consortiumSize: num('consortiumSize'),
       distributedProfits: bool('distributedProfits'),
       hasPrototype: bool('hasPrototype'),
+      region: regionRaw || null,
+      markets: split('markets'),
+      projectTags: split('projectTags'),
+      budget: { ...(current.budget || {}), requestedSEK: num('requestedSEK') },
     };
-    const split = (k) => {
-      const v = String(fd.get(k) || '').trim();
-      return v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined;
-    };
-    next.region = String(fd.get('region') || current.region || '') || undefined;
-    next.markets = split('markets') ?? current.markets;
-    next.projectTags = split('projectTags') ?? current.projectTags;
-    next.budget = { ...(current.budget || {}), requestedSEK: num('requestedSEK') ?? (current.budget && current.budget.requestedSEK) };
     await api('/v1/companies/' + encodeURIComponent(state.companyId), { method: 'PUT', body: next });
     toast(T('saved'));
     await loadOrch(hydrateGeneration);

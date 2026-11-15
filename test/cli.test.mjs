@@ -335,3 +335,32 @@ test('SIGTERM shuts down promptly even with an idle keep-alive connection', asyn
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CLI rejects unknown subcommands, unknown flags, missing flag values, bad --lang and bad --port', async () => {
+  const helpFlag = await run(['--help']);
+  assert.equal(helpFlag.code, 0);
+  assert.match(helpFlag.stdout, /Usage:/);
+
+  const unknownCmd = await run(['not-a-subcommand']);
+  assert.equal(unknownCmd.code, 1);
+  assert.match(unknownCmd.stderr, /Unknown command: not-a-subcommand/);
+
+  const unknownFlag = await run(['list', '--prot', '3100']);
+  assert.equal(unknownFlag.code, 1);
+  assert.match(unknownFlag.stderr, /unknown flag '--prot'/);
+
+  const missingVal = await run(['list', '--lang']);
+  assert.equal(missingVal.code, 1);
+  assert.match(missingVal.stderr, /flag '--lang' requires a value/);
+
+  const badLang = await run(['list', '--lang', 'de']);
+  assert.equal(badLang.code, 1);
+  assert.match(badLang.stderr, /--lang must be sv or en/);
+
+  for (const badPort of ['abc', '-1', '70000']) {
+    const res = await run(['server', '--port', badPort]);
+    assert.equal(res.code, 1, `port ${badPort} must exit 1`);
+    assert.match(res.stderr, /--port must be an integer between 0 and 65535/);
+  }
+});
+
