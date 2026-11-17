@@ -15,10 +15,40 @@ function nextCalendarDay(iso: string): string {
 
 function escapeIcs(s: string): string {
   return s
+    // Strip C0/DEL controls (other than CR/LF/tab) that are invalid in
+    // RFC 5545 content lines; CR/LF become escaped `\n` below.
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
     .replace(/\\/g, '\\\\')
     .replace(/\r\n|\r|\n/g, '\\n')
     .replace(/,/g, '\\,')
     .replace(/;/g, '\\;');
+}
+
+/**
+ * Fold a content line to the RFC 5545 §3.1 limit of 75 octets per line.
+ * Continuation lines start with one space, leaving 74 octets of content.
+ * Folding walks escape sequences and whole code points, so a `\,`/`\n`
+ * escape pair or a multi-byte UTF-8 character is never split across lines.
+ */
+function foldIcsLine(line: string): string {
+  const tokens = line.match(/\\.|./gsu) ?? [];
+  const folded: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  let limit = 75;
+  for (const token of tokens) {
+    const tokenBytes = Buffer.byteLength(token, 'utf8');
+    if (currentBytes > 0 && currentBytes + tokenBytes > limit) {
+      folded.push(current);
+      current = '';
+      currentBytes = 0;
+      limit = 74; // one octet is spent on the continuation space
+    }
+    current += token;
+    currentBytes += tokenBytes;
+  }
+  folded.push(current);
+  return folded.map((part, index) => (index === 0 ? part : ` ${part}`)).join('\r\n');
 }
 
 function stripIcsControls(s: string): string {
@@ -59,5 +89,5 @@ export function toIcs(reminders: DeadlineReminder[], lang: Lang, now: Date = new
     );
   }
   lines.push('END:VCALENDAR');
-  return lines.join('\r\n') + '\r\n';
+  return lines.map(foldIcsLine).join('\r\n') + '\r\n';
 }

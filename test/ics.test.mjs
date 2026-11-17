@@ -82,3 +82,32 @@ test('ICS output neutralizes CR/CRLF line breaks and control characters against 
   assert.match(ics, /URL:https:\/\/example\.test\/callSUMMARY:Injected\r\n/);
 });
 
+test('ICS lines are folded to at most 75 octets without splitting escapes or UTF-8', () => {
+  const long = {
+    grantId: 'long-line',
+    grantName: {
+      sv: 'Grön omställning för små företag — ett mycket långt utlys namn med åäö och, semikolon; överallt',
+      en: 'Green transition for small companies — a very long call name with punctuation, and; more',
+    },
+    provider: 'Energimyndigheten',
+    phase: 2,
+    url: 'https://example.test/calls/2026/green-transition-for-small-and-medium-sized-enterprises',
+    closesOn: '2026-10-01',
+    windowOpen: true,
+    daysToClose: 27,
+    note: { sv: 'Stänger snart\u0007, ansök via portalen innan sista dagen för att hinna komplettera', en: 'Closing soon, apply via the portal' },
+  };
+
+  const ics = toIcs([long], 'sv', NOW);
+  const rawLines = ics.trimEnd().split('\r\n');
+  for (const line of rawLines) {
+    assert.ok(Buffer.byteLength(line, 'utf8') <= 75, `line exceeds 75 octets (${Buffer.byteLength(line, 'utf8')}): ${line}`);
+  }
+  // Continuation lines carry exactly one leading space and unfolding restores
+  // the escaped property values byte-for-byte.
+  const unfolded = ics.replace(/\r\n /g, '');
+  assert.match(unfolded, /SUMMARY:Grön omställning för små företag — ett mycket långt utlys namn med åäö och\\, semikolon\\; överallt\r\n/);
+  assert.match(unfolded, new RegExp(`DESCRIPTION:Energimyndigheten — Stänger snart\\\\, ansök via portalen innan sista dagen för att hinna komplettera ${long.url.replace(/\//g, '\\/')}\\r\\n`));
+  assert.equal(ics.includes('\u0007'), false, 'C0 controls other than CR/LF are stripped from text values');
+});
+

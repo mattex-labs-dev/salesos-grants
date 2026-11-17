@@ -1,7 +1,7 @@
 # TASKS.md — task register v2 for `salesos-grants`
 
 > **Documentation status:** UP TO DATE
-> **Reviewed:** 2026-11-13 — hardening, governance, ceremony/readiness, CI-parity, rollback-rehearsal (`R9`), staged recovery, and application boundary/`null`-clearing/static/ICS/CLI/console hardening slices through **PR #37 (`ef1720b`)** + follow-up application audit fixes are **DONE**.
+> **Reviewed:** 2026-11-17 — hardening, governance, ceremony/readiness, CI-parity, rollback-rehearsal (`R9`), staged recovery, and application boundary/`null`-clearing/static/ICS/CLI/console hardening slices through **PR #38 (`7936b71`)**, plus ICS RFC 5545 line-folding and `startServer` port-boundary validation, are **DONE**.
 > Hosted six-job Node `{20, 22}` × `{UTC, Europe/Stockholm, Pacific/Auckland}` runs on `[self-hosted, linux, x64]` (`grants-zbook-isolated-02`) are verified green on `main` (run `43293477680` / `43293477872`, `2026-11-12`).
 > Human resolved HD-014 in favor of the restricted standalone sidecar: T-014 and live dispatch remain deferred; capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`.
 > Open blockers (`BL-003`, `BL-014` narrowed, `BL-019`, `BL-020`) require GitHub Admin or ZBOOK/HEL1/MATTEX host execution, not code changes.
@@ -23,6 +23,7 @@ are closed.
 
 ## Current decision & status update — 2026-11-13
 
+- **ICS folding & port boundary (2026-11-17):** `toIcs()` now folds every content line to the RFC 5545 §3.1 75-octet limit without splitting escape pairs or multi-byte UTF-8 characters, and strips C0/DEL controls from text values; `startServer()` validates the resolved `port` option/`PORT` (integer 0–65535) with an actionable error instead of Node's internal `listen()` message or a silent ephemeral bind for `PORT=`.
 - **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`ef1720b`, run `43293477680` / `43293477872`) on ZBOOK (`grants-zbook-isolated-02`), with **590 Node tests + 32 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
 - **Application boundary, eligibility & console hardening (2026-11-13):** enforced URL-safe slug `CompanyProfile.id` (`/^[A-Za-z0-9_-]{1,128}$/`) + `requireProfileIdentity` on `POST /v1/companies` + `GET /v1/report` filename sanitization; closed a `null`-clearing bug where `derived.revenueOrBalance` evaluated cleared `revenue`/`balanceTotal` as `0 SEK` instead of `unknown` (`stripNullProfileFields` + `match.ts` null guards + console/API `null`-clearing); normalized `SALESOS_GRANTS_WEB_DIR`, blocked symlink traversal outside `webRoot()`, and added `HEAD` static asset support; escaped CR/CRLF in `.ics` exports; and hardened CLI flag/subcommand validation + console De Minimis headroom refresh.
 - **Governance & node roles (`PR #28`–`#37`):** permanent `MATTEX → ZBOOK → HEL1` separation (`docs/governance/INFRA-ROLES-20261102-001.md`) is enforced by `scripts/check_node_roles.py`; material PRs require decision/status documentation via `scripts/decision-doc-gate.py --strict`.

@@ -45,6 +45,7 @@ const ENV_KEYS = [
   'SALESOS_GRANTS_WEBHOOK_IP_POLICY',
   'SALESOS_GRANTS_HOST',
   'SALESOS_GRANTS_RUNTIME_DIR',
+  'PORT',
 ];
 const PUBLIC_TEST_KEY = randomBytes(32).toString('base64url');
 const ORIGINAL = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -408,6 +409,18 @@ test('T-052: the policy is also on the 401 and 404 paths, and the API key still 
     assert.equal(withKey.status, 404);
     assert.ok(withKey.headers['content-security-policy']);
   });
+});
+
+test('startServer rejects an invalid resolved port with an actionable error', () => {
+  clearEnv();
+  for (const bad of ['abc', '', '3000.5', '65536', '-1']) {
+    process.env.PORT = bad;
+    assert.throws(() => startServer({}), /invalid server port/, `PORT=${JSON.stringify(bad)} must be rejected`);
+  }
+  delete process.env.PORT;
+  for (const bad of [Number.NaN, 3.5, 65536, -1]) {
+    assert.throws(() => startServer({ port: bad }), /invalid server port/, `port=${bad} must be rejected`);
+  }
 });
 
 test('T-052: the header set is a pure function of config and request', async () => {

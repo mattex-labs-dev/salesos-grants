@@ -4,6 +4,14 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-11-17 — ICS RFC 5545 folding and server-port boundary validation
+
+| Item | State |
+|---|---|
+| `.ics` line folding (`src/engine/ics.ts`) | `toIcs()` emitted unfolded content lines; measured catalog-shaped events produced 119–135-octet `SUMMARY`/`DESCRIPTION` lines, violating the RFC 5545 §3.1 limit of 75 octets. Lines are now folded (first line ≤75 octets, continuations one leading space + ≤74 octets) token-by-token so `\,`/`\n` escape pairs and multi-byte UTF-8 characters are never split; unfolding restores the escaped values byte-for-byte, and C0/DEL controls (beyond CR/LF handling) are stripped from text values. |
+| Server port boundary (`src/api/server.ts`) | The CLI validated `--port`, but `startServer()` resolved `options.port ?? Number(PORT)` unchecked: `PORT=abc` failed with Node's internal `options.port should be >= 0… (NaN)` message and `PORT=` silently bound an ephemeral port. The resolved port is now validated (integer 0–65535) with an actionable error naming the `PORT` variable / `port` option; valid values (including `0`) behave as before. |
+| Verification & safety | Full verify green: Node suite **590 → 592** (`0` failures), Python suite **32/32**, coverage/openapi/handoff/package-boundary/restore-drill gates pass, including new regression tests: every emitted ICS line ≤75 octets with multibyte/escaped content, and `PORT`/`port` rejection for `abc`, empty, fractional, negative and >65535 values. Capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`; `data/grants/*.json` untouched. |
+
 ## 2026-11-13 — Application boundary hardening, `null`-clearing eligibility invariant, static/ICS/CLI/console fixes
 
 | Item | State |
