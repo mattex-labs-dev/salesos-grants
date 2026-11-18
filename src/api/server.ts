@@ -894,7 +894,17 @@ export function createServer(options: ServerOptions = {}): http.Server {
  * `host` option or `SALESOS_GRANTS_HOST`.
  */
 export function startServer(options: ServerOptions = {}): Promise<http.Server> {
-  const port = options.port ?? Number(process.env.PORT ?? 3000);
+  // Validate the resolved port at this boundary (the CLI already validates
+  // `--port`): a `PORT=abc`/fractional/out-of-range value must fail with an
+  // actionable message, not Node's internal listen() error or a silent
+  // ephemeral bind for `PORT=`.
+  const rawPort: unknown = options.port ?? process.env.PORT ?? 3000;
+  const port = typeof rawPort === 'string'
+    ? (/^\d+$/.test(rawPort.trim()) ? Number(rawPort.trim()) : Number.NaN)
+    : rawPort;
+  if (typeof port !== 'number' || !Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`invalid server port '${String(rawPort)}': expected an integer between 0 and 65535 (PORT environment variable or the port option)`);
+  }
   const host = options.host ?? process.env.SALESOS_GRANTS_HOST ?? '127.0.0.1';
   // Pass the resolved bind into creation so the public-exposure validation sees
   // the same address that `listen()` will actually use.

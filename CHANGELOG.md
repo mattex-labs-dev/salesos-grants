@@ -24,6 +24,14 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **RFC 5545 line folding in `.ics` exports and server-port boundary validation (`src/engine/ics.ts`,
+  `src/api/server.ts`).** `toIcs()` folded no content lines, so long grant names/notes produced
+  100+-octet lines that violate RFC 5545 §3.1 (75-octet limit) and can be rejected or truncated by
+  strict calendar parsers; every line is now folded with single-space continuations without splitting
+  an escape pair or a multi-byte UTF-8 character, and C0/DEL controls are stripped from text values.
+  `startServer()` now validates the resolved port (the `port` option or `PORT`) as an integer
+  0–65535 with an actionable error — previously `PORT=abc` surfaced Node's internal `listen()`
+  message and `PORT=` silently bound an ephemeral port; the CLI `--port` contract is unchanged.
 - **Application boundary, `null`-clearing eligibility invariant, static-asset containment, `.ics` CRLF
   escaping, CLI flag validation, and console pipeline sync (`src/`, `web/`).**
   1. Enforced URL-safe slug `CompanyProfile.id` (`/^[A-Za-z0-9_-]{1,128}$/`) in `requireProfileIdentity`,
