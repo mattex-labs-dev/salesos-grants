@@ -4,6 +4,14 @@
 
 _Snapshot maintained by OpenClaw at session end and by Arena at each audit. Newest first._
 
+## 2026-11-20 — Grant-id slug invariant and checklist-item id uniqueness
+
+| Item | State |
+|---|---|
+| Grant `id` invariant (`src/catalog.ts`) | `validateGrant` required only a non-empty `id`, while `CompanyProfile.id` has carried the `/^[A-Za-z0-9_-]{1,128}$/` slug invariant since PR #38. A catalog row whose id contains `/`, whitespace or control characters would be listed by `/v1/grants`, match, draft and freshness yet unreachable at `GET /v1/grants/:id`, by console `#/grant/:id` links, and would pollute ICS `UID`s. `validateGrant` now enforces `GRANT_ID_PATTERN` (same slug), so a malformed catalog edit fails validation and the hot-reload keeps the last good catalog. All 22 shipped ids conform; no `data/grants/*.json` change. |
+| Checklist item ids (`src/api/validation.ts`, `src/persist.ts`) | Checklist items are addressed by id — the console toggles `data-item` by id — but duplicate item ids within one application were accepted by both the API payload validation and the runtime-state validation, so duplicates rendered as separate items that flip together. Both layers now reject a duplicate checklist item id within the same application. |
+| Verification & safety | Full verify green: Node suite **592 → 599** (`0` failures), Python suite **32/32**, coverage **92.86% lines / 82.31% branches / 92.76% functions**, openapi/handoff/package-boundary/restore-drill (15/15) gates pass. New regression tests: 5 malformed grant-id shapes rejected + 128-char slug boundary accepted (`test/catalog-validation.test.mjs`), duplicate checklist rejected at the API (`test/production-hardening.test.mjs`) and in persisted runtime state (`test/persist.test.mjs`). Capability flags (`hostAdapter`, `runtimeWrites`, `liveDispatch`) remain `false`; `data/grants/*.json` untouched. |
+
 ## 2026-11-17 — ICS RFC 5545 folding and server-port boundary validation
 
 | Item | State |

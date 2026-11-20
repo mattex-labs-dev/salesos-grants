@@ -12,6 +12,16 @@ import { isSetName } from './engine/geo';
 import { isValidTimeZone } from './timezones';
 
 /**
+ * Grant ids are addressable identifiers: they appear in `/v1/grants/:id`
+ * route segments, console `#/grant/:id` hashes, CLI `show <id>` lookups and
+ * ICS `UID`s. Only a URL-safe slug keeps every one of those surfaces able to
+ * reach the row (the same invariant `CompanyProfile.id` carries, PR #38); a
+ * catalog row whose id contains `/`, whitespace or control characters would
+ * be listed but unreachable by id.
+ */
+export const GRANT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+/**
  * Loads the grant catalog from data/grants/*.json.
  * Override the data directory with env SALESOS_GRANTS_DATA_DIR.
  */
@@ -197,6 +207,7 @@ export function validateGrant(entry: unknown, sourceFile?: string): Grant {
   const at = (field: string, problem: string) => problems.push(`${field}: ${problem}`);
 
   if (!isNonEmptyString(g.id)) at('id', 'missing or empty');
+  else if (!GRANT_ID_PATTERN.test(g.id)) at('id', 'must match /^[A-Za-z0-9_-]{1,128}$/');
   if (!isNonEmptyString(g.provider)) at('provider', 'missing or empty');
   if (!isLocalizedText(g.name)) at('name', 'must have sv and en');
   if (!isLocalizedText(g.summary)) at('summary', 'must have sv and en');

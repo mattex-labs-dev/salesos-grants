@@ -120,10 +120,15 @@ function validateApplication(value: unknown, index: number): void {
   }
   if (value.checklist !== undefined) {
     if (!Array.isArray(value.checklist)) validationError(`applications[${index}].checklist must be an array`);
+    const seenChecklistIds = new Set<string>();
     value.checklist.forEach((item, checklistIndex) => {
       if (!isRecord(item) || !isNonEmptyString(item.id) || typeof item.done !== 'boolean' || !isRecord(item.label)) {
         validationError(`applications[${index}].checklist[${checklistIndex}] is invalid`);
       }
+      if (seenChecklistIds.has(item.id)) {
+        validationError(`applications[${index}].checklist[${checklistIndex}].id duplicates an earlier checklist item id`);
+      }
+      seenChecklistIds.add(item.id);
       if (!isNonEmptyString(item.label.sv) || !isNonEmptyString(item.label.en)) {
         validationError(`applications[${index}].checklist[${checklistIndex}].label must have sv and en`);
       }
