@@ -9,7 +9,7 @@
 > **Plan:** systemkarta, riskavstämning och fasplan ligger i [`docs/DEVELOPMENT-PLAN.md`](docs/DEVELOPMENT-PLAN.md)
 > (uppdaterad 2026-09-27). Det här registret äger uppgiftstillstånd och bevis; planen äger ordning och motiv.
 
-_Generated 2026-09-07, reconciled through PR #37 (`ef1720b`, 2026-11-13)._
+_Generated 2026-09-07, reconciled through PR #39 (`62715ea`, 2026-11-20)._
 
 This is the **authoritative task registry**. The pre-reset detailed register is archived at
 `docs/ai-development/archives/TASKS-legacy-2026-09-07.md` for evidence/history only; do not use it
@@ -23,6 +23,7 @@ are closed.
 
 ## Current decision & status update — 2026-11-13
 
+- **Grant-id & checklist-id integrity (2026-11-20):** `validateGrant` now enforces the URL-safe slug invariant on grant ids (`GRANT_ID_PATTERN`, `/^[A-Za-z0-9_-]{1,128}$/` — the same invariant `CompanyProfile.id` carries), so a malformed catalog row fails validation instead of becoming listed-but-unreachable; duplicate checklist item ids within one application are rejected by both API payload validation and runtime-state validation, since the console addresses checklist items by id.
 - **ICS folding & port boundary (2026-11-17):** `toIcs()` now folds every content line to the RFC 5545 §3.1 75-octet limit without splitting escape pairs or multi-byte UTF-8 characters, and strips C0/DEL controls from text values; `startServer()` validates the resolved `port` option/`PORT` (integer 0–65535) with an actionable error instead of Node's internal `listen()` message or a silent ephemeral bind for `PORT=`.
 - **Hosted CI & test totals:** `ci.yml` and `decision-documentation.yml` are green on `main` (`ef1720b`, run `43293477680` / `43293477872`) on ZBOOK (`grants-zbook-isolated-02`), with **590 Node tests + 32 Python tests** running in both CI and `scripts/ci-local.sh`, plus SHA-pinned workflow actions enforced by `scripts/lint.mjs`.
 - **Application boundary, eligibility & console hardening (2026-11-13):** enforced URL-safe slug `CompanyProfile.id` (`/^[A-Za-z0-9_-]{1,128}$/`) + `requireProfileIdentity` on `POST /v1/companies` + `GET /v1/report` filename sanitization; closed a `null`-clearing bug where `derived.revenueOrBalance` evaluated cleared `revenue`/`balanceTotal` as `0 SEK` instead of `unknown` (`stripNullProfileFields` + `match.ts` null guards + console/API `null`-clearing); normalized `SALESOS_GRANTS_WEB_DIR`, blocked symlink traversal outside `webRoot()`, and added `HEAD` static asset support; escaped CR/CRLF in `.ics` exports; and hardened CLI flag/subcommand validation + console De Minimis headroom refresh.

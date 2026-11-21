@@ -24,6 +24,15 @@ version is an honest statement that recovery and deployment gates are still open
 
 ### Fixed
 
+- **Grant-id slug invariant and checklist-item id uniqueness (`src/catalog.ts`, `src/api/validation.ts`,
+  `src/persist.ts`).** Catalog validation accepted any non-empty grant `id`, so a row with `/`,
+  whitespace or control characters in its id would be listed everywhere yet unreachable at
+  `GET /v1/grants/:id` (route segment), by console hash link, and polluted ICS `UID`s; `validateGrant`
+  now enforces the same `/^[A-Za-z0-9_-]{1,128}$/` slug invariant `CompanyProfile.id` carries
+  (all 22 shipped ids already conform; no catalog data changed). Checklist items are addressed by id
+  (the console toggles by item id), but duplicate ids within one application were accepted, making
+  items flip together; both the API payload validation and the runtime-state validation now reject
+  duplicate checklist item ids.
 - **RFC 5545 line folding in `.ics` exports and server-port boundary validation (`src/engine/ics.ts`,
   `src/api/server.ts`).** `toIcs()` folded no content lines, so long grant names/notes produced
   100+-octet lines that violate RFC 5545 §3.1 (75-octet limit) and can be rejected or truncated by

@@ -130,6 +130,31 @@ test('T-031: a missing state starts as an explicit empty v1 envelope', async () 
   });
 });
 
+test('runtime state rejects duplicate checklist item ids within one application', async () => {
+  await withRuntimeDir((dir) => {
+    const file = path.join(dir, 'state.json');
+    fs.writeFileSync(file, JSON.stringify({
+      version: 1,
+      companies: [],
+      applications: [{
+        id: 'app-1',
+        companyId: 'example-sme',
+        grantId: 'eurostars',
+        status: 'identified',
+        lang: 'sv',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+        checklist: [
+          { id: 'dup', done: false, label: { sv: 'Ett', en: 'One' } },
+          { id: 'dup', done: true, label: { sv: 'Två', en: 'Two' } },
+        ],
+      }],
+      webhooks: [],
+    }), 'utf8');
+    assert.throws(() => loadRuntime(), /checklist\[1\]\.id duplicates an earlier checklist item id/);
+  });
+});
+
 test('T-031: an unversioned legacy state loads and upgrades on its next mutation', async () => {
   await withRuntimeDir((dir) => {
     const file = path.join(dir, 'state.json');

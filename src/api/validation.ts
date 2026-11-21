@@ -49,9 +49,14 @@ function optionalNonNegativeNumber(value: unknown, field: string): void {
 function validateChecklist(value: unknown): void {
   if (!Array.isArray(value)) invalid('checklist must be an array');
   if (value.length > MAX_CHECKLIST_ITEMS) invalid(`checklist may contain at most ${MAX_CHECKLIST_ITEMS} items`);
+  const seenIds = new Set<string>();
   value.forEach((item, index) => {
     if (!isRecord(item)) invalid(`checklist[${index}] must be an object`);
     nonEmptyString(item.id, `checklist[${index}].id`);
+    // Checklist items are addressed by id (the console toggles by item id),
+    // so a duplicate id makes items indistinguishable and they flip together.
+    if (seenIds.has(item.id as string)) invalid(`checklist[${index}].id duplicates an earlier checklist item id`);
+    seenIds.add(item.id as string);
     const itemId = item.id as string;
     if (itemId.length > 200) invalid(`checklist[${index}].id is too long`);
     if (typeof item.done !== 'boolean') invalid(`checklist[${index}].done must be a boolean`);

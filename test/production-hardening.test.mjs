@@ -98,6 +98,14 @@ test('production hardening: application mutations reject invalid values instead 
     { companyId: 'example-sme', grantId: 'eurostars', status: 'not-a-status' },
     { companyId: 'example-sme', grantId: 'eurostars', requestedSEK: -1 },
     { companyId: 'example-sme', grantId: 'eurostars', checklist: [{ id: 'x', done: 'yes' }] },
+    {
+      companyId: 'example-sme',
+      grantId: 'eurostars',
+      checklist: [
+        { id: 'dup', done: false, label: { sv: 'Ett', en: 'One' } },
+        { id: 'dup', done: true, label: { sv: 'Två', en: 'Two' } },
+      ],
+    },
   ]) {
     const response = await request('POST', '/v1/applications', body);
     assert.equal(response.status, 400, JSON.stringify(body));

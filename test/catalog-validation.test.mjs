@@ -17,6 +17,22 @@ function invalidCase(name, mutate, expected) {
   });
 }
 
+for (const [description, id] of [
+  ['a grant id with a path separator', 'acme/call-2026'],
+  ['a grant id with whitespace', 'acme call 2026'],
+  ['a grant id with a dot', 'acme.call.2026'],
+  ['a grant id with control characters', 'acme\r\ncall'],
+  ['a grant id over 128 characters', 'a'.repeat(129)],
+]) {
+  invalidCase(description, (grant) => { grant.id = id; }, /id: must match \/\^\[A-Za-z0-9_-\]\{1,128\}/);
+}
+
+test('T-033: a boundary-length slug grant id is accepted', () => {
+  const grant = candidate();
+  grant.id = 'a'.repeat(128);
+  assert.doesNotThrow(() => validateGrant(grant, 'valid-id.json'));
+});
+
 invalidCase('a non-object amount block', (grant) => { grant.amount = null; }, /amount: must be an object/);
 invalidCase('an amount without currency', (grant) => { grant.amount = { max: 1 }; }, /amount\.currency: must be one of SEK\|EUR\|DKK\|NOK/);
 invalidCase('a non-finite amount bound', (grant) => { grant.amount.min = Number.POSITIVE_INFINITY; }, /amount\.min: must be a finite non-negative number/);
